@@ -27,6 +27,13 @@ for tool in xcodebuild xcrun; do
   fi
 done
 
+if ! xcrun devicectl list devices 2>/dev/null | grep "$DEVICE_ID" | grep -qE ' (available|connected)'; then
+  echo "The iPhone ($DEVICE_ID) is not reachable." >&2
+  echo "Away from the Mac's network, check Tailscale is active on the phone and run 'make tailnet-status'." >&2
+  echo "See 'Install on an iPhone over Tailscale' in README.md for one-time setup." >&2
+  exit 1
+fi
+
 echo "Building iPhone app..."
 xcodebuild \
   -project "$REPO_ROOT/rssreader.xcodeproj" \
@@ -43,7 +50,13 @@ if [[ ! -d "$APP_PATH" ]]; then
 fi
 
 echo "Installing iPhone app..."
-xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"
+# Over Tailscale the phone's tunnel port can move past the relay's window; the
+# relay learns the new port from the failed attempt, so one retry connects.
+if ! xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"; then
+  echo "Install failed; retrying once..." >&2
+  sleep 2
+  xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"
+fi
 
 echo "Launching iPhone app..."
 xcrun devicectl device process launch --device "$DEVICE_ID" com.seferdesign.rssreader

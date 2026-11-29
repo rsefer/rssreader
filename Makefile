@@ -6,7 +6,7 @@ SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/Core/EmbeddedWebNavigationPolicy.swift \
 	tests/ArticleSummaryChecks.swift
 
-.PHONY: help dev install install-mac install-iphone install-simulator slim-simulator simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
+.PHONY: help dev install install-mac install-iphone tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator slim-simulator simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
 
 help:
 	@printf '%s\n' \
@@ -14,6 +14,9 @@ help:
 		'make dev            Watch edits, rebuild, and relaunch in the configured simulator' \
 		'make install-mac    Archive and install the Release macOS app' \
 		'make install-iphone Build, install, and launch on the configured iPhone' \
+		'make tailnet-capture PHONE=<name>  Record the phone pairing details (phone on this LAN)' \
+		'make tailnet-setup  Install the Tailscale relay LaunchAgent for remote iPhone installs' \
+		'make tailnet-start  Start the relay (tailnet-stop stops it, tailnet-status checks it)' \
 		'make install-simulator SIMULATOR_ID=<UDID>  Build, install, and launch in Simulator' \
 		'make slim-simulator SIMULATOR_ID=<UDID>     Install with opt-in simslim slimming' \
 		'make simulators     List available simulators and their identifiers' \
@@ -39,6 +42,21 @@ install-mac:
 
 install-iphone:
 	./scripts/install_iphone.sh
+
+tailnet-capture:
+	./scripts/tailnet.sh capture "$(PHONE)"
+
+tailnet-setup:
+	./scripts/tailnet.sh setup
+
+tailnet-start:
+	./scripts/tailnet.sh start
+
+tailnet-stop:
+	./scripts/tailnet.sh stop
+
+tailnet-status:
+	./scripts/tailnet.sh status
 
 install-simulator:
 	bash ./scripts/install_simulator.sh
@@ -70,6 +88,9 @@ check:
 	bash -n scripts/install_iphone.sh
 	bash -n scripts/install_simulator.sh
 	bash -n scripts/load_env.sh
+	bash -n scripts/tailnet.sh
+	bash -n scripts/tailnet/relay.sh
+	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/tailnet/tunnel_relay.py
 	git diff --check
 
 test: test-unit test-feed test-summary test-dev

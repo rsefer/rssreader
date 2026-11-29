@@ -79,6 +79,9 @@ Run `make` or `make help` to list the available commands:
 | `make dev` | Watch edits, rebuild, and relaunch in the configured simulator |
 | `make install-mac` | Archive and install the Release macOS app |
 | `make install-iphone` | Build, install, and launch on the configured iPhone |
+| `make tailnet-capture PHONE=<name>` | Record the phone's pairing details (phone on the Mac's LAN) |
+| `make tailnet-setup` | Install the Tailscale relay LaunchAgent for remote iPhone installs |
+| `make tailnet-start` / `tailnet-stop` / `tailnet-status` | Control or inspect the relay |
 | `make install-simulator SIMULATOR_ID=<UDID>` | Build, install, and launch on a specific simulator |
 | `make slim-simulator SIMULATOR_ID=<UDID>` | Install in Simulator with opt-in simslim slimming |
 | `make simulators` | List available simulators and their identifiers |
@@ -143,6 +146,59 @@ The script builds, installs, and launches the Debug app. The phone must be paire
 and trusted, unlocked, and have Developer Mode enabled. Xcode must have valid
 signing credentials and provisioning for the device. USB and Xcode-paired
 wireless devices are supported. Build products go into `build/iphone`.
+
+### Install on an iPhone over Tailscale
+
+`make install-iphone` also works when the phone is on another network, provided
+the Mac and phone are on the same tailnet. Xcode only discovers wireless phones
+through Bonjour, which does not cross Tailscale, so a small relay on the Mac
+re-advertises the phone's pairing record and forwards the connections to its
+Tailscale address. The relay only moves bytes; pairing and the developer tunnel
+stay end-to-end encrypted. Adapted from
+[this skill](https://blog.singleton.io/skills/iphone-tailnet/SKILL.md).
+
+One-time setup:
+
+1. Install Tailscale on both devices and note the phone's name in
+   `tailscale status`. Keep Tailscale active on the phone.
+2. In Xcode's Devices and Simulators window, check **Connect via network** for
+   the phone, and make sure Developer Mode is on.
+3. With the phone awake on the **same Wi-Fi as the Mac**, run:
+
+   ```sh
+   make tailnet-capture PHONE=<tailscale-name-or-ip>
+   make tailnet-setup
+   make tailnet-start
+   ```
+
+   Capture stores the pairing details, including the phone's `authTag`, in
+   `~/.config/iphone-tailnet/device.env` (mode 600, outside the repo). Never
+   commit or paste it.
+
+Afterwards, `make install-iphone` works from anywhere, and the relay restarts at
+login. Related commands: `make tailnet-status` and `make tailnet-stop`.
+
+Notes:
+
+- The phone must be on **Wi-Fi** (any network) with Tailscale active. On cellular
+  only, its pairing port is closed and installs time out;
+  `make tailnet-status` reports the port as open or closed.
+- If the relay logs `registered <instance> (2)`, the Mac still has a cached
+  record for the phone's real advertisement. It expires after a while; start the
+  relay after the phone has been away from this LAN for over an hour, or run
+  `sudo killall -HUP mDNSResponder` and then `make tailnet-start`.
+- The first install after a long absence may fail; the script retries once
+  because the relay learns the phone's new tunnel port from the failed attempt.
+- "Installed but not launched" means the phone is locked.
+- If the phone shows as unavailable, check `make tailnet-status`, open the
+  Tailscale app on the phone (iOS can suspend the VPN), and rerun
+  `make tailnet-capture` if the phone changed Wi-Fi networks (its `authTag`
+  can rotate), then `make tailnet-start`.
+- After the phone reboots, connect it by USB to a Mac running Xcode once.
+- The relay listens on the Mac's LAN address, so the phone's pairing port is
+  reachable by other devices on that network. Use `make tailnet-stop` on
+  networks you don't trust.
+- Relay logs are in `~/.config/iphone-tailnet/relay.log`.
 
 ## Install in Simulator
 

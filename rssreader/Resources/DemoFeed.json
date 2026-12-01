@@ -1,0 +1,442 @@
+{
+  "generated": "2026-12-01T02:40:34+00:00",
+  "feeds": [
+    {
+      "id": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+      "title": "The New York Times",
+      "htmlUrl": "https://www.nytimes.com"
+    },
+    {
+      "id": "feed/https://www.espn.com/espn/rss/news",
+      "title": "ESPN",
+      "htmlUrl": "https://www.espn.com"
+    },
+    {
+      "id": "feed/https://feeds.bbci.co.uk/news/rss.xml",
+      "title": "BBC News",
+      "htmlUrl": "https://www.bbc.com/news"
+    },
+    {
+      "id": "feed/https://feeds.npr.org/1001/rss.xml",
+      "title": "NPR",
+      "htmlUrl": "https://www.npr.org"
+    },
+    {
+      "id": "feed/https://www.wired.com/feed/rss",
+      "title": "WIRED",
+      "htmlUrl": "https://www.wired.com"
+    },
+    {
+      "id": "feed/https://www.theverge.com/rss/index.xml",
+      "title": "The Verge",
+      "htmlUrl": "https://www.theverge.com"
+    },
+    {
+      "id": "feed/https://feeds.arstechnica.com/arstechnica/index",
+      "title": "Ars Technica",
+      "htmlUrl": "https://arstechnica.com"
+    }
+  ],
+  "items": [
+    {
+      "title": "An Earthquake Rattled Nerves in L.A. Now Comes a ‘Life-Threatening’ Storm.",
+      "url": "https://www.nytimes.com/2026/11/30/us/los-angeles-rain-earthquake-anxiety.html",
+      "author": "Jill Cowan and Corina Knoll",
+      "published": 1796083151,
+      "summary": "Los Angeles residents are preparing for a deluge that could flood streets and cause mudslides. The region has become all too familiar with perilous moments.",
+      "image": "https://static01.nyt.com/images/2026/11/30/multimedia/30nat-la-anxiety-gphj/30nat-la-anxiety-gphj-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0000",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "Amanda, Phil Kessel share a Hall moment as she chases a new hockey dream",
+      "url": "https://www.espn.com/olympics/story/_/id/50574606/amanda-kessel-phil-kessel-us-hockey-hall-fame",
+      "author": "Emily Kaplan",
+      "published": 1796091987,
+      "summary": "Neither Amanda nor Phil particularly likes attention, so it feels fitting that they get to share it together at the 2026 induction ceremony.",
+      "image": "https://a1.espncdn.com/combiner/i?img=%2Fphoto%2F2026%2F1123%2Fr1750222_1296x729_16%2D9.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0001",
+      "feedID": "feed/https://www.espn.com/espn/rss/news"
+    },
+    {
+      "title": "Anthropic has found a theoretical way to crack advanced encryption",
+      "url": "https://www.npr.org/2026/11/30/nx-s1-6058206/anthropic-ai-lattice-advanced-encryption",
+      "author": "Geoff Brumfiel",
+      "published": 1796069435,
+      "summary": "Experts say the attack poses no immediate risk to the public, and may never be truly useable.",
+      "image": "https://npr.brightspotcdn.com/dims3/default/strip/false/crop/1024x683+0+0/resize/1024x683!/quality/85/format/webp/?url=https%3A%2F%2Fnpr-production-npr.s3.us-east-1.amazonaws.com%2Fbrightspot%2Fff%2Fa5%2F6f950459473bb52ab423428ce6eb%2Fgettyimages-2307043789.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0002",
+      "feedID": "feed/https://feeds.npr.org/1001/rss.xml"
+    },
+    {
+      "title": "Los Angeles Faces an ‘Extreme Amount of Water’ From a Massive Storm",
+      "url": "https://www.wired.com/story/los-angeles-faces-flash-flooding-from-massive-storm/",
+      "author": "Molly Taft",
+      "published": 1796085313,
+      "summary": "Large swaths of Southern California are under flash flood warnings as a powerful storm brings heavy rains and gusty winds ashore starting Monday evening.",
+      "image": "https://media.wired.com/photos/6b0dc8e190321b60e773bbb8/master/pass/Heavy-Rain-LA-Fire-Burn-Scars-Are-Recipe-for-Mudslide-Disaster-Science-2305531739.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0003",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "8BitDo’s Ultimate 2 is a Verge-favorite controller that’s rarely under $50 dollars",
+      "url": "https://www.theverge.com/gadgets/1046779/8bitdo-ultimate-2-bluetooth-controller-cyber-monday-2026-deal-sale",
+      "author": "Brad Bourque",
+      "published": 1796083200,
+      "summary": "Looking for a compact, capable gaming controller at an excellent price? The 8BitDo Ultimate 2 Bluetooth is currently on sale for between $45 and $48 at Amazon, depending on color, and $52.49 at Best Buy, a nice discount from its usual price of $69.99. With TMR joysticks, adjustable trigger pull distances, and customizable back buttons, […]",
+      "image": "https://platform.theverge.com/wp-content/uploads/sites/2/2025/02/8bitdo_ultimate_2_1.jpg?quality=90&strip=all&crop=0,0,100,100",
+      "id": "tag:google.com,2005:reader/item/demo0004",
+      "feedID": "feed/https://www.theverge.com/rss/index.xml"
+    },
+    {
+      "title": "VMware migration reduces Romanoff Renovations IT costs by 40 percent",
+      "url": "https://arstechnica.com/information-technology/2026/11/vmware-migration-reduces-romanoff-renovations-it-costs-by-40-percent/",
+      "author": "Scharon Harding",
+      "published": 1796081366,
+      "summary": "\"We made our accounting folks extremely ecstatic.\"",
+      "image": "https://cdn.arstechnica.net/wp-content/uploads/2026/11/GettyImages-2270382580-1152x648-1796077367.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0005",
+      "feedID": "feed/https://feeds.arstechnica.com/arstechnica/index"
+    },
+    {
+      "title": "Rockettes Director Abruptly Departs After Debut of ‘Edgy’ Dance",
+      "url": "https://www.nytimes.com/2026/11/30/arts/dance/rockettes-branam-radio-city-dolan.html",
+      "author": "Julia Jacobs",
+      "published": 1796078124,
+      "summary": "The producers of the “Christmas Spectacular” at Radio City Music Hall did not explain the circumstances of Julie Branam’s exit so early in the holiday run.",
+      "image": "https://static01.nyt.com/images/2026/12/02/multimedia/01cul-rockettes-chief-lzhm/01cul-rockettes-chief-lzhm-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0006",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "Seahawks to stick with QB Darnold; 'gives us the best chance to win'",
+      "url": "https://www.espn.com/nfl/story/_/id/50648210/seahawks-decide-stick-qb-darnold-mnf-vs-cowboys",
+      "author": "Brady Henderson",
+      "published": 1796091608,
+      "summary": "The Seattle Seahawks will start quarterback Sam Darnold in next week's \"Monday Night Football\" game against the Dallas Cowboys.",
+      "image": "https://a.espncdn.com/combiner/i?img=%2Fphoto%2F2026%2F1130%2Fr1753329_1296x729_16%2D9.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0007",
+      "feedID": "feed/https://www.espn.com/espn/rss/news"
+    },
+    {
+      "title": "Burnham warns AI reaching a 'tipping point' as he calls for new safeguards",
+      "url": "https://www.bbc.co.uk/news/articles/cmx28pdqp3r3o?at_medium=RSS&at_campaign=rss",
+      "author": "",
+      "published": 1796088087,
+      "summary": "The prime minister's remarks came as he said AI tools were likely used to carry out a cyber attack on the DWP.",
+      "image": "https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/984a/live/f3e1ecb0-eced-11f1-a094-5fdc692f3e33.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0008",
+      "feedID": "feed/https://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "title": "Unpacking BAAJA, the permitting reform bill that both sides say will reshape the U.S.",
+      "url": "https://www.npr.org/2026/11/30/nx-s1-6054091/baaja-permitting-reform-bill-controversy",
+      "author": "Rachel Treisman",
+      "published": 1796041799,
+      "summary": "The Senate passed BAAJA, a sweeping permitting reform bill, with little debate. Environmental, historic preservation, public health and tribal groups are urging the House to either improve or kill it.",
+      "image": "https://npr.brightspotcdn.com/dims3/default/strip/false/crop/5000x3333+0+0/resize/5000x3333!/quality/85/format/webp/?url=https%3A%2F%2Fnpr-production-npr.s3.us-east-1.amazonaws.com%2Fbrightspot%2Fb4%2Fad%2Fdedb83fe400c9089e867d15b50bf%2Fap26273805228229.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0009",
+      "feedID": "feed/https://feeds.npr.org/1001/rss.xml"
+    },
+    {
+      "title": "11 Best Standing Desks: Our Picks After Testing 25+ Models",
+      "url": "https://www.wired.com/gallery/best-standing-desks/",
+      "author": "Nicole Kinning, Luke Larsen",
+      "published": 1796073350,
+      "summary": "WIRED reviewers have been working at these standing desks for years to find the best options for your home office.",
+      "image": "https://media.wired.com/photos/685f10e6472f227b69cc9560/master/pass/The%20Best%20Standing%20Desks.png",
+      "id": "tag:google.com,2005:reader/item/demo0010",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "Anthropic says its AI hasn’t broken current encryption standards",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1047388/a-mystery-cybersecurity-paper-is-sowing-panic-in-the-ai-world",
+      "author": "Hayden Field",
+      "published": 1796079988,
+      "summary": "Early Sunday morning (or late Saturday night), Anthropic software engineer Steve Weis posted a cryptic message on X: \"Cryptography Incident Review Group,\" followed by a link to a bare-bones website. The site listed \"a group of cryptographers\" from institutions like Stanford, MIT, and IBM Research, whose goal was dealing with advances in the field, including […]",
+      "image": "https://platform.theverge.com/wp-content/uploads/sites/2/chorus/uploads/chorus_asset/file/25299208/STK453_PRIVACY_E_CVirginia.jpg?quality=90&strip=all&crop=0,0,100,100",
+      "id": "tag:google.com,2005:reader/item/demo0011",
+      "feedID": "feed/https://www.theverge.com/rss/index.xml"
+    },
+    {
+      "title": "February's Steam Next Fest is canceled as Valve is swamped by AI slop",
+      "url": "https://arstechnica.com/gaming/2026/11/valve-cancels-its-next-steam-next-fest-amid-a-glut-of-ai-aided-demos/",
+      "author": "Kyle Orland",
+      "published": 1796077161,
+      "summary": "Platform review process can't keep up with \"the recent substantial increase in games.\"",
+      "image": "https://cdn.arstechnica.net/wp-content/uploads/2026/04/steamface.png",
+      "id": "tag:google.com,2005:reader/item/demo0012",
+      "feedID": "feed/https://feeds.arstechnica.com/arstechnica/index"
+    },
+    {
+      "title": "College Board Says Hackers Used A.I. Tool to Access Student Accounts",
+      "url": "https://www.nytimes.com/2026/11/30/us/college-board-hacked-data-ai.html",
+      "author": "Michael Levenson",
+      "published": 1796076759,
+      "summary": "The nonprofit that administers the SAT and Advanced Placement tests said the breach involved a system that students use to register for tests and seek financial aid.",
+      "image": "https://static01.nyt.com/images/2026/11/30/multimedia/30xp-collegeboard-zwpc/30xp-collegeboard-zwpc-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0013",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "McCarthy not worried about losing Steelers' locker room after Rodgers' rant",
+      "url": "https://www.espn.com/nfl/story/_/id/50648472/mike-mccarthy-not-worried-losing-steelers-locker-room",
+      "author": "Brooke Pryor",
+      "published": 1796091608,
+      "summary": "Mike McCarthy said he didn't have any concerns about losing the Steelers' locker room in the wake of Aaron Rodgers' explosive allegations.",
+      "image": "https://a3.espncdn.com/combiner/i?img=%2Fphoto%2F2026%2F1130%2Fr1753782_1296x729_16%2D9.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0014",
+      "feedID": "feed/https://www.espn.com/espn/rss/news"
+    },
+    {
+      "title": "The Papers: 'Spelling tests axed in schools' and 'World at tipping point on AI'",
+      "url": "https://www.bbc.co.uk/news/articles/cw80839p1135o?at_medium=RSS&at_campaign=rss",
+      "author": "",
+      "published": 1796085950,
+      "summary": "Several papers lead on \"the most substantial curriculum reform in more than a decade\".",
+      "image": "https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/95af/live/f2474c80-ed0e-11f1-9118-cfb4300be90f.png",
+      "id": "tag:google.com,2005:reader/item/demo0015",
+      "feedID": "feed/https://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "title": "Relax, Anthropic Probably Didn’t Break Encryption. But It Could Pose a Post-Quantum Threat",
+      "url": "https://www.wired.com/story/anthropic-lattice-post-quantum-encryption-research/",
+      "author": "Andy Greenberg, Lily Hay Newman",
+      "published": 1796061723,
+      "summary": "Despite doomsday rumors, Anthropic’s forthcoming research appears to affect the systems that could power post-quantum cryptography—not the encryption that’s widely used today.",
+      "image": "https://media.wired.com/photos/6b0dab1b632dff09d99e1d26/master/pass/113026-Abtrophic.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0016",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "The College Board says SAT test taker data was breached with help from AI",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1047164/sat-ai-data-breach",
+      "author": "Emma Roth",
+      "published": 1796070772,
+      "summary": "The College Board says it suffered a data breach that exposed the names and email addresses belonging to students and professionals connected to its SAT and Advanced Placement tests, as reported earlier by NPR. In a blog post, the College Board says the attacker may have used \"sophisticated AI tools\" to access systems used to […]",
+      "image": "https://platform.theverge.com/wp-content/uploads/sites/2/2025/09/STK483_EDUCATION_D.jpg?quality=90&strip=all&crop=0,0,100,100",
+      "id": "tag:google.com,2005:reader/item/demo0017",
+      "feedID": "feed/https://www.theverge.com/rss/index.xml"
+    },
+    {
+      "title": "China’s new export rules may block US access to robotics hardware",
+      "url": "https://arstechnica.com/gadgets/2026/11/chinas-new-export-rules-may-block-us-access-to-robotics-hardware/",
+      "author": "Jeremy Hsu",
+      "published": 1796076450,
+      "summary": "US companies like Tesla still depend heavily on China’s robotics supply chain.",
+      "image": "https://cdn.arstechnica.net/wp-content/uploads/2026/11/Tesla-Optimus-robot-conveyor-belt-1152x648.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0018",
+      "feedID": "feed/https://feeds.arstechnica.com/arstechnica/index"
+    },
+    {
+      "title": "David Fincher Used A.I. to Construct a Scene in ‘Cliff Booth’",
+      "url": "https://www.nytimes.com/2026/11/30/movies/david-fincher-ai-cliff-booth.html",
+      "author": "Derrick Bryson Taylor",
+      "published": 1796075465,
+      "summary": "The director said moviemaking should embrace technologies that increase speed and allow for creative risks.",
+      "image": "https://static01.nyt.com/images/2026/11/30/multimedia/30cul-fincher-ai-pgzc/30cul-fincher-ai-pgzc-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0019",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "Vikings waive WR Jennings weeks after trade talks with 49ers",
+      "url": "https://www.espn.com/nfl/story/_/id/50647954/vikings-waive-wr-jennings-weeks-trade-talks-49ers",
+      "author": "Kevin Seifert",
+      "published": 1796091608,
+      "summary": "The Vikings waived Jauan Jennings on Monday, weeks after he expressed his desire remain with Minnesota after the 49ers tried to reacquire him in a trade.",
+      "image": "https://a.espncdn.com/combiner/i?img=%2Fphoto%2F2026%2F1027%2Fr1737138_1296x729_16%2D9.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0020",
+      "feedID": "feed/https://www.espn.com/espn/rss/news"
+    },
+    {
+      "title": "Met Office issues amber weather warning as heavy rain could bring floods to parts of UK",
+      "url": "https://www.bbc.co.uk/weather/articles/ck0jxd904yjjo?at_medium=RSS&at_campaign=rss",
+      "author": "",
+      "published": 1796083995,
+      "summary": "Heavy rain is expected to bring flooding and travel disruption across the UK on Tuesday and Wednesday. An amber weather warning has been issued for parts of South Wales.",
+      "image": "https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/36cd/live/3ce1bc50-ed1c-11f1-a07b-076357835428.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0021",
+      "feedID": "feed/https://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "title": "Add Almost Anything to Your Apple Wallet or Google Wallet",
+      "url": "https://www.wired.com/story/add-almost-anything-to-your-apple-wallet-or-google-wallet/",
+      "author": "Justin Pot",
+      "published": 1796034600,
+      "summary": "Not every pass, ticket, coupon, or discount card is compatible with your phone’s digital wallet. A couple of free apps can solve that for you.",
+      "image": "https://media.wired.com/photos/6b05b90a537ea9583b165f2e/master/pass/112426-Add%20Anything%20E%20Wallet.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0022",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "Apple launches its first (RED) products in three years",
+      "url": "https://arstechnica.com/gadgets/2026/11/apple-launches-its-first-red-products-in-three-years/",
+      "author": "Scharon Harding",
+      "published": 1796074032,
+      "summary": "(RED) Apple products return for World AIDS day.",
+      "image": "https://cdn.arstechnica.net/wp-content/uploads/2026/11/Apple-RED-product-lineup-1152x648.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0023",
+      "feedID": "feed/https://feeds.arstechnica.com/arstechnica/index"
+    },
+    {
+      "title": "Bizarre Material May Herald the Future of Computer Chips",
+      "url": "https://www.nytimes.com/2026/11/25/science/chips-wires-copper-niobium.html",
+      "author": "William J. Broad",
+      "published": 1796071508,
+      "summary": "Unlike copper, newly described “nanoribbons” conduct electricity better as they shrink. If refined, the material could usher in a supercharged generation of microchips.",
+      "image": "https://static01.nyt.com/images/2026/11/25/science/25SCI-NEW-WIRES2/25SCI-NEW-WIRES2-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0024",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "In hopes of limiting injuries, Silver 'open-minded' to shortening NBA games",
+      "url": "https://www.espn.com/nba/story/_/id/50648576/adam-silver-open-minded-shortening-length-nba-games",
+      "author": "Cameron Wolfe",
+      "published": 1796091608,
+      "summary": "NBA commissioner Adam Silver told ESPN on Monday that he's \"open-minded\" about shortening the length of games in hopes of reducing the amount of injuries to star players, but questions remain about how it would take place.",
+      "image": "https://a3.espncdn.com/combiner/i?img=%2Fphoto%2F2026%2F1130%2Fr1753773_1296x729_16%2D9.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0025",
+      "feedID": "feed/https://www.espn.com/espn/rss/news"
+    },
+    {
+      "title": "How gaming chip maker Nvidia became an AI giant worth trillions – in charts",
+      "url": "https://www.bbc.co.uk/news/articles/cmlywr43871do?at_medium=RSS&at_campaign=rss",
+      "author": "",
+      "published": 1796083479,
+      "summary": "In just a few years, the chipmaker has grown to become one of the world's most important technology companies. The BBC breaks down its spectacular rise.",
+      "image": "https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/e5c2/live/d50bf7b0-ecf5-11f1-99a1-253766e7ad8b.png",
+      "id": "tag:google.com,2005:reader/item/demo0026",
+      "feedID": "feed/https://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "title": "‘Like Being Friends With Your Drug Dealer’: Inside AA for AI",
+      "url": "https://www.wired.com/story/like-being-friends-with-your-drug-dealer-inside-aa-for-ai/",
+      "author": "Sam Cunningham",
+      "published": 1796022000,
+      "summary": "Experts say a new wave of AI addicts is turning to the 12-step program to break their addiction to Claude and ChatGPT. But how to stay sober in a world increasingly built around the technology?",
+      "image": "https://media.wired.com/photos/6afcd5f19b8ae6ebe897d2d8/master/pass/business_alcoholics_anonymous_ai.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0027",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "Amazon takes another shot at productivity software, this time with AI agents",
+      "url": "https://arstechnica.com/information-technology/2026/11/amazon-takes-another-shot-at-productivity-software-this-time-with-ai-agents/",
+      "author": "Scharon Harding",
+      "published": 1796069616,
+      "summary": "AI agents can make edits, leave comments on documents, spreadsheets, presentations.",
+      "image": "https://cdn.arstechnica.net/wp-content/uploads/2026/07/AWS-logo-1024x648.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0028",
+      "feedID": "feed/https://feeds.arstechnica.com/arstechnica/index"
+    },
+    {
+      "title": "How Many Species Still Exist?",
+      "url": "https://www.nytimes.com/2026/11/30/science/how-many-species-are-out-there.html",
+      "author": "K. R. Callaway",
+      "published": 1796059960,
+      "summary": "And how quickly are they disappearing? Firm answers are hard to find, and they rely on a vanishing scientific tradition.",
+      "image": "https://static01.nyt.com/images/2026/11/16/multimedia/16SCI-UNKNOWNS-TAXONOMY-promo-3x2/16SCI-UNKNOWNS-TAXONOMY-promo-3x2-mediumSquareAt3X-v2.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0029",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "Sources: CSU puts coach Mora, AD Weber on administrative leave",
+      "url": "https://www.espn.com/college-football/story/_/id/50649195/sources-csu-places-mora-ad-weber-administrative-leave",
+      "author": "",
+      "published": 1796091608,
+      "summary": "Colorado State has put head football coach Jim Mora, AD John Weber, deputy AD Scott Sidwell and executive senior associate AD Christina Diaz on administrative leave.",
+      "image": "https://a2.espncdn.com/combiner/i?img=%2Fphoto%2F2026%2F1201%2Fr1753823_1024x576_16%2D9.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0030",
+      "feedID": "feed/https://www.espn.com/espn/rss/news"
+    },
+    {
+      "title": "Vital pancreatic cancer drug supplies improve after shortage",
+      "url": "https://www.bbc.co.uk/news/articles/cm4gnp09x24lo?at_medium=RSS&at_campaign=rss",
+      "author": "",
+      "published": 1796083459,
+      "summary": "Creon has been subject to an official serious shortage protocol for more than two years, one of the longest of any medicine.",
+      "image": "https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/dfc5/live/53f96600-ed0c-11f1-99b6-a35a62fa4264.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0031",
+      "feedID": "feed/https://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "title": "How to Run Your Favorite Vintage 1990s Screensavers on Your Mac",
+      "url": "https://www.wired.com/story/how-to-run-vintage-1990s-screensavers-on-your-mac/",
+      "author": "Justin Pot",
+      "published": 1795953600,
+      "summary": "The free app Afterglow can get those flying toasters, Looney Tunes characters, or Star Trek graphics to grace the screen of your Apple computer once again.",
+      "image": "https://media.wired.com/photos/6b058254945816fbdeabbe98/master/pass/GettyImages-2217312540.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0032",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "The Star Wars: Starfighter teaser is finally here",
+      "url": "https://arstechnica.com/culture/2026/11/the-star-wars-starfighter-teaser-is-finally-here/",
+      "author": "Jennifer Ouellette",
+      "published": 1796062708,
+      "summary": "Gosling plays a cynical rogue with a mysterious past \"on a crash course with destiny.\"",
+      "image": "https://cdn.arstechnica.net/wp-content/uploads/2026/11/starfighter1-1152x648.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0033",
+      "feedID": "feed/https://feeds.arstechnica.com/arstechnica/index"
+    },
+    {
+      "title": "California Cities Are Adding Extra Insurance Against El Niño",
+      "url": "https://www.nytimes.com/2026/11/28/climate/el-nino-floods-california-insurance.html",
+      "author": "Scott Dance and Mira Rojanasakul",
+      "published": 1796057978,
+      "summary": "Communities are looking for quicker access to recovery money in the face of a super El Niño and shrinking federal help.",
+      "image": "https://static01.nyt.com/images/2026/11/27/multimedia/27cli-california-insurance-top-jqpf/27cli-california-insurance-top-jqpf-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0034",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "Wu holds off Holt as Ding stuns Carter at UK Championship",
+      "url": "https://www.bbc.co.uk/sport/snooker/articles/cry490qk24xyo?at_medium=RSS&at_campaign=rss",
+      "author": "",
+      "published": 1796078586,
+      "summary": "World champion Wu Yize holds off a spirited Michael Holt fightback to win 6-5 in a decider as he books his place in the last 16 of the UK Championship at the York Barbican.",
+      "image": "https://ichef.bbci.co.uk/ace/standard/800/cpsprodpb/f1bc/live/77907da0-ece5-11f1-bea7-dbdff43ac2cf.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0035",
+      "feedID": "feed/https://feeds.bbci.co.uk/news/rss.xml"
+    },
+    {
+      "title": "Mathematicians Spent Decades Making a Sandwich—Well Sort Of",
+      "url": "https://www.wired.com/story/mathematicians-spent-decades-making-a-sandwich-well-sort-of/",
+      "author": "Paulina Rowińska",
+      "published": 1795951800,
+      "summary": "Solving the graph sandwich conjecture provides a way to map out complex networks that would otherwise be nearly impossible to analyze together.",
+      "image": "https://media.wired.com/photos/6b054c867982c4967c2f533c/master/pass/GraphSandwiches-crKristinaArmitage-Lede.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0036",
+      "feedID": "feed/https://www.wired.com/feed/rss"
+    },
+    {
+      "title": "Nvidia Tightens Chip Controls With Chief Compliance Officer and Tracking Software",
+      "url": "https://www.nytimes.com/2026/11/30/business/nvidia-compliance-officer-chips.html",
+      "author": "Tripp Mickle",
+      "published": 1796054928,
+      "summary": "The chip maker will hire a chief compliance officer and begin requiring overseas chip buyers to track the location of its technology.",
+      "image": "https://static01.nyt.com/images/2026/11/30/multimedia/30BIZ-NVIDIA-1-zfvg/30BIZ-NVIDIA-1-zfvg-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0037",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "Why A.I. Is Pitting Schools Against Google",
+      "url": "https://www.nytimes.com/2026/11/30/podcasts/the-daily/ai-gemini-schools-remove-google-search.html",
+      "author": "Zolan Kanno-Youngs, Natasha Singer, Adrienne Hurst, Caitlin O’Keefe, Chris Benderev, Rachelle Bonja, Marc Georges, Patricia Willens, Michael Benoist, Marion Lozano, Dan Powell, Diane Wong and Chris Wood",
+      "published": 1796051492,
+      "summary": "A refusal to unbundle A.I. features from search for students has led some large American school districts to consider removing Google from the classroom.",
+      "image": "https://static01.nyt.com/images/2026/11/30/multimedia/30daily-google-classroom-thfk/30daily-google-classroom-thfk-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0038",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    },
+    {
+      "title": "A.I. Is His Wingman",
+      "url": "https://www.nytimes.com/2026/11/29/technology/ai-dating-chatgpt-claude.html",
+      "author": "Kashmir Hill",
+      "published": 1796006503,
+      "summary": "To find a life partner, a Manhattan man used chatbots and A.I. agents to improve his dating profile, plan dates and analyze conversations he secretly recorded. What’s not to love?",
+      "image": "https://static01.nyt.com/images/2026/12/21/business/21BIZSUN-AI-WINGMAN-ILLO/21BIZSUN-AI-WINGMAN-ILLO-mediumSquareAt3X.jpg",
+      "id": "tag:google.com,2005:reader/item/demo0039",
+      "feedID": "feed/https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    }
+  ]
+}

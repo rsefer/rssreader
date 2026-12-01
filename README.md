@@ -54,6 +54,19 @@ app swaps in inert services when launched as a test host.
 The feed-scrolling and article-summary checks below stay standalone because they open
 real windows or use the on-device model.
 
+## Demo mode and screenshots
+
+Launch with the `-demo-data` argument (or `RSSREADER_DEMO=1`) to run the app against
+`rssreader/Resources/DemoFeed.json`, a snapshot of real public headlines from NYT, ESPN, BBC,
+NPR, WIRED, The Verge and Ars Technica. A fake FreshRSS server (`DemoFeedServer`) answers the
+app's API calls in-process, so the full app works, including marking items read, with no
+account. Demo mode uses throwaway storage and never touches your saved settings, Keychain, or iCloud.
+
+```sh
+python3 scripts/build_demo_feed.py   # refresh the snapshot from the live feeds
+xcrun simctl launch --terminate-running-process "$SIMULATOR_ID" com.seferdesign.rssreader -demo-data
+```
+
 ## Karakeep
 
 In Settings > Karakeep, enter your server's base URL and an API key created in

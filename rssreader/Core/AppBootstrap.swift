@@ -12,12 +12,38 @@ enum AppBootstrap {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
+    /// True when launched with `-demo-data` (or `RSSREADER_DEMO=1`): the app runs against a bundled
+    /// snapshot of public headlines instead of a FreshRSS account. Used for screenshots.
+    static var isDemoMode: Bool {
+        ProcessInfo.processInfo.arguments.contains("-demo-data")
+            || ProcessInfo.processInfo.environment["RSSREADER_DEMO"] == "1"
+    }
+
     static func makeService() -> FreshRSSService {
+        if isDemoMode, let service = makeDemoService() {
+            return service
+        }
         if isRunningTests {
             // An unsigned test host has no CloudKit or Keychain entitlements.
             return FreshRSSService(store: .ephemeral(), passwordStore: InMemoryPasswordStore(), readStateSync: NoOpReadStateSync())
         }
         return FreshRSSService()
+    }
+
+    /// Isolated from the user's saved settings, Keychain, and iCloud; nothing is written back.
+    private static func makeDemoService() -> FreshRSSService? {
+        guard let snapshot = DemoFeedSnapshot.loadBundled() else { return nil }
+        let server = DemoFeedServer(snapshot: snapshot)
+        let service = FreshRSSService(
+            store: .ephemeral(),
+            transport: server,
+            makeFreshTransport: { server },
+            passwordStore: InMemoryPasswordStore(password: "demo"),
+            readStateSync: NoOpReadStateSync()
+        )
+        service.serverURL = "https://reader.example.com"
+        service.username = "demo"
+        return service
     }
 
     static func makePreviewService(itemCount: Int = 10) -> FreshRSSService {

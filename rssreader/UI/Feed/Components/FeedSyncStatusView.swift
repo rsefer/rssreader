@@ -26,12 +26,12 @@ struct FeedSyncStatusView: View {
                         .accessibilityLabel(service.isLoading ? "Syncing feeds" : "Saving read updates")
                 } else {
                     Image(systemName: service.syncErrorMessage == nil ? "checkmark.circle" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Color.red)
+                        .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
                 }
 
                 Text(statusText)
                     .font(.caption)
-                    .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Color.red)
+                    .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -47,17 +47,17 @@ struct FeedSyncStatusView: View {
             if let errorMessage = service.errorMessage {
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if !service.pendingReadChanges.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.trianglehead.clockwise")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.warning)
                     Text("\(service.pendingReadChanges.count) read update(s) pending")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.warning)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Retry updates", systemImage: "arrow.clockwise") {
                         Task { await service.retryPendingReadChanges() }

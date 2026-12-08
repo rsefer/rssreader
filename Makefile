@@ -6,7 +6,7 @@ SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/Core/EmbeddedWebNavigationPolicy.swift \
 	tests/ArticleSummaryChecks.swift
 
-.PHONY: help dev install install-mac install-iphone tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator slim-simulator simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
+.PHONY: help dev install install-mac install-iphone tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
 
 help:
 	@printf '%s\n' \
@@ -17,8 +17,7 @@ help:
 		'make tailnet-capture PHONE=<name>  Record the phone pairing details (phone on this LAN)' \
 		'make tailnet-setup  Install the Tailscale relay LaunchAgent for remote iPhone installs' \
 		'make tailnet-start  Start the relay (tailnet-stop stops it, tailnet-status checks it)' \
-		'make install-simulator SIMULATOR_ID=<UDID>  Build, install, and launch in Simulator' \
-		'make slim-simulator SIMULATOR_ID=<UDID>     Install with opt-in simslim slimming' \
+		'make install-simulator SIMULATOR_ID=<UDID>  Build, install, and launch in a slimmed Simulator (SLIM_SIMULATOR=0 skips slimming)' \
 		'make simulators     List available simulators and their identifiers' \
 		'make devices        List available devices and their identifiers' \
 		'make build-mac      Build Debug for macOS without signing or installing' \
@@ -63,9 +62,6 @@ install-simulator:
 
 dev:
 	python3 ./scripts/dev_simulator.py
-
-slim-simulator:
-	SLIM_SIMULATOR=1 bash ./scripts/install_simulator.sh
 
 simulators:
 	xcrun simctl list devices available

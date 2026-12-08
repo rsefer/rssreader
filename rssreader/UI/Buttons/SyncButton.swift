@@ -73,8 +73,8 @@ struct SyncButton: View {
 										: "arrow.trianglehead.2.clockwise.rotate.90")
 									.rotationEffect(.degrees(rotation))
 									.foregroundStyle(
-										!isShowingProgress && feedback == .succeeded ? Color.green
-										: !isShowingProgress && feedback == .failed ? Color.red
+										!isShowingProgress && feedback == .succeeded ? Theme.success
+										: !isShowingProgress && feedback == .failed ? Theme.danger
 										: Color.primary
 									)
 				}

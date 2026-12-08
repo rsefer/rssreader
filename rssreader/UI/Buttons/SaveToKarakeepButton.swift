@@ -55,7 +55,7 @@ struct KarakeepSaveFeedback: ViewModifier {
                                 .accessibilityLabel("Saving to Karakeep")
                         } else {
                             Image(systemName: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                                .foregroundStyle(feedback.isError ? Color.red : Color.green)
+                                .foregroundStyle(feedback.isError ? Theme.danger : Theme.success)
                                 .accessibilityHidden(true)
                         }
                         Text(feedback.message)

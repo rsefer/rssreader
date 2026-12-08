@@ -287,11 +287,11 @@ struct SettingsView: View {
 				switch result {
 				case .success(let msg):
 						Label(msg, systemImage: "checkmark.circle.fill")
-								.foregroundStyle(.green)
+								.foregroundStyle(Theme.success)
 								.font(.caption)
 				case .failure(let msg):
 						Label(msg, systemImage: "xmark.circle.fill")
-								.foregroundStyle(.red)
+								.foregroundStyle(Theme.danger)
 								.font(.caption)
 				}
 		}

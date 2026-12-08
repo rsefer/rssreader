@@ -25,7 +25,7 @@ struct FeedEmptyStateView: View {
             } else {
 								Image(systemName: "checkmark.circle")
 									.font(.largeTitle)
-									.foregroundStyle(.green)
+									.foregroundStyle(Theme.success)
 								Text("No new items.")
 									.font(.headline)
             }

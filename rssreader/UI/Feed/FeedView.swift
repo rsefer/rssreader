@@ -160,7 +160,7 @@ struct FeedView: View {
 													.swipeActions(edge: .trailing, allowsFullSwipe: true) {
 														ToggleItemReadStatusButton(item: item)
 															.environmentObject(service)
-															.tint(isRead ? .orange : .blue)
+															.tint(isRead ? Theme.warning : Theme.info)
 													}
 													#endif
 													.onAppear {

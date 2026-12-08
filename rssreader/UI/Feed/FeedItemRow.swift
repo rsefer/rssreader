@@ -122,9 +122,9 @@ private struct FormatBadge: View {
 
     private var color: Color {
         switch format {
-        case "Video":   return .red
-        case "Podcast": return .orange
-        default:        return .blue
+        case "Video":   return Theme.danger
+        case "Podcast": return Theme.warning
+        default:        return Theme.info
         }
     }
 }

@@ -20,7 +20,7 @@ struct DetailHeaderView: View {
 									if let url = item.url {
 											Button(url.absoluteString) { onURLTap(url) }
 													.font(.caption2)
-													.foregroundStyle(.blue)
+													.foregroundStyle(Theme.info)
 													.lineLimit(1)
 													.multilineTextAlignment(.leading)
 													.frame(maxWidth: .infinity, alignment: .leading)
@@ -30,7 +30,7 @@ struct DetailHeaderView: View {
 									if let techmemeURL = item.techmemeURL {
 											Button(techmemeURL.absoluteString) { onURLTap(techmemeURL) }
 													.font(.caption2)
-													.foregroundStyle(.blue.opacity(0.7))
+													.foregroundStyle(Theme.info.opacity(0.7))
 													.lineLimit(1)
 													.multilineTextAlignment(.leading)
 													.frame(maxWidth: .infinity, alignment: .leading)

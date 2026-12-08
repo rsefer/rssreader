@@ -6,11 +6,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DERIVED_DATA="$REPO_ROOT/build/ios-simulator"
 SIMULATOR_ID="${SIMULATOR_ID:-}"
-SLIM_SIMULATOR="${SLIM_SIMULATOR:-0}"
+SLIM_SIMULATOR="${SLIM_SIMULATOR:-1}"
 CONFIG_PATH="$REPO_ROOT/.env"
 
 if [[ $# -gt 0 ]]; then
-  echo "Usage: SIMULATOR_ID=<UDID> [SLIM_SIMULATOR=1] $(basename "$0")" >&2
+  echo "Usage: SIMULATOR_ID=<UDID> [SLIM_SIMULATOR=0] $(basename "$0")" >&2
   exit 1
 fi
 
@@ -51,7 +51,7 @@ if [[ -z "$FRONTEND_APP" ]]; then
 fi
 
 if [[ "$SLIM_SIMULATOR" == 1 ]] && ! command -v simslim >/dev/null 2>&1; then
-  echo "simslim is required for slimming. Install it with 'brew install mobai-app/tap/simslim'." >&2
+  echo "simslim is required to slim the simulator. Install it with 'brew install mobai-app/tap/simslim', or set SLIM_SIMULATOR=0 to skip." >&2
   exit 1
 fi
 
@@ -83,9 +83,12 @@ echo "Booting simulator..."
 xcrun simctl bootstatus "$SIMULATOR_ID" -b
 
 if [[ "$SLIM_SIMULATOR" == 1 ]]; then
-  echo "Slimming this simulator, keeping iCloud/Keychain and web services enabled..."
-  simslim on "$SIMULATOR_ID" --no-reboot --except icloud,web
-  simslim verify "$SIMULATOR_ID" --except icloud,web
+  # Slim once; later installs (make dev rebuilds) skip straight to the check.
+  if ! simslim verify "$SIMULATOR_ID" --except icloud,web >/dev/null 2>&1; then
+    echo "Slimming this simulator, keeping iCloud/Keychain and web services enabled..."
+    simslim on "$SIMULATOR_ID" --no-reboot --except icloud,web
+    simslim verify "$SIMULATOR_ID" --except icloud,web
+  fi
   simslim doctor "$SIMULATOR_ID" --requires icloud,keychain-sync,universal-links
 fi
 

@@ -24,14 +24,7 @@ struct SettingsCard<Content: View>: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 16)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .background(.fill.quaternary, in: .rect(cornerRadius: 16))
     }
 }
 

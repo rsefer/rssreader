@@ -95,8 +95,7 @@ Run `make` or `make help` to list the available commands:
 | `make tailnet-capture PHONE=<name>` | Record the phone's pairing details (phone on the Mac's LAN) |
 | `make tailnet-setup` | Install the Tailscale relay LaunchAgent for remote iPhone installs |
 | `make tailnet-start` / `tailnet-stop` / `tailnet-status` | Control or inspect the relay |
-| `make install-simulator SIMULATOR_ID=<UDID>` | Build, install, and launch on a specific simulator |
-| `make slim-simulator SIMULATOR_ID=<UDID>` | Install in Simulator with opt-in simslim slimming |
+| `make install-simulator SIMULATOR_ID=<UDID>` | Build, install, and launch on a specific simulator, slimmed with simslim (`SLIM_SIMULATOR=0` skips slimming) |
 | `make simulators` | List available simulators and their identifiers |
 | `make devices` | List devices and their identifiers |
 | `make build-mac` | Build Debug for macOS without signing or installing |
@@ -244,8 +243,8 @@ Failures are shown in the terminal and `build/dev-simulator.log`; the watcher
 waits for another edit rather than repeatedly retrying a broken build. A failed
 build does not replace the last installed app. Ctrl-C stops watching.
 
-The watcher needs Python 3 and no additional packages. It does not rerun simslim
-on every edit; slimming already applied to the selected simulator persists.
+The watcher needs Python 3 and no additional packages. It slims the
+selected simulator on its first build; later edits only re-verify that slimming.
 Avoid running a second simulator build on this checkout while it is watching.
 Coding agents default to deploying app changes here instead of installing on
 real devices, as described in `AGENTS.md`.
@@ -257,10 +256,11 @@ and replace only RSS Reader's running process. Build products go into
 `build/ios-simulator`. `make install` continues to target macOS and the real
 iPhone; simulator installation is separate.
 
-### Optional simslim integration
+### simslim integration
 
 [simslim](https://github.com/MobAI-App/simslim) reduces simulator resource usage
-by disabling background services. Install it if it is not already available:
+by disabling background services. Simulator installs (`make install-simulator`,
+`make dev`) slim the selected simulator by default and need it installed:
 
 ```sh
 brew install mobai-app/tap/simslim
@@ -270,15 +270,16 @@ Prefer a dedicated clone rather than changing a simulator used by other projects
 
 ```sh
 simslim clone <source-UDID> "RSS Reader"
-make simulators
-make slim-simulator SIMULATOR_ID=<clone-UDID>
+make simulators   # put the clone's UDID in .env as SIMULATOR_ID
+make install-simulator
 ```
 
-This applies slimming without rebooting and verifies the profile and required
-services before installing. It keeps the `icloud`, `web`, and `siri` categories
+The first install applies slimming without rebooting and verifies the profile and required
+services before installing; later installs only re-verify it. It keeps the `icloud`, `web`, and `siri` categories
 enabled for iCloud/Keychain, web/universal links, and Intelligence-related
 services. Other services are disabled persistently on that simulator only.
-Restore its stock services with `simslim off <UDID>`. Neither installer erases
+Restore its stock services with `simslim off <UDID>`, and set `SLIM_SIMULATOR=0` to stop
+re-slimming it. Neither installer erases
 simulator data or changes the shared runtime.
 
 Inspect the selected simulator with `simslim status <UDID>` or

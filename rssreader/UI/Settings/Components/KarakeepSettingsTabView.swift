@@ -73,7 +73,7 @@ struct KarakeepSettingsTabView: View {
         if let message {
             Label(message, systemImage: isError ? "exclamationmark.triangle" : "checkmark.circle")
                 .font(.caption)
-                .foregroundStyle(isError ? Color.red : Color.secondary)
+                .foregroundStyle(isError ? Theme.danger : Color.secondary)
         }
     }
 

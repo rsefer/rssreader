@@ -332,7 +332,7 @@ struct DetailView: View {
 								if let urlFieldError {
 										Text(urlFieldError)
 												.font(.caption)
-												.foregroundStyle(.red)
+												.foregroundStyle(Theme.danger)
 												.transition(.opacity)
 								}
 						}

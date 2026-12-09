@@ -6,7 +6,7 @@ SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/Core/EmbeddedWebNavigationPolicy.swift \
 	tests/ArticleSummaryChecks.swift
 
-.PHONY: help dev install install-mac install-iphone tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
+.PHONY: help dev install install-mac install-iphone tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator screenshots simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
 
 help:
 	@printf '%s\n' \
@@ -18,6 +18,7 @@ help:
 		'make tailnet-setup  Install the Tailscale relay LaunchAgent for remote iPhone installs' \
 		'make tailnet-start  Start the relay (tailnet-stop stops it, tailnet-status checks it)' \
 		'make install-simulator SIMULATOR_ID=<UDID>  Build, install, and launch in a slimmed Simulator (SLIM_SIMULATOR=0 skips slimming)' \
+		'make screenshots    Capture demo-mode screenshots (iPhone, Duo, Mac; light and dark). See scripts/screenshots.sh --help' \
 		'make simulators     List available simulators and their identifiers' \
 		'make devices        List available devices and their identifiers' \
 		'make build-mac      Build Debug for macOS without signing or installing' \
@@ -56,6 +57,9 @@ tailnet-stop:
 
 tailnet-status:
 	./scripts/tailnet.sh status
+
+screenshots:
+	./scripts/screenshots.sh $(ARGS)
 
 install-simulator:
 	bash ./scripts/install_simulator.sh

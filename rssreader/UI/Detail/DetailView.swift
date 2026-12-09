@@ -158,7 +158,7 @@ struct DetailView: View {
 						}
 				}
 				.onAppear {
-						activeTab = .web
+						activeTab = DemoScreenshotConfig.screen.detailTab ?? .web
 						currentWebURL = item.url
 						webReloadToken = 0
 						editableURLText = item.url?.absoluteString ?? ""

@@ -49,6 +49,10 @@ FEEDS = [
     ("WIRED", "https://www.wired.com", ["https://www.wired.com/feed/rss"]),
     ("The Verge", "https://www.theverge.com", ["https://www.theverge.com/rss/index.xml"]),
     ("Ars Technica", "https://arstechnica.com", ["https://feeds.arstechnica.com/arstechnica/index"]),
+    # No ads, paywall, or cookie banner, and the pages follow the system's light and dark appearance, so
+    # screenshots show the article rather than blocked ad slots (tried and rejected: NASA, ProPublica, Quanta,
+    # Our World in Data, The Conversation).
+    ("Apple Newsroom", "https://www.apple.com/newsroom", ["https://www.apple.com/newsroom/rss-feed.rss"]),
 ]
 
 

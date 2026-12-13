@@ -19,6 +19,7 @@ struct ContentView: View {
 	@StateObject private var logic: ContentLogic
 	@State private var splitColumnVisibility: NavigationSplitViewVisibility = .all
 	@State private var macSplitColumnVisibility: NavigationSplitViewVisibility = .all
+	@State private var didApplyDemoScreen = false
 
 	init(initialSelectedItemIDs: Set<String> = []) {
 		_logic = StateObject(wrappedValue: ContentLogic(initialSelectedItemIDs: initialSelectedItemIDs))
@@ -167,6 +168,7 @@ struct ContentView: View {
 							canGoNext: canGoNext
 					))
 					.task {
+							DemoScreenshotConfig.bringToFrontIfNeeded()
 							if service.isConfigured {
 									await logic.authenticateIfConfigured(using: service)
 							} else if !PlatformCapabilities.isRunningPreview {
@@ -190,7 +192,12 @@ struct ContentView: View {
 					}
 					.onChange(of: service.items, initial: false) { _, newItems in
 							logic.reconcileSelection(with: newItems)
+							if logic.selectedItemIDs.isEmpty, !didApplyDemoScreen, let id = DemoScreenshotConfig.itemID(in: newItems) {
+									didApplyDemoScreen = true
+									logic.selectedItemIDs = [id]
+							}
 					}
+					.preferredColorScheme(DemoScreenshotConfig.colorScheme)
 					.onChange(of: scenePhase, initial: true) { _, newPhase in
 							logic.handleScenePhase(newPhase, service: service)
 					}

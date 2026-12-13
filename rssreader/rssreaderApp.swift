@@ -22,6 +22,7 @@ struct rssreaderApp: App {
 			ContentView()
 				.environmentObject(service)
 		}
+		.defaultSize(width: 1280, height: 800)
 		.commands {
 			AppCommands(service: service)
 		}

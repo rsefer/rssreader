@@ -67,6 +67,30 @@ python3 scripts/build_demo_feed.py   # refresh the snapshot from the live feeds
 xcrun simctl launch --terminate-running-process "$SIMULATOR_ID" com.seferdesign.rssreader -demo-data
 ```
 
+### Generating screenshots
+
+```sh
+make screenshots                                   # everything, into screenshots/
+make screenshots ARGS="--devices mac --schemes dark --screens web"
+./scripts/screenshots.sh --help
+```
+
+`scripts/screenshots.sh` builds the app and captures `<device>-<scheme>-<screen>.png` for the
+iPhone Pro, iPhone Duo, and Mac, in light and dark. Screens are `feed` (the list; on Mac the list
+beside the article), and `web` (the original page). iPhone and Duo use dedicated
+`Screenshots - ...` simulators with a 9:41 status bar, created on first use, so your development
+simulator is untouched. The Mac capture needs Screen Recording permission for your terminal and
+briefly floats the app window above everything else.
+
+In demo mode the app also accepts `-demo-screen feed|web`, `-demo-item <n|host>`, and
+`-demo-appearance light|dark` (see `DemoScreenshotConfig.swift`) to open a specific screen.
+Web captures load the live article, so they change as the publisher's page does. They open the
+first Apple Newsroom (`apple.com`) article, since its pages are free of paywalls, popups, and ads (which
+leave blank gaps if your network blocks them). The page has no dark theme, so dark-mode web shots show
+a light article inside the dark app. Pass `--item <index|host>` to pick another article.
+The `duo-open` capture folds the Duo with the `agent-device` CLI, which must be on your `PATH`
+(or set `AGENT_DEVICE`); without it that device is skipped.
+
 ## Karakeep
 
 In Settings > Karakeep, enter your server's base URL and an API key created in

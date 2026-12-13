@@ -13,16 +13,13 @@ final class ScrollCheckState: ObservableObject {
 
 struct ScrollCheckList: View {
     @ObservedObject var state: ScrollCheckState
-    @Namespace private var viewport
 
     var body: some View {
         List {
             ForEach(state.firstItem..<80, id: \.self) { id in
                 Text("Article \(id)")
                     .frame(height: 80)
-                    .background {
-                        FeedItemScrollFrame(id: String(id), coordinateSpace: viewport)
-                    }
+                    .reportsFeedVisibility(id: String(id))
             }
         }
         #if os(macOS)
@@ -31,7 +28,6 @@ struct ScrollCheckList: View {
         .listStyle(.plain)
         #endif
         .modifier(FeedSkipTracking(
-            coordinateSpace: viewport,
             itemIDs: (state.firstItem..<80).map(String.init),
             context: state.firstItem
         ) { ids in

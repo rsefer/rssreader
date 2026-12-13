@@ -141,39 +141,25 @@ struct RemoteThumbnailView: View {
 
     @ViewBuilder
     private func remoteImage(for displayURL: URL) -> some View {
-        if isGoogleFaviconURL(displayURL) {
-            KFImage.url(displayURL)
-                .requestModifier(requestModifier)
-                .cacheOriginalImage()
-                .memoryCacheExpiration(.days(7))
-                .diskCacheExpiration(.days(30))
-                .fade(duration: 0.2)
-                .placeholder {
-                    ProgressView()
-                        .scaleEffect(0.6)
-                }
-                .onFailure { _ in
-                    handleFailure(for: displayURL)
-                }
-                .cancelOnDisappear(true)
-                .resizable()
-                .scaledToFill()
-        } else {
-            KFImage.url(displayURL)
-                .requestModifier(requestModifier)
-                .cacheOriginalImage()
-                .fade(duration: 0.2)
-                .placeholder {
-                    ProgressView()
-                        .scaleEffect(0.6)
-                }
-                .onFailure { _ in
-                    handleFailure(for: displayURL)
-                }
-                .cancelOnDisappear(true)
-                .resizable()
-                .scaledToFill()
-        }
+        let isFavicon = isGoogleFaviconURL(displayURL)
+        let scale = PlatformDisplayScale.current
+        KFImage.url(displayURL)
+            .requestModifier(requestModifier)
+            .setProcessor(DownsamplingImageProcessor(size: CGSize(width: width * scale, height: height * scale)))
+            .scaleFactor(scale)
+            .memoryCacheExpiration(isFavicon ? .days(7) : .seconds(300))
+            .diskCacheExpiration(isFavicon ? .days(30) : .days(7))
+            .fade(duration: 0.2)
+            .placeholder {
+                ProgressView()
+                    .scaleEffect(0.6)
+            }
+            .onFailure { _ in
+                handleFailure(for: displayURL)
+            }
+            .cancelOnDisappear(true)
+            .resizable()
+            .scaledToFill()
     }
 
     private func isGoogleFaviconURL(_ url: URL) -> Bool {
@@ -187,5 +173,15 @@ struct RemoteThumbnailView: View {
             .scaledToFit()
             .frame(width: min(width, height) * 0.48, height: min(width, height) * 0.48)
             .foregroundStyle(.tertiary)
+    }
+}
+
+private enum PlatformDisplayScale {
+    static var current: CGFloat {
+        #if os(macOS)
+        return NSScreen.main?.backingScaleFactor ?? 2
+        #else
+        return UITraitCollection.current.displayScale > 0 ? UITraitCollection.current.displayScale : 3
+        #endif
     }
 }

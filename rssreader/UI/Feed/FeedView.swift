@@ -7,7 +7,6 @@ struct FeedView: View {
 	let isSidebarVisible: Bool
     @State private var searchText = ""
     @State private var visibleCount = 50
-    @Namespace private var feedViewport
     private static let pageSize = 50
 
 	init(
@@ -132,6 +131,10 @@ struct FeedView: View {
 							)
 							.transition(.opacity)
 					} else {
+							let allDisplayedItems = displayedItems
+							let visibleItems = Array(allDisplayedItems.prefix(visibleCount))
+							let lastVisibleID = visibleItems.last?.id
+							let hasMoreItems = visibleCount < allDisplayedItems.count
 							List(selection: $selectedItemIDs) {
 									Section {
 											ForEach(visibleItems) { item in
@@ -146,9 +149,7 @@ struct FeedView: View {
 															thumbnailDisplayMode: service.thumbnailDisplayMode
 													)
 													.tag(item.id)
-                                                    .background {
-                                                        FeedItemScrollFrame(id: item.id, coordinateSpace: feedViewport)
-                                                    }
+                                                    .reportsFeedVisibility(id: item.id)
 													.contextMenu {
 															FeedItemContextMenu(
 																	item: item,
@@ -164,7 +165,7 @@ struct FeedView: View {
 													}
 													#endif
 													.onAppear {
-														if item.id == visibleItems.last?.id && visibleCount < displayedItems.count {
+														if hasMoreItems && item.id == lastVisibleID {
 															visibleCount += Self.pageSize
 														}
 													}
@@ -175,7 +176,6 @@ struct FeedView: View {
 									#endif
 							}
                             .modifier(FeedSkipTracking(
-                                coordinateSpace: feedViewport,
                                 itemIDs: visibleItems.map(\.id),
                                 context: skipTrackingContext
                             ) { skippedIDs in

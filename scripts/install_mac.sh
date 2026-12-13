@@ -14,7 +14,7 @@ usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
 
-Archives the macOS app and installs the resulting .app into /Applications.
+Builds the macOS app and installs the resulting .app into /Applications.
 
 Options:
   --project <path>        Path to .xcodeproj (default: auto-detect top-level project)
@@ -98,42 +98,25 @@ echo "Scheme: $SCHEME"
 echo "Configuration: $CONFIGURATION"
 echo "Destination: $DESTINATION_DIR"
 
-FULL_PRODUCT_NAME="$({
-  xcodebuild \
-    -project "$PROJECT_PATH" \
-    -scheme "$SCHEME" \
-    -configuration "$CONFIGURATION" \
-    -showBuildSettings 2>/dev/null |
-    awk -F ' = ' '/^[[:space:]]*FULL_PRODUCT_NAME = / {print $2; exit}'
-} || true)"
+DERIVED_DATA="$REPO_ROOT/build/release"
 
-if [[ -z "$FULL_PRODUCT_NAME" ]]; then
-  echo "Could not resolve FULL_PRODUCT_NAME for scheme '$SCHEME'." >&2
-  exit 1
-fi
-
-ARCHIVE_ROOT="$REPO_ROOT/build/archives"
-mkdir -p "$ARCHIVE_ROOT"
-
-TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
-ARCHIVE_PATH="$ARCHIVE_ROOT/${SCHEME}-${TIMESTAMP}.xcarchive"
-
-echo "Creating archive at: $ARCHIVE_PATH"
+# Incremental Swift compilation keeps -O but uses every core and only rebuilds what changed. It gives up some
+# cross-file inlining, which a local install does not need. A plain build into a fixed derived-data path (rather than
+# an archive) is what lets later installs reuse the previous build.
+echo "Building $SCHEME ($CONFIGURATION)..."
 xcodebuild \
   -project "$PROJECT_PATH" \
   -scheme "$SCHEME" \
   -configuration "$CONFIGURATION" \
   -destination 'generic/platform=macOS' \
-  -archivePath "$ARCHIVE_PATH" \
-  archive
+  -derivedDataPath "$DERIVED_DATA" \
+  SWIFT_COMPILATION_MODE=incremental \
+  build
 
-SOURCE_APP="$ARCHIVE_PATH/Products/Applications/$FULL_PRODUCT_NAME"
-if [[ ! -d "$SOURCE_APP" ]]; then
-  SOURCE_APP="$(find "$ARCHIVE_PATH/Products/Applications" -maxdepth 1 -type d -name '*.app' | head -n 1 || true)"
-fi
-
-if [[ -z "$SOURCE_APP" || ! -d "$SOURCE_APP" ]]; then
-  echo "Could not find archived .app in $ARCHIVE_PATH/Products/Applications" >&2
+PRODUCTS_DIR="$DERIVED_DATA/Build/Products/$CONFIGURATION"
+SOURCE_APP="$(find "$PRODUCTS_DIR" -maxdepth 1 -type d -name '*.app' | head -n 1 || true)"
+if [[ -z "$SOURCE_APP" ]]; then
+  echo "Could not find the built .app in $PRODUCTS_DIR" >&2
   exit 1
 fi
 

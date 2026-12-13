@@ -10,9 +10,9 @@ SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 
 help:
 	@printf '%s\n' \
-		'make install        Install macOS, then iPhone; attempt both even on failure' \
+		'make install        Install macOS and iPhone side by side; attempt both even on failure' \
 		'make dev            Watch edits, rebuild, and relaunch in the configured simulator' \
-		'make install-mac    Archive and install the Release macOS app' \
+		'make install-mac    Build (incremental) and install the Release macOS app' \
 		'make install-iphone Build, install, and launch on the configured iPhone' \
 		'make tailnet-capture PHONE=<name>  Record the phone pairing details (phone on this LAN)' \
 		'make tailnet-setup  Install the Tailscale relay LaunchAgent for remote iPhone installs' \
@@ -30,10 +30,17 @@ help:
 		'make test-summary   Run article-summary checks without real-model generation' \
 		'make test-dev       Run simulator watcher checks'
 
+# The Mac and iPhone builds use separate derived-data folders, so they run side by side. Each runs to the end even if the
+# other fails; output goes to build/logs, and the tail of a failed log is printed.
 install:
-	@status=0; \
-		$(MAKE) install-mac || status=1; \
-		$(MAKE) install-iphone || status=1; \
+	@mkdir -p build/logs; status=0; \
+		$(MAKE) --no-print-directory install-mac > build/logs/install-mac.log 2>&1 & mac=$$!; \
+		$(MAKE) --no-print-directory install-iphone > build/logs/install-iphone.log 2>&1 & ios=$$!; \
+		for job in mac:$$mac iphone:$$ios; do \
+			name=$${job%%:*}; \
+			if wait $${job##*:}; then echo "install-$$name: ok"; \
+			else echo "install-$$name: FAILED (build/logs/install-$$name.log)" >&2; tail -n 20 build/logs/install-$$name.log >&2; status=1; fi; \
+		done; \
 		exit $$status
 
 install-mac:

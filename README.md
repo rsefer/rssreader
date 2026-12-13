@@ -88,9 +88,9 @@ Run `make` or `make help` to list the available commands:
 
 | Command | Action |
 | --- | --- |
-| `make install` | Install macOS first, then iPhone, attempting both even if either fails |
+| `make install` | Install macOS and iPhone side by side (logs in `build/logs`), attempting both even if either fails |
 | `make dev` | Watch edits, rebuild, and relaunch in the configured simulator |
-| `make install-mac` | Archive and install the Release macOS app |
+| `make install-mac` | Build (incremental) and install the Release macOS app |
 | `make install-iphone` | Build, install, and launch on the configured iPhone |
 | `make tailnet-capture PHONE=<name>` | Record the phone's pairing details (phone on the Mac's LAN) |
 | `make tailnet-setup` | Install the Tailscale relay LaunchAgent for remote iPhone installs |
@@ -122,7 +122,8 @@ From the repository root:
 make install-mac
 ```
 
-The script archives the Release app and installs it into `/Applications`.
+The script builds the Release app with incremental Swift compilation into `build/release`
+(so repeat installs only recompile what changed) and installs it into `/Applications`.
 Run `./scripts/install_mac.sh --help` for configuration and destination options.
 
 ## Local configuration

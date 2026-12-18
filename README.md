@@ -135,8 +135,9 @@ Run `make` or `make help` to list the available commands:
 `make install` exits unsuccessfully if either installation fails. Each build shows one
 line (`Building ...: done`); a failure prints the compiler errors and the path of the full log.
 
-Pull requests run `make check`, `make test-dev`, and the unit tests in GitHub Actions
-(`.github/workflows/ci.yml`). A merge to `main` publishes a release (`release.yml`).
+Pull requests run `make check`, `make test-dev`, and a build of the app and unit tests in GitHub
+Actions (`.github/workflows/ci.yml`). Its macOS runners are older than the app's target, so they
+cannot run the tests: run `make test-unit` locally. A merge to `main` publishes a release (`release.yml`).
 
 Test executables are cached in `build/checks` and rebuilt when their sources
 change. Feed checks briefly open a test window. Summary checks skip

@@ -99,14 +99,15 @@ struct ContentView: View {
 					FeedView(
 							selectedItemIDs: $logic.selectedItemIDs,
 							openSettings: { presentSettings() },
-							isSidebarVisible: macSplitColumnVisibility != .detailOnly
+							isSidebarVisible: true
 					)
-					.frame(minWidth: 300)
+					.navigationSplitViewColumnWidth(min: 320, ideal: 400, max: 560)
 			} detail: {
-					detailContent(isSidebarVisible: false)
+					// Sync, Mark All as Read and Settings live in the list's header, so the article's toolbar is only the article's.
+					detailContent(isSidebarVisible: true)
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-			.background(.background)
+			.background(Theme.canvas)
 			.navigationTitle("")
 			.platformMainKeyboardHandlers(
 					canGoPrevious: canGoPrevious,

@@ -82,7 +82,7 @@ struct DetailView: View {
 									.frame(maxWidth: .infinity, alignment: .leading)
 									.padding(.horizontal, 16)
 									.padding(.vertical, 12)
-									.background(.bar)
+									.background(Theme.raised)
 									.transition(.move(edge: .top).combined(with: .opacity))
 
 							Divider()
@@ -340,7 +340,7 @@ struct DetailView: View {
 				.animation(.viewTransition, value: urlBarAnimationState)
 				.padding(.horizontal, 12)
 				.padding(.vertical, 10)
-				.background(.bar)
+				.background(Theme.raised)
 		}
 
 		private func externalBrowserPane(url: URL) -> some View {

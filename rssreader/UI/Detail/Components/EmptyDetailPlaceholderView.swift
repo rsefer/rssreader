@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct EmptyDetailPlaceholderView: View {
-		@EnvironmentObject private var service: FreshRSSService
     let isConfigured: Bool
     let openSettings: () -> Void
 
@@ -9,29 +8,18 @@ struct EmptyDetailPlaceholderView: View {
         VStack(spacing: 12) {
             Image(systemName: "newspaper")
                 .font(.system(size: 48))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.tertiary)
 
             Text("Select an article to read")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+                .font(Theme.heading)
+                .foregroundStyle(Theme.secondary)
 
             if !isConfigured {
                 Button("Open Settings", action: openSettings)
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-				.toolbar {
-					#if os(macOS)
-					if (isConfigured) {
-						ToolbarItemGroup(placement: .platformLeading) {
-							GlobalActionsButtons(openSettings: openSettings)
-								.environmentObject(service)
-						}
-					}
-					#else
-					EmptyView()
-					#endif
-				}
     }
 }

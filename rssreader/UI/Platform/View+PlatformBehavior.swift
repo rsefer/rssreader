@@ -73,7 +73,10 @@ extension View {
         #if os(iOS)
 			self.listStyle(.plain)
         #else
-        self.listStyle(.sidebar)
+        self.listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .listRowSeparatorTint(Theme.divider)
+            .background(Theme.sidebar)
         #endif
     }
 }

@@ -38,7 +38,7 @@ struct FeedItemRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     Text(item.title)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(Theme.rowTitle)
                         .foregroundStyle(isRead ? .secondary : .primary)
                         .lineLimit(4)
                         .fixedSize(horizontal: false, vertical: true)
@@ -95,10 +95,10 @@ private struct FeedReadStatusIndicator: View {
 
     var body: some View {
         Circle()
-            .fill(isRead || isSkipped ? Color.clear : Color.accentColor)
+            .fill(isRead || isSkipped ? Color.clear : Theme.accent)
             .overlay {
                 Circle()
-                    .strokeBorder(!isRead && isSkipped ? Color.secondary : Color.clear, lineWidth: 1)
+                    .strokeBorder(!isRead && isSkipped ? Theme.tertiary : Color.clear, lineWidth: 1)
             }
             .frame(width: 8, height: 8)
             .accessibilityHidden(true)

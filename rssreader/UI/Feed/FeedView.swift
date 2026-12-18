@@ -20,11 +20,7 @@ struct FeedView: View {
 	}
 
 	private var searchFieldPlacement: SearchFieldPlacement {
-		#if os(macOS)
-		return .sidebar
-		#else
-		return .toolbar
-		#endif
+		.toolbar
 	}
 
     private var selectedSubscription: FeedSubscription? {
@@ -86,9 +82,70 @@ struct FeedView: View {
             .onChange(of: service.selectedSubscriptionID) { _, _ in visibleCount = Self.pageSize }
     }
 
+    #if os(macOS)
+    /// The list's title (the feed, or New, Today or Archive), how much is in it, and what can be done to the whole list.
+    private var pageTitle: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    FeedScopeMenu()
+                        .environmentObject(service)
+                    FeedCountsView()
+                        .environmentObject(service)
+                }
+                Spacer(minLength: 8)
+                SyncButton()
+                    .environmentObject(service)
+                MarkAllAsReadButton()
+                    .environmentObject(service)
+                OpenSettingsButton(openSettings: openSettings)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.hoverIcon)
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+            .padding(.bottom, 12)
+            searchField
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+            Hairline()
+        }
+    }
+
+    private var syncFooter: some View {
+        VStack(spacing: 0) {
+            Hairline()
+            FeedSyncStatusView()
+                .environmentObject(service)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+            TextField("Search articles", text: $searchText)
+                .textFieldStyle(.plain)
+                .font(Theme.small)
+            if !searchText.isEmpty {
+                Button("Clear Search", systemImage: "xmark.circle.fill") { searchText = "" }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.tertiary)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+        .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.divider, lineWidth: 1))
+    }
+    #endif
+
     @ViewBuilder
     private var platformContent: some View {
 			VStack(spacing: 0) {
+				#if os(macOS)
+				pageTitle
+				#else
 				HStack(spacing: 12) {
 					FeedModePicker(sidebarMode: $service.sidebarMode)
 						.frame(maxWidth: .infinity)
@@ -103,9 +160,6 @@ struct FeedView: View {
 					}
 				}
 					.frame(maxWidth: .infinity, alignment: .leading)
-					#if os(macOS)
-					.padding(.top, 8)
-					#endif
 					.padding(.bottom, service.selectedSubscriptionID != nil ? 8 : 16)
 					.padding(.horizontal, 16)
 				if ((service.selectedSubscriptionID) != nil) {
@@ -115,12 +169,8 @@ struct FeedView: View {
 						.padding(.bottom, 8)
 						.transition(.move(edge: .top).combined(with: .opacity))
 				}
-				#if os(macOS)
-					FeedCountsView()
-						.environmentObject(service)
-						.padding(.bottom, (service.selectedSubscriptionID) != nil ? 8 : 12)
-				#endif
 				Divider()
+				#endif
 				Group {
 					if service.items.isEmpty && !service.isLoading {
 							platformFeedEmptyState(
@@ -183,9 +233,6 @@ struct FeedView: View {
                                     service.markSkipped(item)
                                 }
                             })
-							#if os(macOS)
-							.padding(.top, 8)
-							#endif
 							.platformFeedListStyle()
 							.refreshable {
 									await service.syncCurrentMode()
@@ -194,8 +241,16 @@ struct FeedView: View {
 					}
 				}
 					.animation(.viewTransition, value: animatedDisplayState)
+					#if os(iOS)
 					.searchable(text: $searchText, placement: searchFieldPlacement, prompt: "Search articles")
+					#endif
+				#if os(macOS)
+				syncFooter
+				#endif
 			}
+			#if os(macOS)
+			.background(Theme.sidebar)
+			#endif
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 			.navigationTitle("")
 			#if os(iOS)

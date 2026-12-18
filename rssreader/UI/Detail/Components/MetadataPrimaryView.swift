@@ -57,20 +57,20 @@ struct MetadataPrimaryView: View {
 			)
 		}
 		metadataValue(item.publication, faviconURL: context == .detail ? item.googleFaviconURL : nil, systemImage: context == .detail ? nil : "newspaper")
-			.font(.caption)
+			.font(Theme.tiny)
 			.foregroundStyle(.secondary)
 
 
 		if let author = item.author, !author.isEmpty && context == .detail {
 			metadataValue(author, systemImage: "person")
-				.font(.caption)
+				.font(Theme.tiny)
 				.foregroundStyle(.secondary)
 		} else if context == .feed {
 			Spacer()
 		}
 
 		metadataValue(item.timeAgo, systemImage: "clock")
-			.font(.caption)
+			.font(Theme.tiny)
 			.foregroundStyle(.secondary)
 
 	}

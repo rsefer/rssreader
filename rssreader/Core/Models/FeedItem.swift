@@ -57,36 +57,3 @@ struct FeedItem: Identifiable, Hashable {
         lhs.id == rhs.id
     }
 }
-
-// MARK: - Snippet
-
-extension FeedItem {
-    private static let snippetCache = NSCache<NSString, NSString>()
-
-    /// The first lines of the article as plain text, for the feed list: markup and entities removed. Empty when the feed carries no
-    /// text, or only the title again. Worked out once per item, from the start of the content only.
-    var snippet: String {
-        let key = id as NSString
-        if let cached = Self.snippetCache.object(forKey: key) { return cached as String }
-        let text = Self.plainText(from: String(content.prefix(4000)))
-        let result = text.localizedCaseInsensitiveContains(title) && text.count < title.count + 20 ? "" : String(text.prefix(280))
-        Self.snippetCache.setObject(result as NSString, forKey: key)
-        return result
-    }
-
-    private static func plainText(from html: String) -> String {
-        var text = html
-        for block in ["<script[^>]*>.*?</script>", "<style[^>]*>.*?</style>", "<figure[^>]*>.*?</figure>"] {
-            text = text.replacingOccurrences(of: block, with: " ", options: [.regularExpression, .caseInsensitive])
-        }
-        text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-        let named = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&apos;": "'", "&nbsp;": " ", "&hellip;": "…", "&mdash;": "—", "&ndash;": "–"]
-        for (entity, value) in named { text = text.replacingOccurrences(of: entity, with: value) }
-        while let range = text.range(of: "&#x?[0-9a-fA-F]+;", options: .regularExpression) {
-            let body = text[range].dropFirst(2).dropLast()
-            let scalar = body.first == "x" || body.first == "X" ? UInt32(body.dropFirst(), radix: 16) : UInt32(body)
-            text.replaceSubrange(range, with: scalar.flatMap(Unicode.Scalar.init).map(String.init) ?? " ")
-        }
-        return text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    }
-}

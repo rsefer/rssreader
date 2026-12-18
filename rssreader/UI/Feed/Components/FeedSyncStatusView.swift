@@ -20,20 +20,31 @@ struct FeedSyncStatusView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                if service.isLoading || service.isUpdatingReadStatus {
-                    ProgressView()
-                        .controlSize(.small)
-                        .accessibilityLabel(service.isLoading ? "Syncing feeds" : "Saving read updates")
-                } else {
-                    Image(systemName: service.syncErrorMessage == nil ? "checkmark.circle" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
-                }
+                Button {
+                    guard !service.isLoading, !service.isUpdatingReadStatus else { return }
+                    Task { await service.syncCurrentMode() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if service.isLoading || service.isUpdatingReadStatus {
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityLabel(service.isLoading ? "Syncing feeds" : "Saving read updates")
+                        } else {
+                            Image(systemName: service.syncErrorMessage == nil ? "checkmark.circle" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
+                        }
 
-                Text(statusText)
-                    .font(.caption)
-                    .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(statusText)
+                            .font(.caption)
+                            .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Sync now")
+                .accessibilityHint("Syncs your feeds now")
 
                 if service.syncErrorMessage != nil {
                     Button("Retry sync", systemImage: "arrow.clockwise") {

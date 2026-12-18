@@ -39,12 +39,6 @@ struct FeedItemRow: View {
                     .foregroundStyle(isRead ? .secondary : .primary)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
-                if !item.snippet.isEmpty {
-                    Text(item.snippet)
-                        .font(Theme.small)
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(2)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

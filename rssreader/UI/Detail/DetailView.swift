@@ -80,12 +80,10 @@ struct DetailView: View {
 						if isHeaderVisible {
 							header
 									.frame(maxWidth: .infinity, alignment: .leading)
-									.padding(.horizontal, 16)
-									.padding(.vertical, 12)
 									.background(Theme.raised)
 									.transition(.move(edge: .top).combined(with: .opacity))
 
-							Divider()
+							Hairline()
 									.transition(.opacity)
 						}
 						// ── Content area ─────────────────────────────────────────────────
@@ -159,6 +157,7 @@ struct DetailView: View {
 				}
 				.onAppear {
 						activeTab = DemoScreenshotConfig.screen.detailTab ?? .web
+						if DemoScreenshotConfig.showsInfo { isHeaderVisible = true }
 						currentWebURL = item.url
 						webReloadToken = 0
 						editableURLText = item.url?.absoluteString ?? ""

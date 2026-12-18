@@ -36,6 +36,11 @@ enum DemoScreenshotConfig {
         value(after: "-demo-item") ?? "0"
     }
 
+    /// `-demo-info`: show the article's info pane when it opens.
+    static var showsInfo: Bool {
+        AppBootstrap.isDemoMode && ProcessInfo.processInfo.arguments.contains("-demo-info")
+    }
+
     /// `-demo-settings`: open Settings on launch, for capturing it.
     static var opensSettings: Bool {
         AppBootstrap.isDemoMode && ProcessInfo.processInfo.arguments.contains("-demo-settings")

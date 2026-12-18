@@ -39,7 +39,7 @@ struct ConnectionSettingsTabView: View {
             connectionSection
             diagnosticsSection
         }
-        .formStyle(.grouped)
+        .themedForm()
         .task {
             iCloudAccountStatus = (try? await CKContainer(identifier: CloudKitSyncService.containerIdentifier).accountStatus()) ?? .couldNotDetermine
         }
@@ -246,7 +246,7 @@ struct ConnectionSettingsTabView: View {
     @ViewBuilder
     private var settingsDivider: some View {
 #if os(macOS)
-        Divider()
+        Hairline()
 #endif
     }
 

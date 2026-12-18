@@ -36,6 +36,11 @@ enum DemoScreenshotConfig {
         value(after: "-demo-item") ?? "0"
     }
 
+    /// `-demo-settings`: open Settings on launch, for capturing it.
+    static var opensSettings: Bool {
+        AppBootstrap.isDemoMode && ProcessInfo.processInfo.arguments.contains("-demo-settings")
+    }
+
     static var colorScheme: ColorScheme? {
         guard AppBootstrap.isDemoMode else { return nil }
         switch value(after: "-demo-appearance") {

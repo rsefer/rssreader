@@ -29,11 +29,11 @@ struct DetailTabSwitcher: View {
 					Image(systemName: tab.icon)
 						.font(.system(size: 17, weight: .medium))
 						.frame(width: 40, height: 32)
-						.foregroundStyle(activeTab == tab ? .primary : .secondary)
+						.foregroundStyle(activeTab == tab ? Theme.primary : Theme.secondary)
 						.background {
 							if activeTab == tab {
 								RoundedRectangle(cornerRadius: 18, style: .continuous)
-									.fill(.quaternary)
+									.fill(Theme.selected)
 							}
 						}
 				}

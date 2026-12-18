@@ -108,6 +108,9 @@ struct ContentView: View {
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 			.background(Theme.canvas)
+			#if os(macOS)
+			.background(ClearsInitialFocus())
+			#endif
 			.navigationTitle("")
 			.platformMainKeyboardHandlers(
 					canGoPrevious: canGoPrevious,
@@ -170,6 +173,7 @@ struct ContentView: View {
 					))
 					.task {
 							DemoScreenshotConfig.bringToFrontIfNeeded()
+							if DemoScreenshotConfig.opensSettings { presentSettings() }
 							if service.isConfigured {
 									await logic.authenticateIfConfigured(using: service)
 							} else if !PlatformCapabilities.isRunningPreview {

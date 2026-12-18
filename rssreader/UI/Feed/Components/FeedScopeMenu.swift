@@ -30,14 +30,42 @@ struct FeedScopeMenu: View {
 		Task { @MainActor in service.selectedSubscriptionID = subscription.id }
 	}
 
+	private var currentTitle: String {
+		selectedSubscription?.title ?? service.sidebarMode.rawValue
+	}
+
+	private func isShowing(_ mode: SidebarMode) -> Binding<Bool> {
+		Binding(
+			get: { service.sidebarMode == mode && service.selectedSubscriptionID == nil },
+			set: { _ in show(mode: mode) }
+		)
+	}
+
+	private func isShowing(_ subscription: FeedSubscription) -> Binding<Bool> {
+		Binding(
+			get: { service.selectedSubscriptionID == subscription.id },
+			set: { _ in show(subscription: subscription) }
+		)
+	}
+
+	private var label: some View {
+		HStack(spacing: 6) {
+			Text(currentTitle)
+				.font(.system(size: 17, weight: .semibold))
+				.foregroundStyle(Theme.primary)
+				.lineLimit(1)
+			Image(systemName: "chevron.down")
+				.font(.system(size: 10, weight: .semibold))
+				.foregroundStyle(Theme.tertiary)
+		}
+		.contentShape(Rectangle())
+	}
+
 	var body: some View {
 		Menu {
 			Section("Library") {
 				ForEach(SidebarMode.allCases) { mode in
-					Toggle(isOn: Binding(
-						get: { service.sidebarMode == mode && service.selectedSubscriptionID == nil },
-						set: { _ in show(mode: mode) }
-					)) {
+					Toggle(isOn: isShowing(mode)) {
 						Label(mode.rawValue, systemImage: icon(for: mode))
 					}
 				}
@@ -45,32 +73,21 @@ struct FeedScopeMenu: View {
 			if !service.subscriptions.isEmpty {
 				Section("Feeds") {
 					ForEach(service.subscriptions) { subscription in
-						Toggle(subscription.title, isOn: Binding(
-							get: { service.selectedSubscriptionID == subscription.id },
-							set: { _ in show(subscription: subscription) }
-						))
+						Toggle(subscription.title, isOn: isShowing(subscription))
 					}
 				}
 			}
 		} label: {
-			HStack(spacing: 6) {
-				Text(selectedSubscription?.title ?? service.sidebarMode.rawValue)
-					.font(Theme.title)
-					.tracking(-0.5)
-					.foregroundStyle(Theme.primary)
-					.lineLimit(1)
-				Image(systemName: "chevron.down")
-					.font(.system(size: 11, weight: .semibold))
-					.foregroundStyle(Theme.tertiary)
-			}
-			.contentShape(Rectangle())
+			label
 		}
 		.menuStyle(.button)
 		.buttonStyle(.plain)
 		.menuIndicator(.hidden)
+		.focusable(false)
+		.focusEffectDisabled()
 		.fixedSize()
 		.help("Choose New, Today, Archive or a feed")
-		.accessibilityLabel("Showing \(selectedSubscription?.title ?? service.sidebarMode.rawValue)")
+		.accessibilityLabel("Showing \(currentTitle)")
 		.accessibilityHint("Choose New, Today, Archive or a feed")
 	}
 }

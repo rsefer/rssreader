@@ -7,24 +7,27 @@ struct SettingsCard<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(Theme.heading)
+                    .foregroundStyle(Theme.primary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(Theme.small)
+                        .foregroundStyle(Theme.secondary)
                 }
             }
 
-            Divider()
-
-            content
+            VStack(alignment: .leading, spacing: 10) {
+                content
+            }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 16)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 16))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.divider, lineWidth: 1))
     }
 }
 
@@ -37,9 +40,10 @@ struct SettingsRow<Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
+                    .font(Theme.body)
                 if let detail {
                     Text(detail)
-                        .font(.subheadline)
+                        .font(Theme.small)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -69,3 +73,14 @@ struct SettingsFieldRow<Content: View>: View {
     }
 }
 #endif
+
+extension View {
+    /// A settings form on the iPhone and iPad: grouped rows on the page's own colors.
+    func themedForm() -> some View {
+        formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Theme.sidebar)
+            .listRowBackground(Theme.canvas)
+            .listRowSeparatorTint(Theme.divider)
+    }
+}

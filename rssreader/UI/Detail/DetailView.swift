@@ -182,6 +182,11 @@ struct DetailView: View {
 						}
 					}
 
+					// The article's own buttons: the reading mode and actions sit at the trailing edge, apart from the header toggle.
+					#if os(macOS)
+					ToolbarSpacer(.flexible, placement: .primaryAction)
+					#endif
+
 					if currentWebURL != nil {
 						ToolbarItem(placement: .primaryAction) {
 							DetailTabSwitcher(activeTab: $activeTab, isAISummaryAvailable: isAISummaryAvailable)

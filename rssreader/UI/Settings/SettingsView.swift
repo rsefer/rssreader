@@ -140,12 +140,14 @@ struct SettingsView: View {
 						.navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 220)
 				} detail: {
 						ScrollView {
-								VStack() {
+								VStack(alignment: .leading, spacing: 16) {
 										selectedTabContent
 								}
-								.padding(.horizontal, 12)
+								.padding(.horizontal, 24)
+								.padding(.vertical, 20)
 								.frame(maxWidth: 760, alignment: .leading)
 						}
+						.background(Theme.canvas)
 						.toolbar {
 								ToolbarItemGroup(placement: .navigation) {
 										ControlGroup {

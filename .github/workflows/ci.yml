@@ -1,0 +1,41 @@
+name: CI
+
+# Checks every pull request before it is merged (a merge to main publishes a release, see release.yml).
+# `scripts` is quick and runs on Linux. `build` compiles the app and its tests on macOS without signing. It cannot run the
+# tests: GitHub's macOS runners are on macOS 26 and the app targets 27, so `make test-unit` (and `make test-ios`) are run
+# locally.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check installer scripts and whitespace
+        run: make check
+
+      - name: Run the simulator watcher and .env checks
+        run: make test-dev
+
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the app and the unit tests
+        run: |
+          xcodebuild build-for-testing -project rssreader.xcodeproj -scheme rssreader -configuration Debug \
+            -destination 'generic/platform=macOS' -derivedDataPath build/macos CODE_SIGNING_ALLOWED=NO

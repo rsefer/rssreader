@@ -15,6 +15,7 @@ if [[ $# -gt 0 ]]; then
 fi
 
 source "$SCRIPT_DIR/load_env.sh"
+source "$SCRIPT_DIR/quiet.sh"
 load_device_env "$CONFIG_PATH"
 
 if [[ ! "$SIMULATOR_ID" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ]]; then
@@ -55,8 +56,7 @@ if [[ "$SLIM_SIMULATOR" == 1 ]] && ! command -v simslim >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Building for simulator $SIMULATOR_ID..."
-xcodebuild \
+run_quiet "Building for simulator $SIMULATOR_ID" xcodebuild \
   -project "$REPO_ROOT/rssreader.xcodeproj" \
   -scheme rssreader \
   -configuration Debug \

@@ -18,8 +18,12 @@ private final class ThumbnailRequestModifier: ImageDownloadRequestModifier {
 private final class ThumbnailURLPolicy {
     static let shared = ThumbnailURLPolicy()
 
-    private var failedURLStrings: Set<String> = []
+    /// When each URL last failed. A failure is remembered for a while rather than for the whole session, because a
+    /// timeout while offline would otherwise hide that picture until the app is relaunched.
+    private var failedURLs: [String: Date] = [:]
     private let lock = NSLock()
+    private let failureMemory: TimeInterval = 10 * 60
+    private let maxRememberedFailures = 500
 
     private let disallowedExtensions: Set<String> = [
         "html", "htm", "php", "asp", "aspx", "jsp", "cgi", "cfm"
@@ -41,16 +45,23 @@ private final class ThumbnailURLPolicy {
     }
 
     func markFailed(_ url: URL) {
-        lock.lock()
-        failedURLStrings.insert(url.absoluteString)
-        lock.unlock()
+        lock.withLock {
+            if failedURLs.count >= maxRememberedFailures {
+                let cutoff = Date().addingTimeInterval(-failureMemory)
+                failedURLs = failedURLs.filter { $0.value > cutoff }
+                if failedURLs.count >= maxRememberedFailures { failedURLs.removeAll() }
+            }
+            failedURLs[url.absoluteString] = Date()
+        }
     }
 
     private func isKnownFailed(_ url: URL) -> Bool {
-        lock.lock()
-        let isKnown = failedURLStrings.contains(url.absoluteString)
-        lock.unlock()
-        return isKnown
+        lock.withLock {
+            guard let failedAt = failedURLs[url.absoluteString] else { return false }
+            if Date().timeIntervalSince(failedAt) < failureMemory { return true }
+            failedURLs.removeValue(forKey: url.absoluteString)
+            return false
+        }
     }
 
     private func isSupportedURL(_ url: URL) -> Bool {

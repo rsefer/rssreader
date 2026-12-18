@@ -95,9 +95,15 @@ check:
 	bash -n scripts/install_iphone.sh
 	bash -n scripts/install_simulator.sh
 	bash -n scripts/load_env.sh
+	bash -n scripts/quiet.sh
+	bash -n scripts/quit_mac.sh
+	bash -n scripts/worktree-setup.sh
+	bash -n scripts/screenshots.sh
 	bash -n scripts/tailnet.sh
 	bash -n scripts/tailnet/relay.sh
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/tailnet/tunnel_relay.py
+	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/dev_simulator.py
+	python3 -c "import json; json.load(open('t3.json'))"
 	git diff --check
 
 test: test-unit test-feed test-summary test-dev
@@ -111,6 +117,9 @@ test-ios:
 		test -n "$$SIMULATOR_ID" || { echo 'Set SIMULATOR_ID in .env (see make simulators)'; exit 1; }; \
 		xcodebuild test -project rssreader.xcodeproj -scheme rssreader -configuration Debug \
 			-destination "platform=iOS Simulator,id=$$SIMULATOR_ID" -derivedDataPath build/ios-simulator CODE_SIGNING_ALLOWED=NO
+
+test-dev:
+	python3 -m unittest discover -s tests -p 'DevSimulatorChecks.py'
 
 test-feed: $(CHECKS_DIR)/feed-scroll-checks
 	./$(CHECKS_DIR)/feed-scroll-checks

@@ -4,6 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/quiet.sh"
 
 PROJECT_PATH=""
 SCHEME=""
@@ -14,7 +15,8 @@ usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
 
-Builds the macOS app and installs the resulting .app into /Applications.
+Builds the macOS app, installs the resulting .app into /Applications and opens it.
+A running copy is asked to quit first. OPEN=0 installs without opening it.
 
 Options:
   --project <path>        Path to .xcodeproj (default: auto-detect top-level project)
@@ -103,8 +105,7 @@ DERIVED_DATA="$REPO_ROOT/build/release"
 # Incremental Swift compilation keeps -O but uses every core and only rebuilds what changed. It gives up some
 # cross-file inlining, which a local install does not need. A plain build into a fixed derived-data path (rather than
 # an archive) is what lets later installs reuse the previous build.
-echo "Building $SCHEME ($CONFIGURATION)..."
-xcodebuild \
+run_quiet "Building $SCHEME ($CONFIGURATION)" xcodebuild \
   -project "$PROJECT_PATH" \
   -scheme "$SCHEME" \
   -configuration "$CONFIGURATION" \
@@ -123,6 +124,10 @@ fi
 APP_BASENAME="$(basename "$SOURCE_APP")"
 DEST_APP="$DESTINATION_DIR/$APP_BASENAME"
 
+# A running copy keeps the old binary open; quit it first so the new one launches. It is asked to quit, not killed,
+# so if it stays running the install stops here and the old copy is left alone.
+"$SCRIPT_DIR/quit_mac.sh"
+
 echo "Installing $APP_BASENAME to $DESTINATION_DIR"
 if [[ -w "$DESTINATION_DIR" ]]; then
   rm -rf "$DEST_APP"
@@ -133,3 +138,7 @@ else
 fi
 
 echo "Installed: $DEST_APP"
+
+if [[ "${OPEN:-1}" == "1" ]]; then
+  open "$DEST_APP"
+fi

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# Builds, installs and launches the Debug app on a physical iPhone (DEVICE_ID from .env).
+# DEVICE_ID may list several comma-separated identifiers; the app goes to each one, and a device that is unreachable
+# (asleep, away) is reported without stopping the rest.
+
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,12 +17,21 @@ if [[ $# -gt 0 ]]; then
 fi
 
 source "$SCRIPT_DIR/load_env.sh"
+source "$SCRIPT_DIR/quiet.sh"
 load_device_env "$CONFIG_PATH"
 
-if [[ ! "$DEVICE_ID" =~ ^[[:xdigit:]-]+$ ]]; then
-  echo "Set DEVICE_ID in .env or on the command line using 'make devices'. Copy .env.example to .env if needed." >&2
+IDS=()
+IFS=',' read -r -a IDS <<< "$DEVICE_ID"
+if [[ ${#IDS[@]} -eq 0 || -z "${IDS[0]}" ]]; then
+  echo "Set DEVICE_ID in .env or on the command line using 'make devices' (comma-separate several). Copy .env.example to .env if needed." >&2
   exit 1
 fi
+for id in "${IDS[@]}"; do
+  if [[ ! "$id" =~ ^[[:xdigit:]-]+$ ]]; then
+    echo "Invalid DEVICE_ID entry '$id'. Use identifiers from 'make devices', separated by commas." >&2
+    exit 1
+  fi
+done
 
 for tool in xcodebuild xcrun; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -27,36 +40,60 @@ for tool in xcodebuild xcrun; do
   fi
 done
 
-if ! xcrun devicectl list devices 2>/dev/null | grep "$DEVICE_ID" | grep -qE ' (available|connected)'; then
-  echo "The iPhone ($DEVICE_ID) is not reachable." >&2
-  echo "Away from the Mac's network, check Tailscale is active on the phone and run 'make tailnet-status'." >&2
-  echo "See 'Install on an iPhone over Tailscale' in README.md for one-time setup." >&2
+# Returns 1 when the phone cannot be reached or installed on, and 2 when the build itself fails.
+install_on() {
+  local device="$1"
+  local devices
+  devices="$(xcrun devicectl list devices 2>/dev/null || true)"
+
+  if ! grep "$device" <<< "$devices" | grep -qE ' (available|connected)'; then
+    echo "The iPhone ($device) is not reachable." >&2
+    echo "Away from the Mac's network, check Tailscale is active on the phone and run 'make tailnet-status'." >&2
+    echo "See 'Install on an iPhone over Tailscale' in README.md for one-time setup." >&2
+    return 1
+  fi
+
+  if grep "$device" <<< "$devices" | grep -q 'no DDI'; then
+    echo "The iPhone ($device) is still preparing for development (first connection). Keep it awake and try again in a minute or two." >&2
+    return 1
+  fi
+
+  run_quiet "Building the iPhone app for $device" xcodebuild \
+    -project "$REPO_ROOT/rssreader.xcodeproj" \
+    -scheme rssreader \
+    -configuration Debug \
+    -destination "id=$device" \
+    -derivedDataPath "$DERIVED_DATA" \
+    build || return 2
+
+  local app_path="$DERIVED_DATA/Build/Products/Debug-iphoneos/SDC RSS.app"
+  if [[ ! -d "$app_path" ]]; then
+    echo "Built app not found: $app_path" >&2
+    return 2
+  fi
+
+  # Over Tailscale the phone's tunnel port can move past the relay's window; the relay learns the new port from the
+  # failed attempt, so one retry connects.
+  if ! run_quiet "Installing on $device" xcrun devicectl device install app --device "$device" "$app_path" 2>/dev/null; then
+    sleep 2
+    run_quiet "Installing on $device (second try)" xcrun devicectl device install app --device "$device" "$app_path" || return 1
+  fi
+
+  run_quiet "Launching on $device" xcrun devicectl device process launch --device "$device" com.seferdesign.rssreader
+}
+
+succeeded=0
+failed=()
+for id in "${IDS[@]}"; do
+  if install_on "$id"; then
+    succeeded=$((succeeded + 1))
+  else
+    failed+=("$id")
+  fi
+done
+
+echo "Installed on $succeeded of ${#IDS[@]} iPhone(s)."
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "Failed: ${failed[*]}" >&2
   exit 1
 fi
-
-echo "Building iPhone app..."
-xcodebuild \
-  -project "$REPO_ROOT/rssreader.xcodeproj" \
-  -scheme rssreader \
-  -configuration Debug \
-  -destination "id=$DEVICE_ID" \
-  -derivedDataPath "$DERIVED_DATA" \
-  build
-
-APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphoneos/SDC RSS.app"
-if [[ ! -d "$APP_PATH" ]]; then
-  echo "Built app not found: $APP_PATH" >&2
-  exit 1
-fi
-
-echo "Installing iPhone app..."
-# Over Tailscale the phone's tunnel port can move past the relay's window; the
-# relay learns the new port from the failed attempt, so one retry connects.
-if ! xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"; then
-  echo "Install failed; retrying once..." >&2
-  sleep 2
-  xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"
-fi
-
-echo "Launching iPhone app..."
-xcrun devicectl device process launch --device "$DEVICE_ID" com.seferdesign.rssreader

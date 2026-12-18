@@ -12,6 +12,7 @@ def snapshot(root):
         root / "rssreader.xcodeproj" / "xcshareddata",
         root / "scripts" / "install_simulator.sh",
         root / "scripts" / "load_env.sh",
+        root / "scripts" / "quiet.sh",
         root / ".env",
     ]
     files = {}

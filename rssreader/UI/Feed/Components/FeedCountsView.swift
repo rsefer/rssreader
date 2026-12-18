@@ -38,7 +38,7 @@ struct FeedCountsView: View {
 	var body: some View {
 		Text(service.isAuthenticated ? countLabel : "Not connected")
 			.font(short ? Theme.tiny : Theme.small)
-			.foregroundStyle(short ? Theme.tertiary : Theme.secondary)
+			.foregroundStyle(Theme.secondary)
 			.lineLimit(1)
 			.help(short ? "Unread and total articles in this list" : "")
 	}

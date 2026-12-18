@@ -101,12 +101,12 @@ struct FeedView: View {
 
     private var searchField: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+            LucideIcon.search.view(size: 12).foregroundStyle(Theme.secondary)
             TextField("Search articles", text: $searchText)
                 .textFieldStyle(.plain)
                 .font(Theme.small)
             if !searchText.isEmpty {
-                Button("Clear Search", systemImage: "xmark.circle.fill") { searchText = "" }
+                Button("Clear Search", lucide: .circleX) { searchText = "" }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.tertiary)

@@ -54,6 +54,12 @@ app swaps in inert services when launched as a test host.
 The feed-scrolling and article-summary checks below stay standalone because they open
 real windows or use the on-device model.
 
+## Icons
+
+Icons come from [Lucide](https://lucide.dev) (ISC licence), not SF Symbols. `LucideIcon` (`rssreader/UI/Components/LucideIcon.swift`) lists the
+icons in use; `python3 scripts/lucide_icons.py` vendors the matching SVGs into `rssreader/Lucide.xcassets`. To add one, add a
+case and run the script, then use `Label("Title", lucide: .name)`, `Button("Title", lucide: .name)` or `LucideIcon.name.view(size:)`.
+
 ## Demo mode and screenshots
 
 Launch with the `-demo-data` argument (or `RSSREADER_DEMO=1`) to run the app against

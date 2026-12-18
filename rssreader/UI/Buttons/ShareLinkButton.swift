@@ -7,7 +7,7 @@ struct ShareLinkButton: View {
 	var body: some View {
 		if let url = item.url {
 			ShareLink(item: url) {
-				Label("Share this article", systemImage: "square.and.arrow.up")
+				Label("Share this article", lucide: .share)
 			}
 			.help("Share this article")
 		} else {

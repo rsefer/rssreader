@@ -5,7 +5,7 @@ struct SaveToKarakeepButton: View {
     @ObservedObject var service: KarakeepService
 
     var body: some View {
-        Button("Save to Karakeep", systemImage: "bookmark") {
+        Button("Save to Karakeep", lucide: .bookmark) {
             guard service.isConfigured else {
                 service.saveFeedback = .init(
                     message: "Add your server URL and API key in Settings > Karakeep first.", isError: true
@@ -54,7 +54,7 @@ struct KarakeepSaveFeedback: ViewModifier {
                                 .controlSize(.small)
                                 .accessibilityLabel("Saving to Karakeep")
                         } else {
-                            Image(systemName: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                            (feedback.isError ? LucideIcon.triangleAlert : .circleCheck).view()
                                 .foregroundStyle(feedback.isError ? Theme.danger : Theme.success)
                                 .accessibilityHidden(true)
                         }
@@ -65,7 +65,7 @@ struct KarakeepSaveFeedback: ViewModifier {
                     if !service.isSaving {
                         HStack {
                             if let links = feedback.bookmarkLinks {
-                                Button("Open Karakeep", systemImage: "arrow.up.forward.app") {
+                                Button("Open Karakeep", lucide: .squareArrowOutUpRight) {
                                     openURL(links.appURL) { accepted in
                                         if !accepted {
                                             openURL(links.webURL) { webAccepted in

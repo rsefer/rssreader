@@ -12,7 +12,7 @@ struct OpenInBrowserButton: View {
 
     var body: some View {
 			if let url = item.url {
-				Button("Open in Browser", systemImage: "safari") {
+				Button("Open in Browser", lucide: .compass) {
 					onOpen?()
 					openURL(url)
 				}

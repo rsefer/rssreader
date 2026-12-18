@@ -80,7 +80,7 @@ struct RemoteThumbnailView: View {
     let width: CGFloat
     let height: CGFloat
     let cornerRadius: CGFloat
-    let placeholderSystemName: String
+    let placeholderIcon: LucideIcon
 
     @State private var activeURL: URL?
 
@@ -179,7 +179,8 @@ struct RemoteThumbnailView: View {
     }
 
     private var placeholder: some View {
-        Image(systemName: placeholderSystemName)
+        placeholderIcon.image
+            .renderingMode(.template)
             .resizable()
             .scaledToFit()
             .frame(width: min(width, height) * 0.48, height: min(width, height) * 0.48)

@@ -30,7 +30,7 @@ struct FeedSyncStatusView: View {
                                 .controlSize(.small)
                                 .accessibilityLabel(service.isLoading ? "Syncing feeds" : "Saving read updates")
                         } else {
-                            Image(systemName: service.syncErrorMessage == nil ? "checkmark.circle" : "exclamationmark.triangle.fill")
+                            (service.syncErrorMessage == nil ? LucideIcon.circleCheck : .triangleAlert).view()
                                 .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
                         }
 
@@ -47,7 +47,7 @@ struct FeedSyncStatusView: View {
                 .accessibilityHint("Syncs your feeds now")
 
                 if service.syncErrorMessage != nil {
-                    Button("Retry sync", systemImage: "arrow.clockwise") {
+                    Button("Retry sync", lucide: .rotateCw) {
                         Task { await service.syncCurrentMode() }
                     }
                     .buttonStyle(.borderless)
@@ -64,13 +64,13 @@ struct FeedSyncStatusView: View {
 
             if !service.pendingReadChanges.isEmpty {
                 HStack(spacing: 8) {
-                    Image(systemName: "arrow.trianglehead.clockwise")
+                    LucideIcon.rotateCw.view()
                         .foregroundStyle(Theme.warning)
                     Text("\(service.pendingReadChanges.count) read update(s) pending")
                         .font(.caption)
                         .foregroundStyle(Theme.warning)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Retry updates", systemImage: "arrow.clockwise") {
+                    Button("Retry updates", lucide: .rotateCw) {
                         Task { await service.retryPendingReadChanges() }
                     }
                     .buttonStyle(.borderless)

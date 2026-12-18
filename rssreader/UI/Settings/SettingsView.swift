@@ -67,16 +67,16 @@ struct SettingsView: View {
 						}
 				}
 
-				var symbol: String {
+				var icon: LucideIcon {
 						switch self {
 						case .read:
-								return "book.closed"
+								return .bookOpen
 						case .connection:
-								return "network"
+								return .network
 						case .autoRefresh:
-								return "arrow.triangle.2.circlepath"
+								return .refreshCw
                         case .karakeep:
-                                return "bookmark"
+                                return .bookmark
 						}
 				}
 		}
@@ -133,7 +133,7 @@ struct SettingsView: View {
 		private var macSettingsLayout: some View {
 				NavigationSplitView(columnVisibility: $columnVisibility) {
 						List(SettingsTab.allCases, id: \.self, selection: $selectedTab) { tab in
-								Label(tab.title, systemImage: tab.symbol)
+								Label(tab.title, lucide: tab.icon)
 									.padding(.vertical, 3)
 						}
 						.listStyle(.sidebar)
@@ -152,12 +152,12 @@ struct SettingsView: View {
 								ToolbarItemGroup(placement: .navigation) {
 										ControlGroup {
 											Button(action: navigateBack) {
-												Label("Back", systemImage: "chevron.left")
+												Label("Back", lucide: .chevronLeft)
 											}
 											.disabled(isFirstTab)
 
 											Button(action: navigateForward) {
-												Label("Forward", systemImage: "chevron.right")
+												Label("Forward", lucide: .chevronRight)
 											}
 											.disabled(isLastTab)
 										}
@@ -198,11 +198,11 @@ struct SettingsView: View {
 
 		private var settingsTabs: some View {
 				TabView(selection: $selectedTab) {
-						Tab("Reading", systemImage: "book", value: SettingsTab.read) {
+						Tab("Reading", image: LucideIcon.bookOpen.assetName, value: SettingsTab.read) {
 								ReadingSettingsTabView()
 							}
 
-						Tab("Connection", systemImage: "network", value: SettingsTab.connection) {
+						Tab("Connection", image: LucideIcon.network.assetName, value: SettingsTab.connection) {
 								ConnectionSettingsTabView(
 									url: $url,
 									username: $username,
@@ -218,10 +218,10 @@ struct SettingsView: View {
 								)
 							}
 
-						Tab("Auto Refresh", systemImage: "arrow.triangle.2.circlepath", value: SettingsTab.autoRefresh) {
+						Tab("Auto Refresh", image: LucideIcon.refreshCw.assetName, value: SettingsTab.autoRefresh) {
 								AutoRefreshSettingsTabView()
 							}
-                        Tab("Karakeep", systemImage: "bookmark", value: SettingsTab.karakeep) {
+                        Tab("Karakeep", image: LucideIcon.bookmark.assetName, value: SettingsTab.karakeep) {
                                 KarakeepSettingsTabView(service: service.karakeep)
                             }
 				}
@@ -288,11 +288,11 @@ struct SettingsView: View {
 		private func resultLabel(_ result: TestResult) -> some View {
 				switch result {
 				case .success(let msg):
-						Label(msg, systemImage: "checkmark.circle.fill")
+						Label(msg, lucide: .circleCheck)
 								.foregroundStyle(Theme.success)
 								.font(.caption)
 				case .failure(let msg):
-						Label(msg, systemImage: "xmark.circle.fill")
+						Label(msg, lucide: .circleX)
 								.foregroundStyle(Theme.danger)
 								.font(.caption)
 				}

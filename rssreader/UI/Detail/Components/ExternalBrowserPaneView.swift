@@ -6,7 +6,7 @@ struct ExternalBrowserPaneView: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "safari")
+            LucideIcon.compass.view(size: 34)
                 .font(.system(size: 40))
                 .foregroundStyle(.secondary)
 
@@ -18,7 +18,7 @@ struct ExternalBrowserPaneView: View {
                 .foregroundStyle(.secondary)
 
             Button(action: openInBrowser) {
-                Label("Open Again", systemImage: "arrow.up.forward.app")
+                Label("Open Again", lucide: .squareArrowOutUpRight)
             }
             .buttonStyle(.borderedProminent)
 

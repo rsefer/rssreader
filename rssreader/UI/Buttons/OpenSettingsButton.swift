@@ -4,7 +4,7 @@ struct OpenSettingsButton: View {
 	let openSettings: () -> Void
 
 	var body: some View {
-		Button("Settings", systemImage: "gearshape") {
+		Button("Settings", lucide: .settings) {
 			openSettings()
 		}
 		.help("Settings")

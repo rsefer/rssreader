@@ -8,7 +8,7 @@ struct NextItemButton: View {
 	}
 
 	var body: some View {
-		Button("Next Item", systemImage: "chevron.down") {
+		Button("Next Item", lucide: .chevronDown) {
 			if let itemNavigation {
 				itemNavigation.selectNext()
 			} else {

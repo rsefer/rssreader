@@ -103,8 +103,14 @@ struct ContentView: View {
 					)
 					.navigationSplitViewColumnWidth(min: 320, ideal: 400, max: 560)
 			} detail: {
-					// Sync, Mark All as Read and Settings live in the list's header, so the article's toolbar is only the article's.
 					detailContent(isSidebarVisible: true)
+			}
+			// Sync, Mark All as Read and Settings sit in the window's toolbar, not in the list's header.
+			.toolbar {
+					ToolbarItemGroup(placement: .navigation) {
+							GlobalActionsButtons(openSettings: { presentSettings() })
+									.environmentObject(service)
+					}
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 			.background(Theme.canvas)

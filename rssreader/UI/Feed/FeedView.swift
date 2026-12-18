@@ -85,7 +85,7 @@ struct FeedView: View {
     #if os(macOS)
     @State private var selectionAnchorID: String?
 
-    /// What the list shows (a menu to change it), how much is unread, and what can be done to the whole list; then search.
+    /// What the list shows (a menu to change it) and how much is unread; then search.
     private var pageTitle: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -94,17 +94,6 @@ struct FeedView: View {
                 FeedCountsView(short: true)
                     .environmentObject(service)
                 Spacer(minLength: 8)
-                HStack(spacing: 6) {
-                    SyncButton()
-                        .environmentObject(service)
-                    MarkAllAsReadButton()
-                        .environmentObject(service)
-                    OpenSettingsButton(openSettings: openSettings)
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.hoverIcon)
-                .focusable(false)
-                .focusEffectDisabled()
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)

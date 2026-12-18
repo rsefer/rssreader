@@ -5,11 +5,11 @@ enum DetailTab: String, CaseIterable {
     case reader = "Reader"
     case aiSummary = "AI Summary"
 
-    var icon: String {
+    var icon: LucideIcon {
         switch self {
-        case .web: return "globe"
-        case .reader: return "text.alignleft"
-        case .aiSummary: return "sparkles"
+        case .web: return .globe
+        case .reader: return .alignLeft
+        case .aiSummary: return .sparkles
         }
     }
 }

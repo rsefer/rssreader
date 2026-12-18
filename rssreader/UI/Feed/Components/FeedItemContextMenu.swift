@@ -26,20 +26,20 @@ struct FeedItemContextMenu: View {
 					Button {
 							Task { await service.markAsRead(contextItems) }
 					} label: {
-							Label(isBatch ? "Mark Selection as Read" : "Mark as Read", systemImage: "checkmark.rectangle.stack")
+							Label(isBatch ? "Mark Selection as Read" : "Mark as Read", lucide: .checkCheck)
 					}
 					.disabled(!anyUnread)
 
 					Button {
 							Task { await service.markAsUnread(contextItems) }
 					} label: {
-							Label(isBatch ? "Mark Selection as Unread" : "Mark as Unread", systemImage: "circle.dotted.and.circle")
+							Label(isBatch ? "Mark Selection as Unread" : "Mark as Unread", lucide: .circleDashed)
 					}
 					.disabled(!anyRead)
 
 				} else {
 					Button(action: onOpen) {
-							Label("Open", systemImage: "doc.text.magnifyingglass")
+							Label("Open", lucide: .fileSearch)
 					}
 					.disabled(isBatch)
 					Divider()

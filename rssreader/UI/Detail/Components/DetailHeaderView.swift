@@ -25,18 +25,18 @@ struct DetailHeaderView: View {
             FlowLayout(spacing: 14, lineSpacing: 6) {
                 // Many feeds name themselves as the author; the source line above already says so.
                 if let author = item.author, !author.isEmpty, author.caseInsensitiveCompare(item.publication) != .orderedSame {
-                    fact(author, systemImage: "person")
+                    fact(author, lucide: .user)
                 }
-                fact(publishedText, systemImage: "clock")
+                fact(publishedText, lucide: .clock)
             }
 
             if item.url != nil || item.techmemeURL != nil {
                 VStack(alignment: .leading, spacing: 2) {
                     if let url = item.url {
-                        linkRow("Article", url: url, systemImage: "link", tint: Theme.accent)
+                        linkRow("Article", url: url, lucide: .link, tint: Theme.accent)
                     }
                     if let techmemeURL = item.techmemeURL {
-                        linkRow("Discussion", url: techmemeURL, systemImage: "bubble.left.and.bubble.right", tint: Theme.info)
+                        linkRow("Discussion", url: techmemeURL, lucide: .messagesSquare, tint: Theme.info)
                     }
                 }
             }
@@ -66,7 +66,7 @@ struct DetailHeaderView: View {
                 width: 18,
                 height: 18,
                 cornerRadius: 4,
-                placeholderSystemName: "newspaper"
+                placeholderIcon: .newspaper
             )
             Text(item.publication)
                 .font(Theme.small.weight(.medium))
@@ -83,11 +83,11 @@ struct DetailHeaderView: View {
         }
     }
 
-    private func fact(_ text: String, systemImage: String) -> some View {
+    private func fact(_ text: String, lucide icon: LucideIcon) -> some View {
         Label {
             Text(text).lineLimit(1)
         } icon: {
-            Image(systemName: systemImage).foregroundStyle(Theme.tertiary)
+            icon.view(size: 13 * Theme.scale).foregroundStyle(Theme.tertiary)
         }
         .labelStyle(.titleAndIcon)
         .font(Theme.small)
@@ -95,11 +95,10 @@ struct DetailHeaderView: View {
     }
 
     /// "Article  example.com/story": the label says what it is, the address (shortened in the middle) says where.
-    private func linkRow(_ label: String, url: URL, systemImage: String, tint: Color) -> some View {
+    private func linkRow(_ label: String, url: URL, lucide icon: LucideIcon, tint: Color) -> some View {
         Button { onURLTap(url) } label: {
             HStack(spacing: 8) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 11 * Theme.scale))
+                icon.view(size: 12 * Theme.scale)
                     .foregroundStyle(tint)
                     .frame(width: 16)
                 Text(label)

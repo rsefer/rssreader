@@ -9,7 +9,7 @@ struct ArticleSummaryView: View {
 	var body: some View {
 		if usesExternalBrowser {
 			ContentUnavailableView {
-				Label("Open the Article in the App", systemImage: "safari")
+				Label("Open the Article in the App", lucide: .compass)
 			} description: {
 				Text("AI Summary needs access to the in-app webpage. It cannot read pages in your browser.")
 			} actions: {
@@ -23,7 +23,7 @@ struct ArticleSummaryView: View {
 				ProgressView("Summarizing the article...")
 			case .failed(let message):
 				ContentUnavailableView {
-					Label("Unable to Summarize", systemImage: "exclamationmark.triangle")
+					Label("Unable to Summarize", lucide: .triangleAlert)
 				} description: {
 					Text(message)
 				} actions: {
@@ -32,7 +32,7 @@ struct ArticleSummaryView: View {
 			case .ready(let paragraphs):
 				ScrollView {
 					VStack(alignment: .leading, spacing: 16) {
-						Label("AI Summary", systemImage: "sparkles")
+						Label("AI Summary", lucide: .sparkles)
 							.font(.title2.bold())
 							.accessibilityAddTraits(.isHeader)
 						ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in

@@ -12,7 +12,7 @@ struct DetailTabSwitcher: View {
 		#if os(macOS)
 		Picker("Mode", selection: $activeTab) {
 			ForEach(tabs, id: \.self) { tab in
-				Image(systemName: tab.icon)
+				tab.icon.image
 					.help(tab.rawValue)
 					.accessibilityLabel(tab.rawValue)
 					.tag(tab)
@@ -26,8 +26,7 @@ struct DetailTabSwitcher: View {
 				Button {
 					activeTab = tab
 				} label: {
-					Image(systemName: tab.icon)
-						.font(.system(size: 17, weight: .medium))
+					tab.icon.view(size: 17)
 						.frame(width: 40, height: 32)
 						.foregroundStyle(activeTab == tab ? Theme.primary : Theme.secondary)
 						.background {

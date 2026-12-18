@@ -10,7 +10,7 @@ struct CopyLinkButton: View {
 
 	var body: some View {
 		if let url = item.url {
-			Button("Copy Link", systemImage: "link") {
+			Button("Copy Link", lucide: .link) {
 				copyLink(url)
 			}
 			.help("Copy Link")

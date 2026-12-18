@@ -13,12 +13,12 @@ struct RSSFeedFilterButton: View {
 				Button {
 					selectedSubscriptionID = subscription.id
 				} label: {
-					Label(subscription.title, systemImage: selectedSubscriptionID == subscription.id ? "checkmark" : "")
+					Label(subscription.title, lucide: .check)
 				}
 			}
 		} label: {
-			Image(systemName: "line.3.horizontal.decrease.circle" + (selectedSubscriptionID != nil ? ".fill" : ""))
-				.imageScale(.large)
+			LucideIcon.funnel.view(size: 20)
+				.foregroundStyle(selectedSubscriptionID != nil ? Theme.accent : Color.primary)
 		}
 	}
 }

@@ -6,7 +6,7 @@ struct ToggleItemReadStatusButton: View {
 	@EnvironmentObject private var service: FreshRSSService
 
 	var body: some View {
-		Button(service.isMarkedRead(item) ? "Mark as Unread" : "Mark as Read", systemImage: service.isMarkedRead(item) ? "circle.dotted" : "checkmark.circle.fill") {
+		Button(service.isMarkedRead(item) ? "Mark as Unread" : "Mark as Read", lucide: service.isMarkedRead(item) ? .circleDashed : .circleCheck) {
 			Task {
 				if service.isMarkedRead(item) {
 					await service.markAsUnread(item)

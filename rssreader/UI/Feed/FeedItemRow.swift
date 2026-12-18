@@ -72,7 +72,7 @@ struct FeedItemRow: View {
                     width: 14,
                     height: 14,
                     cornerRadius: 3,
-                    placeholderSystemName: "newspaper"
+                    placeholderIcon: .newspaper
                 )
             }
             Text(item.publication)
@@ -110,7 +110,7 @@ private struct FeedRowThumbnail: View {
             width: size * effectiveAspectRatio.widthMultiplier,
             height: size,
             cornerRadius: displayMode == .favicon ? 4 : 7,
-            placeholderSystemName: "newspaper"
+            placeholderIcon: .newspaper
         )
     }
 }

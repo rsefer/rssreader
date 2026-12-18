@@ -10,11 +10,11 @@ struct FeedScopeMenu: View {
 		service.subscriptions.first { $0.id == service.selectedSubscriptionID }
 	}
 
-	private func icon(for mode: SidebarMode) -> String {
+	private func icon(for mode: SidebarMode) -> LucideIcon {
 		switch mode {
-		case .new: return "tray"
-		case .today: return "sun.max"
-		case .archive: return "archivebox"
+		case .new: return .inbox
+		case .today: return .sun
+		case .archive: return .archive
 		}
 	}
 
@@ -54,8 +54,7 @@ struct FeedScopeMenu: View {
 				.font(.system(size: 17, weight: .semibold))
 				.foregroundStyle(Theme.primary)
 				.lineLimit(1)
-			Image(systemName: "chevron.down")
-				.font(.system(size: 10, weight: .semibold))
+			LucideIcon.chevronDown.view(size: 12)
 				.foregroundStyle(Theme.tertiary)
 		}
 		.contentShape(Rectangle())
@@ -66,7 +65,7 @@ struct FeedScopeMenu: View {
 			Section("Library") {
 				ForEach(SidebarMode.allCases) { mode in
 					Toggle(isOn: isShowing(mode)) {
-						Label(mode.rawValue, systemImage: icon(for: mode))
+						Label(mode.rawValue, lucide: icon(for: mode))
 					}
 				}
 			}

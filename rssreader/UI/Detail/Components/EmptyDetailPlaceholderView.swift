@@ -6,7 +6,7 @@ struct EmptyDetailPlaceholderView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "newspaper")
+            LucideIcon.newspaper.view(size: 34)
                 .font(.system(size: 48))
                 .foregroundStyle(Theme.tertiary)
 

@@ -66,11 +66,11 @@ struct SyncButton: View {
 				Label {
 						Text(buttonTitle)
 				} icon: {
-								Image(systemName: !isShowingProgress && feedback == .succeeded
-									? "checkmark.circle.fill"
+								(!isShowingProgress && feedback == .succeeded
+									? LucideIcon.circleCheck
 									: !isShowingProgress && feedback == .failed
-										? "exclamationmark.triangle.fill"
-										: "arrow.trianglehead.2.clockwise.rotate.90")
+										? .triangleAlert
+										: .refreshCw).view()
 									.rotationEffect(.degrees(rotation))
 									.foregroundStyle(
 										!isShowingProgress && feedback == .succeeded ? Theme.success

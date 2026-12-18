@@ -10,7 +10,7 @@ struct FeedEmptyStateView: View {
             if isLoading {
                 ProgressView("Loading…")
             } else if let errorMessage {
-                Image(systemName: "wifi.exclamationmark")
+                LucideIcon.wifiOff.view(size: 34)
                     .font(.largeTitle)
                     .foregroundStyle(.secondary)
 
@@ -23,7 +23,7 @@ struct FeedEmptyStateView: View {
                 Button("Retry", action: retry)
                     .buttonStyle(.bordered)
             } else {
-								Image(systemName: "checkmark.circle")
+								LucideIcon.circleCheck.view(size: 34)
 									.font(.largeTitle)
 									.foregroundStyle(Theme.success)
 								Text("No new items.")

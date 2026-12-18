@@ -89,7 +89,7 @@ struct ConnectionSettingsTabView: View {
     private var iCloudStatusContent: some View {
         connectionFieldRow("Account") {
             HStack(spacing: 6) {
-                Image(systemName: iCloudAccountStatus == .available ? "checkmark.circle.fill" : "xmark.circle.fill")
+                (iCloudAccountStatus == .available ? LucideIcon.circleCheck : .circleX).view()
                     .foregroundStyle(iCloudAccountStatus == .available ? Theme.success : Color.secondary)
                 Text(iCloudStatusLabel)
                     .font(.caption)

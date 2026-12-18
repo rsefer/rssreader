@@ -202,7 +202,7 @@ struct DetailView: View {
 						}
 						#endif
 						ToolbarItem(placement: .primaryAction) {
-							Menu("More Actions", systemImage: "ellipsis") {
+							Menu("More Actions", lucide: .ellipsis) {
 								ToggleDetailHeader(isHeaderVisible: $isHeaderVisible)
 								Section {
 									ItemActionsButtons(item: item, isHeaderVisible: $isHeaderVisible)
@@ -231,7 +231,7 @@ struct DetailView: View {
 							PreviousNextItemButtons()
 						}
 						ToolbarItemGroup(placement: .primaryAction) {
-							Menu("Web Options", systemImage: "ellipsis") {
+							Menu("Web Options", lucide: .ellipsis) {
 								webOptions
 							}
 						}
@@ -241,16 +241,16 @@ struct DetailView: View {
 
 		@ViewBuilder
 		private var webOptions: some View {
-				Button(isURLBarVisible ? "Hide URL Bar" : "Show URL Bar", systemImage: isURLBarVisible ? "xmark.circle" : "menubar.rectangle") {
+				Button(isURLBarVisible ? "Hide URL Bar" : "Show URL Bar", lucide: isURLBarVisible ? .circleX : .panelTop) {
 						toggleURLBar()
 				}
 				.help(isURLBarVisible ? "Hide URL Bar" : "Show URL Bar")
-				Button("Remove Paywalls", systemImage: "lock.open") {
+				Button("Remove Paywalls", lucide: .lockOpen) {
 						removePaywalls()
 				}
 				.disabled(currentWebURL == nil)
 				.help("Open the current page through Remove Paywalls")
-				Button("Refresh Page", systemImage: "arrow.clockwise") {
+				Button("Refresh Page", lucide: .rotateCw) {
 						reloadCurrentWebPage()
 				}
 				.help("Refresh Page")
@@ -303,8 +303,7 @@ struct DetailView: View {
 								}
 						} else {
 								VStack(spacing: 12) {
-										Image(systemName: "link.badge.plus")
-												.font(.largeTitle)
+										LucideIcon.link2.view(size: 34)
 												.foregroundStyle(.secondary)
 										Text("No URL available for this item.")
 												.foregroundStyle(.secondary)
@@ -466,8 +465,7 @@ struct DetailView: View {
 						.frame(maxWidth: .infinity, maxHeight: .infinity)
 				} else {
 						VStack(spacing: 12) {
-								Image(systemName: "text.alignleft")
-										.font(.largeTitle)
+								LucideIcon.alignLeft.view(size: 34)
 										.foregroundStyle(.secondary)
 								Text("No URL available for Reader view.")
 										.foregroundStyle(.secondary)

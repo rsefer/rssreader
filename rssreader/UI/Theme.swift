@@ -47,6 +47,8 @@ enum Theme {
     static let small = Font.system(size: 12.5 * scale)
     static let tiny = Font.system(size: 11.5 * scale)
     static let title = Font.system(size: 28 * scale, weight: .semibold)
+    /// The list's title, which is also the menu that changes what the list shows.
+    static let title3 = Font.system(size: 17 * scale, weight: .semibold)
     static let heading = Font.system(size: 14 * scale, weight: .medium)
 }
 

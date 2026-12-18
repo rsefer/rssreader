@@ -1,4 +1,3 @@
-#if os(macOS)
 import SwiftUI
 
 /// The list's title, which is also where you change what the list shows: New, Today or Archive, or a single feed. Nothing else
@@ -51,7 +50,7 @@ struct FeedScopeMenu: View {
 	private var label: some View {
 		HStack(spacing: 6) {
 			Text(currentTitle)
-				.font(.system(size: 17, weight: .semibold))
+				.font(Theme.title3)
 				.foregroundStyle(Theme.primary)
 				.lineLimit(1)
 			Image(systemName: "chevron.down")
@@ -91,4 +90,3 @@ struct FeedScopeMenu: View {
 		.accessibilityHint("Choose New, Today, Archive or a feed")
 	}
 }
-#endif

@@ -22,8 +22,32 @@ struct FeedItemRow: View {
         item.publicationIconURL
     }
 
+    /// With favicons as the row's picture there is no need to repeat the icon in the source line.
+    private var showsSourceIcon: Bool {
+        !(thumbnailDisplayMode == .favicon && loadImages)
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 10) {
+            FeedReadStatusIndicator(isRead: isRead, isSkipped: isSkipped)
+                .padding(.top, 5)
+
+            VStack(alignment: .leading, spacing: 4) {
+                sourceLine
+                Text(item.title)
+                    .font(Theme.rowTitle)
+                    .foregroundStyle(isRead ? .secondary : .primary)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !item.snippet.isEmpty {
+                    Text(item.snippet)
+                        .font(Theme.small)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
             if loadImages {
                 FeedRowThumbnail(
                     primaryURL: primaryThumbnailURL,
@@ -34,31 +58,39 @@ struct FeedItemRow: View {
                     displayMode: thumbnailDisplayMode
                 )
             }
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 8) {
-                    Text(item.title)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(isRead ? .secondary : .primary)
-                        .lineLimit(4)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer(minLength: 2)
-                    FeedReadStatusIndicator(isRead: isRead, isSkipped: isSkipped)
-                        .padding(.top, 4)
-                }
-
-                HStack(alignment: .center, spacing: 6) {
-									MetadataPrimaryView(item: item, context: .feed, thumbnailDisplayMode: thumbnailDisplayMode, loadImages: loadImages)
-                }
-            }
         }
-					#if os(macOS)
-					.padding(.vertical, 8)
-					#endif
-					.opacity(isRead ? 0.7 : 1)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityValue(isRead ? "Read" : isSkipped ? "Skipped" : "Unread")
+        #if os(macOS)
+        .padding(.vertical, 8)
+        #endif
+        .opacity(isRead ? 0.7 : 1)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isRead ? "Read" : isSkipped ? "Skipped" : "Unread")
+    }
+
+    /// Where it is from and how long ago: "The Verge · 48m ago".
+    private var sourceLine: some View {
+        HStack(spacing: 5) {
+            if showsSourceIcon {
+                RemoteThumbnailView(
+                    primaryURL: item.googleFaviconURL,
+                    fallbackURL: nil as URL?,
+                    loadImages: true,
+                    width: 14,
+                    height: 14,
+                    cornerRadius: 3,
+                    placeholderSystemName: "newspaper"
+                )
+            }
+            Text(item.publication)
+                .lineLimit(1)
+            Text("·")
+                .accessibilityHidden(true)
+            Text(item.timeAgo)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .font(Theme.tiny)
+        .foregroundStyle(.secondary)
     }
 }
 
@@ -95,10 +127,10 @@ private struct FeedReadStatusIndicator: View {
 
     var body: some View {
         Circle()
-            .fill(isRead || isSkipped ? Color.clear : Color.accentColor)
+            .fill(isRead || isSkipped ? Color.clear : Theme.accent)
             .overlay {
                 Circle()
-                    .strokeBorder(!isRead && isSkipped ? Color.secondary : Color.clear, lineWidth: 1)
+                    .strokeBorder(!isRead && isSkipped ? Theme.tertiary : Color.clear, lineWidth: 1)
             }
             .frame(width: 8, height: 8)
             .accessibilityHidden(true)

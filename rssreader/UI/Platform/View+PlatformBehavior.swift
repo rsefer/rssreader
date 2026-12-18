@@ -50,6 +50,16 @@ extension View {
                 selectPrevious()
                 return .handled
             }
+            .onKeyPress(.downArrow) {
+                guard canGoNext, !isTextFieldFocused() else { return .ignored }
+                selectNext()
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                guard canGoPrevious, !isTextFieldFocused() else { return .ignored }
+                selectPrevious()
+                return .handled
+            }
         #else
         self
         #endif
@@ -68,13 +78,12 @@ extension View {
         }
     }
 
-    @ViewBuilder
+    /// The iPhone and iPad feed list: plain rows on the canvas, split by hairlines. (The Mac draws its own rows, see `FeedView`.)
     func platformFeedListStyle() -> some View {
-        #if os(iOS)
-			self.listStyle(.plain)
-        #else
-        self.listStyle(.sidebar)
-        #endif
+        self.listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .listRowSeparatorTint(Theme.divider)
+            .background(Theme.canvas)
     }
 }
 

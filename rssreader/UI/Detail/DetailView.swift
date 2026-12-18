@@ -80,12 +80,10 @@ struct DetailView: View {
 						if isHeaderVisible {
 							header
 									.frame(maxWidth: .infinity, alignment: .leading)
-									.padding(.horizontal, 16)
-									.padding(.vertical, 12)
-									.background(.bar)
+									.background(Theme.raised)
 									.transition(.move(edge: .top).combined(with: .opacity))
 
-							Divider()
+							Hairline()
 									.transition(.opacity)
 						}
 						// ── Content area ─────────────────────────────────────────────────
@@ -159,6 +157,7 @@ struct DetailView: View {
 				}
 				.onAppear {
 						activeTab = DemoScreenshotConfig.screen.detailTab ?? .web
+						if DemoScreenshotConfig.showsInfo { isHeaderVisible = true }
 						currentWebURL = item.url
 						webReloadToken = 0
 						editableURLText = item.url?.absoluteString ?? ""
@@ -181,6 +180,11 @@ struct DetailView: View {
 							}
 						}
 					}
+
+					// The article's own buttons: the reading mode and actions sit at the trailing edge, apart from the header toggle.
+					#if os(macOS)
+					ToolbarSpacer(.flexible, placement: .primaryAction)
+					#endif
 
 					if currentWebURL != nil {
 						ToolbarItem(placement: .primaryAction) {
@@ -340,7 +344,7 @@ struct DetailView: View {
 				.animation(.viewTransition, value: urlBarAnimationState)
 				.padding(.horizontal, 12)
 				.padding(.vertical, 10)
-				.background(.bar)
+				.background(Theme.raised)
 		}
 
 		private func externalBrowserPane(url: URL) -> some View {

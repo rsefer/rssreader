@@ -39,6 +39,7 @@ Options:
   -h, --help         Show this help
 
 iPhone and Duo use dedicated "Screenshots - ..." simulators, created on first use.
+DEMO_EXTRA_ARGS adds launch arguments (for example -demo-info opens the article's info pane).
 Opening the Duo (duo-open) needs the agent-device CLI on PATH, or AGENT_DEVICE=<path to it>; the simulator has no
 simctl command for folding.
 The Mac capture needs Screen Recording permission for your terminal.
@@ -146,7 +147,7 @@ capture_ios() {
       screen_arg="$screen"
       [[ "$pose" == open && "$screen" == feed ]] && screen_arg=web
       xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE_ID" \
-        -demo-data -demo-screen "$screen_arg" -demo-item "$ITEM" -demo-appearance "$scheme" >/dev/null
+        -demo-data -demo-screen "$screen_arg" -demo-item "$ITEM" -demo-appearance "$scheme" ${DEMO_EXTRA_ARGS:-} >/dev/null
       sleep "$SETTLE"
       file="$OUT/$device-$scheme-$screen.png"
       # shellcheck disable=SC2086
@@ -173,7 +174,7 @@ capture_mac() {
       pkill -f "$app_pattern" 2>/dev/null || true
       # Launching the binary directly produces no window; LaunchServices does.
       open -n "$MAC_APP" --args -demo-data -demo-screen "$mac_screen" -demo-item "$ITEM" \
-        -demo-appearance "$scheme"
+        -demo-appearance "$scheme" ${DEMO_EXTRA_ARGS:-}
       window=""
       for attempt in $(seq 1 30); do
         sleep 1

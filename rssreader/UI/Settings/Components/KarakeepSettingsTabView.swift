@@ -19,6 +19,7 @@ struct KarakeepSettingsTabView: View {
                 settingsContent
             }
         }
+        .themedForm()
         .onAppear(perform: loadSettings)
         #endif
     }

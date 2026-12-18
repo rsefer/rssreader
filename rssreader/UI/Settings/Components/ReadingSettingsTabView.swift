@@ -14,7 +14,7 @@ struct ReadingSettingsTabView: View {
             thumbnailsSection
             articleOpeningSection
         }
-        .formStyle(.grouped)
+        .themedForm()
 #if os(macOS)
         .padding()
 #endif
@@ -134,7 +134,7 @@ struct ReadingSettingsTabView: View {
 	@ViewBuilder
 	private var readingDivider: some View {
 #if os(macOS)
-		Divider()
+		Hairline()
 #endif
 	}
 

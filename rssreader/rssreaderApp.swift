@@ -23,6 +23,7 @@ struct rssreaderApp: App {
 				.environmentObject(service)
 		}
 		.defaultSize(width: 1280, height: 800)
+		.windowToolbarStyle(.unified(showsTitle: false))
 		.commands {
 			AppCommands(service: service)
 		}

@@ -20,11 +20,7 @@ struct FeedView: View {
 	}
 
 	private var searchFieldPlacement: SearchFieldPlacement {
-		#if os(macOS)
-		return .sidebar
-		#else
-		return .toolbar
-		#endif
+		.toolbar
 	}
 
     private var selectedSubscription: FeedSubscription? {
@@ -86,9 +82,139 @@ struct FeedView: View {
             .onChange(of: service.selectedSubscriptionID) { _, _ in visibleCount = Self.pageSize }
     }
 
+    #if os(macOS)
+    @State private var selectionAnchorID: String?
+
+    /// What the list shows (a menu to change it), how much is unread, and what can be done to the whole list; then search.
+    private var pageTitle: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                FeedScopeMenu()
+                    .environmentObject(service)
+                FeedCountsView(short: true)
+                    .environmentObject(service)
+                Spacer(minLength: 8)
+                HStack(spacing: 6) {
+                    SyncButton()
+                        .environmentObject(service)
+                    MarkAllAsReadButton()
+                        .environmentObject(service)
+                    OpenSettingsButton(openSettings: openSettings)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.hoverIcon)
+                .focusable(false)
+                .focusEffectDisabled()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 10)
+            searchField
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
+            Hairline()
+        }
+    }
+
+    private var syncFooter: some View {
+        VStack(spacing: 0) {
+            Hairline()
+            FeedSyncStatusView()
+                .environmentObject(service)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+            TextField("Search articles", text: $searchText)
+                .textFieldStyle(.plain)
+                .font(Theme.small)
+            if !searchText.isEmpty {
+                Button("Clear Search", systemImage: "xmark.circle.fill") { searchText = "" }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.tertiary)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+        .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.divider, lineWidth: 1))
+    }
+
+    /// The Mac's list draws its own rows (a `List` paints the selection in the system accent, which is hard to read behind text):
+    /// a click selects, Command-click adds or removes, Shift-click selects a range, and the arrow keys and J/K step through.
+    private func macFeedList(_ items: [FeedItem], hasMoreItems: Bool) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(items) { item in
+                        let isSelected = selectedItemIDs.contains(item.id)
+                        feedRow(item)
+                            .padding(.horizontal, 10)
+                            .background(isSelected ? Theme.selected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                            .padding(.horizontal, 6)
+                            .overlay(alignment: .bottom) { Hairline().padding(.horizontal, 16) }
+                            .contentShape(Rectangle())
+                            .onTapGesture { select(item, in: items) }
+                            .id(item.id)
+                            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityAction(named: "Open") { select(item, in: items) }
+                            .onAppear {
+                                if hasMoreItems && item.id == items.last?.id { visibleCount += Self.pageSize }
+                            }
+                    }
+                }
+            }
+            .onChange(of: selectedItemIDs) { _, ids in
+                if ids.count == 1, let id = ids.first { proxy.scrollTo(id) }
+            }
+        }
+    }
+
+    private func select(_ item: FeedItem, in items: [FeedItem]) {
+        let modifiers = NSEvent.modifierFlags
+        if modifiers.contains(.command) {
+            if selectedItemIDs.contains(item.id) { selectedItemIDs.remove(item.id) } else { selectedItemIDs.insert(item.id) }
+            selectionAnchorID = item.id
+        } else if modifiers.contains(.shift),
+                  let anchor = selectionAnchorID.flatMap({ id in items.firstIndex { $0.id == id } }),
+                  let target = items.firstIndex(where: { $0.id == item.id }) {
+            selectedItemIDs = Set(items[min(anchor, target)...max(anchor, target)].map(\.id))
+        } else {
+            selectedItemIDs = [item.id]
+            selectionAnchorID = item.id
+        }
+    }
+    #endif
+
+    private func feedRow(_ item: FeedItem) -> some View {
+        FeedItemRow(
+            item: item,
+            isRead: service.isMarkedRead(item),
+            isSkipped: service.isSkipped(item),
+            loadImages: service.loadArticleImages,
+            thumbnailSize: CGFloat(service.articleThumbnailSize),
+            thumbnailAspectRatio: service.articleThumbnailAspectRatio,
+            thumbnailDisplayMode: service.thumbnailDisplayMode
+        )
+        .reportsFeedVisibility(id: item.id)
+        .contextMenu {
+            FeedItemContextMenu(
+                item: item,
+                contextItems: contextSelection(for: item),
+                onOpen: { selectedItemIDs = [item.id] }
+            )
+        }
+    }
+
     @ViewBuilder
     private var platformContent: some View {
 			VStack(spacing: 0) {
+				#if os(macOS)
+				pageTitle
+				#else
 				HStack(spacing: 12) {
 					FeedModePicker(sidebarMode: $service.sidebarMode)
 						.frame(maxWidth: .infinity)
@@ -103,9 +229,6 @@ struct FeedView: View {
 					}
 				}
 					.frame(maxWidth: .infinity, alignment: .leading)
-					#if os(macOS)
-					.padding(.top, 8)
-					#endif
 					.padding(.bottom, service.selectedSubscriptionID != nil ? 8 : 16)
 					.padding(.horizontal, 16)
 				if ((service.selectedSubscriptionID) != nil) {
@@ -115,12 +238,8 @@ struct FeedView: View {
 						.padding(.bottom, 8)
 						.transition(.move(edge: .top).combined(with: .opacity))
 				}
-				#if os(macOS)
-					FeedCountsView()
-						.environmentObject(service)
-						.padding(.bottom, (service.selectedSubscriptionID) != nil ? 8 : 12)
+				Hairline()
 				#endif
-				Divider()
 				Group {
 					if service.items.isEmpty && !service.isLoading {
 							platformFeedEmptyState(
@@ -135,35 +254,30 @@ struct FeedView: View {
 							let visibleItems = Array(allDisplayedItems.prefix(visibleCount))
 							let lastVisibleID = visibleItems.last?.id
 							let hasMoreItems = visibleCount < allDisplayedItems.count
+							#if os(macOS)
+							macFeedList(visibleItems, hasMoreItems: hasMoreItems)
+									.modifier(FeedSkipTracking(
+											itemIDs: visibleItems.map(\.id),
+											context: skipTrackingContext
+									) { skippedIDs in
+											for item in visibleItems where skippedIDs.contains(item.id) {
+													service.markSkipped(item)
+											}
+									})
+									.transition(.opacity)
+							#else
 							List(selection: $selectedItemIDs) {
 									Section {
 											ForEach(visibleItems) { item in
-																							let isRead = service.isMarkedRead(item)
-													FeedItemRow(
-															item: item,
-																											isRead: isRead,
-                                                            isSkipped: service.isSkipped(item),
-															loadImages: service.loadArticleImages,
-															thumbnailSize: CGFloat(service.articleThumbnailSize),
-															thumbnailAspectRatio: service.articleThumbnailAspectRatio,
-															thumbnailDisplayMode: service.thumbnailDisplayMode
-													)
+													let isRead = service.isMarkedRead(item)
+													feedRow(item)
 													.tag(item.id)
-                                                    .reportsFeedVisibility(id: item.id)
-													.contextMenu {
-															FeedItemContextMenu(
-																	item: item,
-																	contextItems: contextSelection(for: item),
-																	onOpen: { selectedItemIDs = [item.id] }
-															)
-													}
-													#if os(iOS)
+													.listRowBackground(selectedItemIDs.contains(item.id) ? Theme.selected : Theme.canvas)
 													.swipeActions(edge: .trailing, allowsFullSwipe: true) {
 														ToggleItemReadStatusButton(item: item)
 															.environmentObject(service)
 															.tint(isRead ? Theme.warning : Theme.info)
 													}
-													#endif
 													.onAppear {
 														if hasMoreItems && item.id == lastVisibleID {
 															visibleCount += Self.pageSize
@@ -171,31 +285,37 @@ struct FeedView: View {
 													}
 											}
 									}
-									#if os(iOS)
 									.listSectionSeparator(.hidden, edges: .top)
-									#endif
 							}
-                            .modifier(FeedSkipTracking(
-                                itemIDs: visibleItems.map(\.id),
-                                context: skipTrackingContext
-                            ) { skippedIDs in
-                                for item in visibleItems where skippedIDs.contains(item.id) {
-                                    service.markSkipped(item)
-                                }
-                            })
-							#if os(macOS)
-							.padding(.top, 8)
-							#endif
+							.modifier(FeedSkipTracking(
+									itemIDs: visibleItems.map(\.id),
+									context: skipTrackingContext
+							) { skippedIDs in
+									for item in visibleItems where skippedIDs.contains(item.id) {
+											service.markSkipped(item)
+									}
+							})
 							.platformFeedListStyle()
 							.refreshable {
 									await service.syncCurrentMode()
 							}
 							.transition(.opacity)
+							#endif
 					}
 				}
 					.animation(.viewTransition, value: animatedDisplayState)
+					#if os(iOS)
 					.searchable(text: $searchText, placement: searchFieldPlacement, prompt: "Search articles")
+					#endif
+				#if os(macOS)
+				syncFooter
+				#endif
 			}
+			#if os(macOS)
+			.background(Theme.sidebar)
+			#else
+			.background(Theme.canvas)
+			#endif
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 			.navigationTitle("")
 			#if os(iOS)

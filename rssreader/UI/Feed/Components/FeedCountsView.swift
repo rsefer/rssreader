@@ -2,6 +2,8 @@ import SwiftUI
 
 struct FeedCountsView: View {
 	@EnvironmentObject private var service: FreshRSSService
+	/// "64 unread" in place of "65 items • 64 unread", for a header with little room.
+	var short = false
 
 	private var filteredItems: [FeedItem] {
 		guard let selectedSubscriptionID = service.selectedSubscriptionID else {
@@ -25,15 +27,20 @@ struct FeedCountsView: View {
 			}
 		}
 
+		if short {
+			return unreadCount == 0 ? "All read" : "\(unreadCount) unread"
+		}
+
 		let itemLabel = totalCount == 1 ? "item" : "items"
 		return "\(totalCount) \(itemLabel) • \(unreadCount) unread"
 	}
 
 	var body: some View {
 		Text(service.isAuthenticated ? countLabel : "Not connected")
-			.font(.subheadline)
-			.foregroundStyle(.secondary)
+			.font(short ? Theme.tiny : Theme.small)
+			.foregroundStyle(Theme.secondary)
 			.lineLimit(1)
+			.help(short ? "Unread and total articles in this list" : "")
 	}
 
 }

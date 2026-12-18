@@ -16,7 +16,7 @@ struct AutoRefreshSettingsTabView: View {
         Form {
             autoRefreshSection
         }
-        .formStyle(.grouped)
+        .themedForm()
 #if os(macOS)
         .padding()
 #endif
@@ -84,7 +84,7 @@ struct AutoRefreshSettingsTabView: View {
     @ViewBuilder
     private var autoRefreshDivider: some View {
 #if os(macOS)
-        Divider()
+        Hairline()
 #endif
     }
 }

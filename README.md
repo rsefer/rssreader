@@ -114,8 +114,8 @@ Run `make` or `make help` to list the available commands:
 | --- | --- |
 | `make install` | Install macOS and iPhone side by side (logs in `build/logs`), attempting both even if either fails |
 | `make dev` | Watch edits, rebuild, and relaunch in the configured simulator |
-| `make install-mac` | Build (incremental) and install the Release macOS app |
-| `make install-iphone` | Build, install, and launch on the configured iPhone |
+| `make install-mac` | Build (incremental), quit the running app, install the Release macOS app, and open it (`OPEN=0` skips opening) |
+| `make install-iphone` | Build, install, and launch on each configured iPhone (`DEVICE_ID` may list several, comma-separated) |
 | `make tailnet-capture PHONE=<name>` | Record the phone's pairing details (phone on the Mac's LAN) |
 | `make tailnet-setup` | Install the Tailscale relay LaunchAgent for remote iPhone installs |
 | `make tailnet-start` / `tailnet-stop` / `tailnet-status` | Control or inspect the relay |
@@ -125,14 +125,18 @@ Run `make` or `make help` to list the available commands:
 | `make build-mac` | Build Debug for macOS without signing or installing |
 | `make build-ios` | Build Debug for iOS Simulator without installing |
 | `make check` | Check installer shell syntax and patch whitespace |
-| `make test` | Run all standalone macOS checks |
+| `make test` | Run the unit tests and all standalone macOS checks |
+| `make test-unit` | Run the unit tests on macOS |
+| `make test-ios` | Run the unit tests in the configured simulator |
 | `make test-feed` | Run native feed-scrolling checks |
-| `make test-skipped` | Run skipped-item persistence checks |
 | `make test-summary` | Run article-summary checks without real-model generation |
-| `make test-karakeep` | Run Karakeep request and response checks |
-| `make test-dev` | Run simulator watcher checks |
+| `make test-dev` | Run simulator watcher and `.env` loading checks |
 
-`make install` exits unsuccessfully if either installation fails.
+`make install` exits unsuccessfully if either installation fails. Each build shows one
+line (`Building ...: done`); a failure prints the compiler errors and the path of the full log.
+
+Pull requests run `make check`, `make test-dev`, and the unit tests in GitHub Actions
+(`.github/workflows/ci.yml`). A merge to `main` publishes a release (`release.yml`).
 
 Test executables are cached in `build/checks` and rebuilt when their sources
 change. Feed checks briefly open a test window. Summary checks skip
@@ -147,8 +151,9 @@ make install-mac
 ```
 
 The script builds the Release app with incremental Swift compilation into `build/release`
-(so repeat installs only recompile what changed) and installs it into `/Applications`.
-Run `./scripts/install_mac.sh --help` for configuration and destination options.
+(so repeat installs only recompile what changed), asks a running copy to quit (it is never
+killed; if it stays open the install stops and leaves the old copy alone), installs into
+`/Applications`, and opens the app. Run `./scripts/install_mac.sh --help` for configuration and destination options.
 
 ## Local configuration
 
@@ -163,6 +168,11 @@ Leave an unused target empty. Use unquoted assignments and optional comments;
 the file is parsed as data, never executed. Command-line values override it.
 Do not overwrite an existing `.env` when switching targets.
 
+`.env` is git-ignored, so a new git worktree starts without it. The installers link the main
+checkout's `.env` into the worktree the first time they need it, and T3 Code runs
+`scripts/worktree-setup.sh` when it creates a worktree (`t3.json`). The script never
+overwrites a `.env` that is already there; run it by hand any time.
+
 ## Install on an iPhone
 
 From the repository root:
@@ -172,7 +182,8 @@ make devices
 ```
 
 Set `DEVICE_ID=<identifier>` in `.env` using the phone's Identifier from
-the device list, without quotes. The file is ignored by Git and is read as data,
+the device list, without quotes. To install on several devices, separate the
+identifiers with commas; an unreachable one is reported and the rest still install. The file is ignored by Git and is read as data,
 not executed as shell code.
 
 ```sh

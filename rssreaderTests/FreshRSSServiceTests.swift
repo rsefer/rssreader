@@ -24,7 +24,8 @@ private struct Fixture {
         password: String? = "secret",
         suiteName: String = "rssreader-tests-\(UUID().uuidString)",
         editTagStatus: @escaping @Sendable () -> Int = { 200 },
-        loginStatus: Int = 200
+        loginStatus: Int = 200,
+        streamBody: String = Fixture.items
     ) {
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.set(serverURL, forKey: FreshRSSStore.Key.serverURL)
@@ -40,7 +41,7 @@ private struct Fixture {
             case let path where path.hasSuffix("/subscription/list"):
                 return (200, Data(#"{"subscriptions":[{"id":"feed/1","title":"b feed"},{"id":"feed/2","title":"A feed"}]}"#))
             case let path where path.contains("/stream/contents/"):
-                return (200, Data(Self.items))
+                return (200, Data(streamBody))
             case let path where path.hasSuffix("/api/0/token"):
                 return (200, Data("action-token"))
             case let path where path.hasSuffix("/edit-tag"):
@@ -130,6 +131,36 @@ struct FreshRSSServiceTests {
         #expect(fixture.service.errorMessage == FreshRSSError.notConfigured.errorDescription)
     }
 
+    // MARK: Syncing
+
+    @Test func overlappingSyncsShareOneRequest() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let streamRequests = { fixture.transport.requests.filter { $0.url?.path.contains("/stream/contents/") == true }.count }
+        let before = streamRequests()
+
+        async let first: Void = fixture.service.syncCurrentMode()
+        async let second: Void = fixture.service.syncCurrentMode()
+        _ = await (first, second)
+
+        #expect(streamRequests() == before + 1)
+        #expect(!fixture.service.isLoading)
+    }
+
+    @Test func aServerThatRepeatsItsContinuationDoesNotPageForever() async {
+        let body = #"{"items":[{"id":"item-1","title":"First","published":1700000300,"canonical":[{"href":"https://news.example/1"}],"origin":{"title":"Example"}}],"continuation":"same"}"#
+        let fixture = Fixture(streamBody: body)
+        defer { fixture.tearDown() }
+
+        await fixture.service.authenticate()
+
+        let streamRequests = fixture.transport.requests.filter { $0.url?.path.contains("/stream/contents/") == true }
+        #expect(streamRequests.count == 2)
+        #expect(fixture.service.items.map(\.id) == ["item-1"])
+        #expect(!fixture.service.isLoading)
+    }
+
     // MARK: Read state
 
     @Test func markingReadSyncsToTheServer() async throws {
@@ -146,6 +177,37 @@ struct FreshRSSServiceTests {
             .first { $0.url?.path.hasSuffix("/edit-tag") == true }
             .flatMap { $0.httpBody.flatMap { String(data: $0, encoding: .utf8) } }
         #expect(editBody == "i=item-1&a=user%2F-%2Fstate%2Fcom.google%2Fread&T=action-token")
+    }
+
+    @Test func readUpdatesMadeDuringAnUpdateAreNotDropped() async throws {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let first = try #require(fixture.service.items.first)
+        let second = try #require(fixture.service.items.last)
+
+        async let firstUpdate: Void = fixture.service.markAsRead(first)
+        async let secondUpdate: Void = fixture.service.markAsRead(second)
+        _ = await (firstUpdate, secondUpdate)
+
+        let editRequests = fixture.transport.requests.filter { $0.url?.path.hasSuffix("/edit-tag") == true }
+        #expect(editRequests.count == 2)
+        #expect(fixture.service.pendingReadChanges.isEmpty)
+        #expect(!fixture.service.isUpdatingReadStatus)
+    }
+
+    @Test func aReadUpdateReversedWhileQueuedKeepsTheLaterChange() async throws {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let item = try #require(fixture.service.items.first)
+
+        async let read: Void = fixture.service.markAsRead(item)
+        async let unread: Void = fixture.service.markAsUnread(item)
+        _ = await (read, unread)
+
+        #expect(!fixture.service.isMarkedRead(item))
+        #expect(fixture.service.pendingReadChanges.isEmpty)
     }
 
     @Test func failedReadUpdatesStayQueuedAcrossRelaunch() async throws {

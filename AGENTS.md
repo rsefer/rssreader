@@ -35,6 +35,8 @@ This document serves as a guide to leveraging agents for working within this rep
   the updated app immediately, and confirm the launched process stays running.
 - If `make dev` is already watching this checkout, let its serialized rebuild
   loop handle deployment rather than starting a competing simulator build.
+- A new git worktree has no `.env` (it is git-ignored). `scripts/worktree-setup.sh` links the main checkout's
+  into it, T3 runs that on worktree creation (`t3.json`), and the install scripts run it when `.env` is missing.
 - Preserve simulator app data. Do not erase it or copy credentials from real
   devices. Use `make install-iphone` or `make install-mac` only when requested.
 

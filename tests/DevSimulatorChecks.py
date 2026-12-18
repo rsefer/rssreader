@@ -62,6 +62,37 @@ class DevSimulatorChecks(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("Invalid .env line", result.stderr)
 
+    def test_shared_env_accepts_several_comma_separated_devices(self):
+        result = self.load_env("DEVICE_ID=ABC-123,DEF-456\nSIMULATOR_ID=\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["ABC-123,DEF-456", ""])
+
+    def test_worktree_setup_links_env_from_the_main_checkout_and_keeps_an_existing_one(self):
+        setup = Path(__file__).resolve().parent.parent / "scripts" / "worktree-setup.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            main = Path(directory) / "main"
+            worktree = Path(directory) / "worktree"
+            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+            main.mkdir()
+            subprocess.run([*git, "init", "-q"], cwd=main, check=True)
+            subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "init"], cwd=main, check=True)
+            subprocess.run([*git, "worktree", "add", "-q", str(worktree)], cwd=main, check=True)
+            (main / ".env").write_text("SIMULATOR_ID=ABC-123\n")
+
+            subprocess.run(["bash", str(setup)], cwd=worktree, check=True, capture_output=True)
+            self.assertTrue((worktree / ".env").is_symlink())
+            self.assertEqual((worktree / ".env").read_text(), "SIMULATOR_ID=ABC-123\n")
+
+            (worktree / ".env").unlink()
+            (worktree / ".env").write_text("SIMULATOR_ID=own\n")
+            subprocess.run(["bash", str(setup)], cwd=worktree, check=True, capture_output=True)
+            self.assertFalse((worktree / ".env").is_symlink())
+            self.assertEqual((worktree / ".env").read_text(), "SIMULATOR_ID=own\n")
+
+            # The main checkout has nothing to bring.
+            result = subprocess.run(["bash", str(setup)], cwd=main, check=True, capture_output=True, text=True)
+            self.assertIn("main checkout", result.stdout)
+
     def test_detects_source_and_resource_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

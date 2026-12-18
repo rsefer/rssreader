@@ -231,12 +231,15 @@ nonisolated struct FreshRSSAPIClient: Sendable {
                 }
                 if attempt < retry.maxAttempts, retry.isRetryable(statusCode: http.statusCode) {
                     await sleep(retry.delay(afterAttempt: attempt))
+                    try Task.checkCancellation()
                     attempt += 1
                     continue
                 }
                 return (data, http)
             } catch let error as URLError where attempt < retry.maxAttempts && retry.isRetryable(error) {
                 await sleep(retry.delay(afterAttempt: attempt))
+                // A cancelled sync stops here instead of spending its remaining attempts.
+                try Task.checkCancellation()
                 attempt += 1
             }
         }

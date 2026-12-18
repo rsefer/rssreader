@@ -232,7 +232,7 @@ nonisolated struct FeedItemMapper {
         let nsHTML = html as NSString
         let escapedAnchor = NSRegularExpression.escapedPattern(for: anchor)
         let anchorPattern = "(?is)(id|name)\\s*=\\s*[\\\"']\(escapedAnchor)[\\\"']"
-        guard let anchorRegex = try? NSRegularExpression(pattern: anchorPattern),
+        guard let anchorRegex = RegexCache.regex(anchorPattern),
               let anchorMatch = anchorRegex.firstMatch(in: html, range: NSRange(location: 0, length: nsHTML.length)) else {
             return nil
         }
@@ -240,7 +240,7 @@ nonisolated struct FeedItemMapper {
         let startLocation = anchorMatch.range.location
         let remainingRange = NSRange(location: min(startLocation + 1, nsHTML.length), length: max(0, nsHTML.length - (startLocation + 1)))
         let nextAnchorPattern = "(?is)(id|name)\\s*=\\s*[\\\"']a\\d{6}p\\d+[\\\"']"
-        let nextAnchorRegex = try? NSRegularExpression(pattern: nextAnchorPattern)
+        let nextAnchorRegex = RegexCache.regex(nextAnchorPattern)
         let nextAnchor = nextAnchorRegex?.firstMatch(in: html, range: remainingRange)
 
         let hardLimit = min(nsHTML.length, startLocation + 8_000)
@@ -253,7 +253,7 @@ nonisolated struct FeedItemMapper {
     }
 
     func firstExternalLink(in html: String, relativeTo pageURL: URL) -> URL? {
-        guard let regex = try? NSRegularExpression(pattern: "(?is)<a[^>]+href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]") else {
+        guard let regex = RegexCache.regex("(?is)<a[^>]+href\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]") else {
             return nil
         }
 
@@ -362,7 +362,7 @@ nonisolated struct FeedItemMapper {
     }
 
     func firstMatchGroup(in text: String, pattern: String, group: Int = 1) -> String? {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+        guard let regex = RegexCache.regex(pattern) else {
             return nil
         }
 
@@ -378,7 +378,7 @@ nonisolated struct FeedItemMapper {
 
     func strippingHTMLTags(from value: String) -> String {
         guard !value.isEmpty,
-              let regex = try? NSRegularExpression(pattern: "(?is)<[^>]+>") else {
+              let regex = RegexCache.regex("(?is)<[^>]+>") else {
             return value
         }
 
@@ -539,7 +539,7 @@ nonisolated struct FeedItemMapper {
 
     func firstImageSource(in html: String) -> String? {
         guard !html.isEmpty,
-              let regex = try? NSRegularExpression(pattern: "(?i)<img[^>]+src\\s*=\\s*['\"]([^'\"]+)['\"]") else {
+              let regex = RegexCache.regex("(?i)<img[^>]+src\\s*=\\s*['\"]([^'\"]+)['\"]") else {
             return nil
         }
 
@@ -597,5 +597,23 @@ nonisolated struct FeedItemMapper {
         }
 
         return startOfDay
+    }
+}
+
+/// Compiled regular expressions, kept because the feed mapper runs the same few patterns over every item
+/// and compiling one costs far more than matching with it. `NSRegularExpression` is immutable and safe to share.
+nonisolated enum RegexCache {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var compiled: [String: NSRegularExpression] = [:]
+
+    static func regex(_ pattern: String) -> NSRegularExpression? {
+        lock.withLock {
+            if let cached = compiled[pattern] { return cached }
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+            // Most patterns are fixed; a few embed a per-article anchor, so the cache is bounded.
+            if compiled.count >= 256 { compiled.removeAll() }
+            compiled[pattern] = regex
+            return regex
+        }
     }
 }

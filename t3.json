@@ -1,0 +1,36 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Set up worktree",
+      "command": "scripts/worktree-setup.sh",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Install in Simulator",
+      "command": "make install-simulator"
+    },
+    {
+      "name": "Watch in Simulator",
+      "command": "make dev"
+    },
+    {
+      "name": "Run unit tests",
+      "command": "make test-unit"
+    },
+    {
+      "name": "Install everywhere (live)",
+      "command": "make install"
+    },
+    {
+      "name": "Install on iPhone (live)",
+      "command": "make install-iphone"
+    },
+    {
+      "name": "Install on Mac (live)",
+      "command": "make install-mac"
+    }
+  ]
+}

@@ -19,15 +19,6 @@ struct FeedView: View {
 		self.isSidebarVisible = isSidebarVisible
 	}
 
-	private var searchFieldPlacement: SearchFieldPlacement {
-		.toolbar
-	}
-
-    private var selectedSubscription: FeedSubscription? {
-        guard let id = service.selectedSubscriptionID else { return nil }
-        return service.subscriptions.first { $0.id == id }
-    }
-
     private var displayedItems: [FeedItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return service.items.filter { item in
@@ -82,10 +73,7 @@ struct FeedView: View {
             .onChange(of: service.selectedSubscriptionID) { _, _ in visibleCount = Self.pageSize }
     }
 
-    #if os(macOS)
-    @State private var selectionAnchorID: String?
-
-    /// What the list shows (a menu to change it) and how much is unread; then search.
+    /// What the list shows (a menu to change it) and how much is unread; then search. The same on the Mac, iPhone and iPad.
     private var pageTitle: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -105,13 +93,11 @@ struct FeedView: View {
         }
     }
 
-    private var syncFooter: some View {
-        VStack(spacing: 0) {
-            Hairline()
-            FeedSyncStatusView()
-                .environmentObject(service)
-        }
-    }
+    #if os(macOS)
+    private let searchFieldHeight: CGFloat = 28
+    #else
+    private let searchFieldHeight: CGFloat = 38
+    #endif
 
     private var searchField: some View {
         HStack(spacing: 6) {
@@ -127,9 +113,20 @@ struct FeedView: View {
             }
         }
         .padding(.horizontal, 8)
-        .frame(height: 28)
+        .frame(height: searchFieldHeight)
         .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.divider, lineWidth: 1))
+    }
+
+    #if os(macOS)
+    @State private var selectionAnchorID: String?
+
+    private var syncFooter: some View {
+        VStack(spacing: 0) {
+            Hairline()
+            FeedSyncStatusView()
+                .environmentObject(service)
+        }
     }
 
     /// The Mac's list draws its own rows (a `List` paints the selection in the system accent, which is hard to read behind text):
@@ -201,34 +198,7 @@ struct FeedView: View {
     @ViewBuilder
     private var platformContent: some View {
 			VStack(spacing: 0) {
-				#if os(macOS)
 				pageTitle
-				#else
-				HStack(spacing: 12) {
-					FeedModePicker(sidebarMode: $service.sidebarMode)
-						.frame(maxWidth: .infinity)
-					if !service.subscriptions.isEmpty {
-						RSSFeedFilterButton(
-							subscriptions: service.subscriptions,
-							selectedSubscriptionID: $service.selectedSubscriptionID,
-							selectedTitle: selectedSubscription?.title ?? "All Feeds"
-						)
-						.labelStyle(.iconOnly)
-						.buttonStyle(.borderless)
-					}
-				}
-					.frame(maxWidth: .infinity, alignment: .leading)
-					.padding(.bottom, service.selectedSubscriptionID != nil ? 8 : 16)
-					.padding(.horizontal, 16)
-				if ((service.selectedSubscriptionID) != nil) {
-					Text(selectedSubscription?.title ?? " ")
-						.font(.caption)
-						.multilineTextAlignment(.center)
-						.padding(.bottom, 8)
-						.transition(.move(edge: .top).combined(with: .opacity))
-				}
-				Hairline()
-				#endif
 				Group {
 					if service.items.isEmpty && !service.isLoading {
 							platformFeedEmptyState(
@@ -293,9 +263,6 @@ struct FeedView: View {
 					}
 				}
 					.animation(.viewTransition, value: animatedDisplayState)
-					#if os(iOS)
-					.searchable(text: $searchText, placement: searchFieldPlacement, prompt: "Search articles")
-					#endif
 				#if os(macOS)
 				syncFooter
 				#endif
@@ -312,14 +279,9 @@ struct FeedView: View {
 				ToolbarItemGroup(placement: .navigation) {
 					OpenSettingsButton(openSettings: openSettings)
 				}
-				ToolbarItem(placement: .principal) {
-					FeedCountsView()
-						.environmentObject(service)
-				}
-				ToolbarItemGroup(placement: .bottomBar) {
+				ToolbarItemGroup(placement: .primaryAction) {
 					SyncButton()
 						.environmentObject(service)
-					Spacer()
 					MarkAllAsReadButton()
 						.environmentObject(service)
 				}

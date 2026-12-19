@@ -6,7 +6,7 @@ SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/Core/EmbeddedWebNavigationPolicy.swift \
 	tests/ArticleSummaryChecks.swift
 
-.PHONY: help dev install install-mac install-iphone tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator screenshots simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
+.PHONY: help dev install install-mac install-iphone send-iphone send-iphone-stop tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator screenshots simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
 
 help:
 	@printf '%s\n' \
@@ -14,6 +14,8 @@ help:
 		'make dev            Watch edits, rebuild, and relaunch in the configured simulator' \
 		'make install-mac    Build (incremental) and install the Release macOS app' \
 		'make install-iphone Build, install, and launch on the configured iPhone' \
+		'make send-iphone    Build the iPhone app and serve it on your tailnet: open the printed address on the iPhone and tap Install (no cable, no TestFlight)' \
+		'make send-iphone-stop  Stop serving that build' \
 		'make tailnet-capture PHONE=<name>  Record the phone pairing details (phone on this LAN)' \
 		'make tailnet-setup  Install the Tailscale relay LaunchAgent for remote iPhone installs' \
 		'make tailnet-start  Start the relay (tailnet-stop stops it, tailnet-status checks it)' \
@@ -49,6 +51,12 @@ install-mac:
 
 install-iphone:
 	./scripts/install_iphone.sh
+
+send-iphone:
+	bash ./scripts/ota.sh publish
+
+send-iphone-stop:
+	bash ./scripts/ota.sh stop
 
 tailnet-capture:
 	./scripts/tailnet.sh capture "$(PHONE)"
@@ -93,6 +101,7 @@ build-ios:
 check:
 	bash -n scripts/install_mac.sh
 	bash -n scripts/install_iphone.sh
+	bash -n scripts/ota.sh
 	bash -n scripts/install_simulator.sh
 	bash -n scripts/load_env.sh
 	bash -n scripts/quiet.sh

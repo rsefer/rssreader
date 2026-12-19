@@ -7,6 +7,7 @@ struct FeedView: View {
 	let isSidebarVisible: Bool
     @State private var searchText = ""
     @State private var visibleCount = 50
+    @State private var revealTracker = RowRevealTracker()
     private static let pageSize = 50
 
 	init(
@@ -64,13 +65,17 @@ struct FeedView: View {
         platformContent
             .onChange(of: service.sidebarMode, initial: false) { _, _ in
                 visibleCount = Self.pageSize
+                revealTracker.reset()
                 Task { @MainActor in
                     selectedItemIDs.removeAll()
                     await service.syncCurrentMode()
                 }
             }
             .onChange(of: searchText) { _, _ in visibleCount = Self.pageSize }
-            .onChange(of: service.selectedSubscriptionID) { _, _ in visibleCount = Self.pageSize }
+            .onChange(of: service.selectedSubscriptionID) { _, _ in
+                visibleCount = Self.pageSize
+                revealTracker.reset()
+            }
     }
 
     /// What the list shows (a menu to change it) and how much is unread; then search. The same on the Mac, iPhone and iPad.
@@ -137,9 +142,9 @@ struct FeedView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(items) { item in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         let isSelected = selectedItemIDs.contains(item.id)
-                        feedRow(item)
+                        feedRow(item, index: index)
                             .padding(.horizontal, 10)
                             .background(isSelected ? Theme.selected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                             .softAnimation(.touchFade, value: isSelected)
@@ -178,7 +183,7 @@ struct FeedView: View {
     }
     #endif
 
-    private func feedRow(_ item: FeedItem) -> some View {
+    private func feedRow(_ item: FeedItem, index: Int) -> some View {
         FeedItemRow(
             item: item,
             isRead: service.isMarkedRead(item),
@@ -188,6 +193,7 @@ struct FeedView: View {
             thumbnailAspectRatio: service.articleThumbnailAspectRatio,
             thumbnailDisplayMode: service.thumbnailDisplayMode
         )
+        .softReveal(id: item.id, order: index, tracker: revealTracker)
         .reportsFeedVisibility(id: item.id)
         .contextMenu {
             FeedItemContextMenu(
@@ -230,9 +236,9 @@ struct FeedView: View {
 							#else
 							List(selection: $selectedItemIDs) {
 									Section {
-											ForEach(visibleItems) { item in
+											ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
 													let isRead = service.isMarkedRead(item)
-													feedRow(item)
+													feedRow(item, index: index)
 													.tag(item.id)
 													.listRowBackground(selectedItemIDs.contains(item.id) ? Theme.selected : Theme.canvas)
 													.swipeActions(edge: .trailing, allowsFullSwipe: true) {

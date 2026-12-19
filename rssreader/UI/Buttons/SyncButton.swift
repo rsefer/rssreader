@@ -30,6 +30,29 @@ struct SyncButton: View {
 		}
 	}
 
+	/// What the icon shows once the spinning stops; nil while it spins or idles.
+	private var outcome: Feedback? {
+		isShowingProgress ? nil : feedback
+	}
+
+	@ViewBuilder
+	private var icon: some View {
+		switch outcome {
+		case .succeeded:
+			LucideIcon.circleCheck.view()
+				.foregroundStyle(Theme.success)
+				.transition(.opacity.combined(with: .scale(scale: 0.6)))
+		case .failed:
+			LucideIcon.triangleAlert.view()
+				.foregroundStyle(Theme.danger)
+				.transition(.opacity.combined(with: .scale(scale: 0.6)))
+		default:
+			LucideIcon.refreshCw.view()
+				.rotationEffect(.degrees(rotation))
+				.transition(.opacity)
+		}
+	}
+
 	var body: some View {
 		Button {
 			guard !service.isLoading, !service.isUpdatingReadStatus else { return }
@@ -63,21 +86,13 @@ struct SyncButton: View {
 				}
 			}
 		} label: {
-				Label {
-						Text(buttonTitle)
-				} icon: {
-								(!isShowingProgress && feedback == .succeeded
-									? LucideIcon.circleCheck
-									: !isShowingProgress && feedback == .failed
-										? .triangleAlert
-										: .refreshCw).view()
-									.rotationEffect(.degrees(rotation))
-									.foregroundStyle(
-										!isShowingProgress && feedback == .succeeded ? Theme.success
-										: !isShowingProgress && feedback == .failed ? Theme.danger
-										: Color.primary
-									)
-				}
+			Label {
+				Text(buttonTitle)
+					.contentTransition(.opacity)
+			} icon: {
+				icon
+			}
+			.softAnimation(.softFade, value: outcome)
 		}
 		.help(buttonTitle)
 		.keyboardShortcut("r", modifiers: .command)

@@ -18,6 +18,8 @@ final class FreshRSSService: ObservableObject {
     @Published var items: [FeedItem] = []
     @Published var subscriptions: [FeedSubscription] = []
     @Published var isLoading = false
+    /// Whether a sync has finished since launch, so an empty list means "nothing new" rather than "not loaded yet".
+    @Published private(set) var hasCompletedSync = false
     @Published private(set) var isUpdatingReadStatus = false
     @Published var isAuthenticated = false
     @Published var errorMessage: String?
@@ -504,6 +506,16 @@ final class FreshRSSService: ObservableObject {
         }
     }
 
+    /// A refresh the person asked for, held long enough to read as one when the server answers at once.
+    func refreshCurrentMode(minimumDuration: Duration = .milliseconds(800)) async {
+        let started = ContinuousClock.now
+        await syncCurrentMode()
+        let remaining = minimumDuration - (ContinuousClock.now - started)
+        if remaining > .zero {
+            try? await Task.sleep(for: remaining)
+        }
+    }
+
     func fetchSubscriptions() async {
         guard let token = authToken else { return }
         do {
@@ -526,6 +538,7 @@ final class FreshRSSService: ObservableObject {
         guard let token = await ensureAuthenticationToken() else {
             guard generation == fetchGeneration else { return }
             isLoading = false
+            hasCompletedSync = true
             syncErrorMessage = errorMessage ?? "Could not connect to FreshRSS."
             return
         }
@@ -535,7 +548,10 @@ final class FreshRSSService: ObservableObject {
         errorMessage = nil
         syncErrorMessage = nil
         defer {
-            if generation == fetchGeneration { isLoading = false }
+            if generation == fetchGeneration {
+                isLoading = false
+                hasCompletedSync = true
+            }
         }
 
         do {

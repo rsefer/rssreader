@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ENUM = ROOT / "rssreader/UI/Components/LucideIcon.swift"
 CATALOG = ROOT / "rssreader/Lucide.xcassets"
+ICON_SIZE = 18
 
 
 def icon_names():
@@ -41,6 +42,8 @@ def write_catalog(icons_dir, names):
         svg = (icons_dir / f"{name}.svg").read_text()
         # Asset catalogs need a concrete colour; the template rendering mode re-tints it.
         svg = svg.replace("currentColor", "#000000")
+        # The intrinsic size is what toolbars and menus draw; 24 reads larger than the SF Symbols it replaced.
+        svg = re.sub(r'(\n\s*)width="24"(\s*)height="24"', rf'\1width="{ICON_SIZE}"\2height="{ICON_SIZE}"', svg, count=1)
         folder = CATALOG / f"lucide-{name}.imageset"
         folder.mkdir()
         (folder / f"{name}.svg").write_text(svg)

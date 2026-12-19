@@ -40,6 +40,7 @@ enum LucideIcon: String, CaseIterable {
     case settings
     case share
     case sparkles
+    case squareCheckBig = "square-check-big"
     case squareArrowOutUpRight = "square-arrow-out-up-right"
     case sun
     case triangleAlert = "triangle-alert"

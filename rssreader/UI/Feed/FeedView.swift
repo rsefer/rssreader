@@ -50,14 +50,19 @@ struct FeedView: View {
 	private struct AnimatedDisplayState: Equatable {
 		let selectedSubscriptionID: String?
 		let isItemsEmpty: Bool
-		let isLoading: Bool
+		let isShowingInitialLoad: Bool
+	}
+
+	/// Loading for the first time: nothing to show yet. A later refresh keeps whatever is on screen, so an empty list does not flash.
+	private var isShowingInitialLoad: Bool {
+		service.isLoading && !service.hasCompletedSync
 	}
 
 	private var animatedDisplayState: AnimatedDisplayState {
 		AnimatedDisplayState(
 			selectedSubscriptionID: service.selectedSubscriptionID,
 			isItemsEmpty: service.items.isEmpty,
-			isLoading: service.isLoading
+			isShowingInitialLoad: isShowingInitialLoad
 		)
 	}
 
@@ -209,12 +214,13 @@ struct FeedView: View {
 			VStack(spacing: 0) {
 				pageTitle
 				Group {
-					if service.items.isEmpty && !service.isLoading {
+					if service.items.isEmpty && !isShowingInitialLoad {
 							platformFeedEmptyState(
-									isLoading: service.isLoading,
+									isLoading: isShowingInitialLoad,
+									isRefreshing: service.isLoading,
 									errorMessage: service.errorMessage,
 									retry: { Task { await service.authenticate() } },
-									sync: { await service.syncCurrentMode() }
+									sync: { await service.refreshCurrentMode() }
 							)
 							.transition(.opacity)
 					} else {
@@ -265,7 +271,7 @@ struct FeedView: View {
 							})
 							.platformFeedListStyle()
 							.refreshable {
-									await service.syncCurrentMode()
+									await service.refreshCurrentMode()
 							}
 							.transition(.opacity)
 							#endif

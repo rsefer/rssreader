@@ -2,8 +2,12 @@ import SwiftUI
 
 struct FeedEmptyStateView: View {
     let isLoading: Bool
+    /// A refresh is running while the list stays empty: the confirmation dims and settles back rather than vanishing.
+    var isRefreshing = false
     let errorMessage: String?
     let retry: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 10) {
@@ -23,11 +27,18 @@ struct FeedEmptyStateView: View {
                 Button("Retry", action: retry)
                     .buttonStyle(.bordered)
             } else {
-								LucideIcon.circleCheck.view(size: 34)
-									.font(.largeTitle)
-									.foregroundStyle(Theme.success)
-								Text("No new items.")
-									.font(.headline)
+                VStack(spacing: 10) {
+                    LucideIcon.circleCheck.view(size: 34)
+                        .font(.largeTitle)
+                        .foregroundStyle(Theme.success)
+                    Text("No new items.")
+                        .font(.headline)
+                }
+                .opacity(isRefreshing ? 0.4 : 1)
+                .scaleEffect(isRefreshing && !reduceMotion ? 0.94 : 1)
+                .softAnimation(.softSettle, value: isRefreshing)
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(isRefreshing ? "Refreshing" : "")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

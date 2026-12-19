@@ -101,6 +101,7 @@ extension ToolbarItemPlacement {
 @ViewBuilder
 func platformFeedEmptyState(
     isLoading: Bool,
+    isRefreshing: Bool,
     errorMessage: String?,
     retry: @escaping () -> Void,
     sync: @escaping () async -> Void
@@ -110,6 +111,7 @@ func platformFeedEmptyState(
         ScrollView {
             FeedEmptyStateView(
                 isLoading: isLoading,
+                isRefreshing: isRefreshing,
                 errorMessage: errorMessage,
                 retry: retry
             )
@@ -123,6 +125,7 @@ func platformFeedEmptyState(
     #else
     FeedEmptyStateView(
         isLoading: isLoading,
+        isRefreshing: isRefreshing,
         errorMessage: errorMessage,
         retry: retry
     )

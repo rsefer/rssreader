@@ -2,9 +2,13 @@ import SwiftUI
 
 struct FeedSyncStatusView: View {
     @EnvironmentObject private var service: FreshRSSService
+    /// Keeps "Syncing feeds…" up for the whole manual refresh, including the beat held after a fast answer.
+    @State private var isRefreshing = false
+
+    private var isSyncing: Bool { service.isLoading || isRefreshing }
 
     private var statusText: String {
-        if service.isLoading {
+        if isSyncing {
             return "Syncing feeds…"
         }
         if service.isUpdatingReadStatus {
@@ -21,14 +25,18 @@ struct FeedSyncStatusView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Button {
-                    guard !service.isLoading, !service.isUpdatingReadStatus else { return }
-                    Task { await service.syncCurrentMode() }
+                    guard !isSyncing, !service.isUpdatingReadStatus else { return }
+                    isRefreshing = true
+                    Task {
+                        await service.refreshCurrentMode()
+                        isRefreshing = false
+                    }
                 } label: {
                     HStack(spacing: 8) {
-                        if service.isLoading || service.isUpdatingReadStatus {
+                        if isSyncing || service.isUpdatingReadStatus {
                             ProgressView()
                                 .controlSize(.small)
-                                .accessibilityLabel(service.isLoading ? "Syncing feeds" : "Saving read updates")
+                                .accessibilityLabel(isSyncing ? "Syncing feeds" : "Saving read updates")
                                 .transition(.opacity)
                         } else {
                             (service.syncErrorMessage == nil ? LucideIcon.circleCheck : .triangleAlert).view()
@@ -44,7 +52,7 @@ struct FeedSyncStatusView: View {
                             .contentTransition(.opacity)
                     }
                     .softAnimation(.softFade, value: statusText)
-                    .softAnimation(.softFade, value: service.isLoading || service.isUpdatingReadStatus)
+                    .softAnimation(.softFade, value: isSyncing || service.isUpdatingReadStatus)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

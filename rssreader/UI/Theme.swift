@@ -88,7 +88,8 @@ private struct HoverFill: ViewModifier {
             .background {
                 RoundedRectangle(cornerRadius: radius).fill(pressed ? Theme.selected : hovering && enabled ? Theme.hover : .clear).padding(-inset)
             }
-            .animation(.easeOut(duration: 0.12), value: hovering)
+            .softAnimation(.touchFade, value: hovering)
+            .softAnimation(.touchFade, value: pressed)
             .onHover { hovering = $0 }
     }
 }

@@ -57,6 +57,8 @@ struct FeedItemRow: View {
         .padding(.vertical, 8)
         #endif
         .opacity(isRead ? 0.7 : 1)
+        .softAnimation(.softFade, value: isRead)
+        .softAnimation(.softFade, value: isSkipped)
         .accessibilityElement(children: .combine)
         .accessibilityValue(isRead ? "Read" : isSkipped ? "Skipped" : "Unread")
     }
@@ -127,6 +129,7 @@ private struct FeedReadStatusIndicator: View {
                     .strokeBorder(!isRead && isSkipped ? Theme.tertiary : Color.clear, lineWidth: 1)
             }
             .frame(width: 8, height: 8)
+            .scaleEffect(isRead ? 0.5 : 1)
             .accessibilityHidden(true)
     }
 }

@@ -222,6 +222,50 @@ class ExternalLinkNavigationCoordinator: NSObject, WKNavigationDelegate {
     }
 }
 
+extension WKWebView {
+    private static let fadeDuration: TimeInterval = 0.3
+
+    private var isReduceMotionEnabled: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #else
+        UIAccessibility.isReduceMotionEnabled
+        #endif
+    }
+
+    /// Hides the page so it can ease in once it has loaded rather than popping in half drawn.
+    func hideForLoad() {
+        #if os(macOS)
+        alphaValue = 0
+        #else
+        alpha = 0
+        #endif
+    }
+
+    func fadeIn() {
+        #if os(macOS)
+        guard alphaValue < 1 else { return }
+        if isReduceMotionEnabled {
+            alphaValue = 1
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeDuration
+            animator().alphaValue = 1
+        }
+        #else
+        guard alpha < 1 else { return }
+        if isReduceMotionEnabled {
+            alpha = 1
+            return
+        }
+        UIView.animate(withDuration: Self.fadeDuration, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+            self.alpha = 1
+        }
+        #endif
+    }
+}
+
 /// Wraps WKWebView for use in SwiftUI.
 /// Supports loading either a remote URL or a local HTML string.
 struct WebView: PlatformViewRepresentable {
@@ -288,6 +332,7 @@ struct WebView: PlatformViewRepresentable {
         coordinator.summaryController = summaryController
         guard coordinator.lastItemID != itemID else { return }
         coordinator.updateLastItemID(itemID)
+        coordinator.hideUntilLoaded(webView)
 
         switch source {
         case .url(let url):
@@ -301,8 +346,27 @@ struct WebView: PlatformViewRepresentable {
         weak var summaryController: ArticleSummaryController?
         var currentNavigation: WKNavigation?
 
+        private var revealTask: Task<Void, Never>?
+
         init(summaryController: ArticleSummaryController?) {
             self.summaryController = summaryController
+        }
+
+        /// Hides a newly requested page until it has loaded, with a timeout so a page that never finishes still appears.
+        @MainActor
+        func hideUntilLoaded(_ webView: WKWebView) {
+            webView.hideForLoad()
+            revealTask?.cancel()
+            revealTask = Task { @MainActor [weak webView] in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled else { return }
+                webView?.fadeIn()
+            }
+        }
+
+        private func reveal(_ webView: WKWebView) {
+            revealTask?.cancel()
+            webView.fadeIn()
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -311,16 +375,19 @@ struct WebView: PlatformViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            reveal(webView)
             guard navigation === currentNavigation else { return }
             summaryController?.pageDidLoad(webView, pageID: lastItemID)
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            reveal(webView)
             guard navigation === currentNavigation else { return }
             summaryController?.pageDidFail(webView, pageID: lastItemID, error: error)
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            reveal(webView)
             guard navigation === currentNavigation else { return }
             summaryController?.pageDidFail(webView, pageID: lastItemID, error: error)
         }

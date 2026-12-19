@@ -144,16 +144,21 @@ struct ContentView: View {
 
 	@ViewBuilder
 	private func detailContent(isSidebarVisible: Bool) -> some View {
-			if let item = selectedItem {
-					DetailView(item: item, openSettings: { presentSettings() }, isSidebarVisible: isSidebarVisible)
-							.environmentObject(service)
-			} else {
-					EmptyDetailPlaceholderView(
-							isConfigured: service.isConfigured,
-							openSettings: { presentSettings() }
-					)
-						.environmentObject(service)
+			Group {
+					if let item = selectedItem {
+							DetailView(item: item, openSettings: { presentSettings() }, isSidebarVisible: isSidebarVisible)
+									.environmentObject(service)
+									.transition(.opacity)
+					} else {
+							EmptyDetailPlaceholderView(
+									isConfigured: service.isConfigured,
+									openSettings: { presentSettings() }
+							)
+								.environmentObject(service)
+								.transition(.opacity)
+					}
 			}
+			.softAnimation(.softFade, value: selectedItem != nil)
 	}
 
 	private func presentSettings() {

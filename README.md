@@ -122,6 +122,7 @@ Run `make` or `make help` to list the available commands:
 | `make dev` | Watch edits, rebuild, and relaunch in the configured simulator |
 | `make install-mac` | Build (incremental), quit the running app, install the Release macOS app, and open it (`OPEN=0` skips opening) |
 | `make install-iphone` | Build, install, and launch on each configured iPhone (`DEVICE_ID` may list several, comma-separated) |
+| `make send-iphone` / `make send-iphone-stop` | Build the iPhone app and serve an install page on your tailnet, with no cable and no TestFlight; `-stop` ends it |
 | `make tailnet-capture PHONE=<name>` | Record the phone's pairing details (phone on the Mac's LAN) |
 | `make tailnet-setup` | Install the Tailscale relay LaunchAgent for remote iPhone installs |
 | `make tailnet-start` / `tailnet-stop` / `tailnet-status` | Control or inspect the relay |
@@ -254,6 +255,25 @@ Notes:
   reachable by other devices on that network. Use `make tailnet-stop` on
   networks you don't trust.
 - Relay logs are in `~/.config/iphone-tailnet/relay.log`.
+
+### Send to an iPhone over Tailscale
+
+`make send-iphone` is the other way to reach a phone away from home, and it needs no cable, pairing or relay. It builds the same Debug
+app as `make install-iphone` (signed for development, in `build/ota-derived`, so a rebuild takes seconds) and hands it to
+[tailflight](https://github.com/SeferDesign/tailflight), which serves an install page on your tailnet with `tailscale serve` (HTTPS with
+a real certificate, tailnet only, never public). On the phone, with Tailscale on, open the address it prints
+(`https://<this-mac>.<tailnet>.ts.net:38463`) and tap **Install**. The page shows the app's name and icon, its version, build, when it was
+built, and how to install. iOS installs the app over the one already there.
+
+One-time setup: install tailflight with `pipx install git+https://github.com/SeferDesign/tailflight` (or set `TAILFLIGHT` to a
+checkout's `bin/tailflight`), turn on **HTTPS Certificates** for your tailnet (admin console, DNS), and make sure the phone is registered
+on your developer account (a first `make install-iphone` does that). The Mac has to be awake and online while the phone installs.
+
+It stops serving by itself after `OTA_MINUTES` (10; `0` keeps it up), and each send starts the time again; `make send-iphone-stop` ends
+it sooner. `OTA_PORT` (38463; never 443) and `OTA_LOCAL_PORT` (38464) change the ports, and `OTA_BUILD=0 make send-iphone` serves the
+last build again (after a restart). `make install-iphone` does this by itself when it cannot reach the phone or the install fails (not
+when the build fails); `IPHONE_FALLBACK=0` turns that off. A development profile lasts a year, so the app stops opening then until
+you send a new build.
 
 ## Install in Simulator
 

@@ -111,9 +111,9 @@ struct DetailView: View {
 								}
 						}
 						.frame(maxWidth: .infinity, maxHeight: .infinity)
-						.animation(.viewTransition, value: activeTab)
+						.softAnimation(.viewTransition, value: activeTab)
 				}
-				.animation(.viewTransition, value: headerAnimationState)
+				.softAnimation(.viewTransition, value: headerAnimationState)
 				.frame(maxWidth: .infinity, maxHeight: .infinity)
 				// Reset to the web tab when a different item is selected.
 				.onChange(of: item.id, initial: false) { _, _ in
@@ -340,7 +340,7 @@ struct DetailView: View {
 								}
 						}
 				}
-				.animation(.viewTransition, value: urlBarAnimationState)
+				.softAnimation(.viewTransition, value: urlBarAnimationState)
 				.padding(.horizontal, 12)
 				.padding(.vertical, 10)
 				.background(Theme.raised)

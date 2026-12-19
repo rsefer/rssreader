@@ -29,9 +29,11 @@ struct FeedSyncStatusView: View {
                             ProgressView()
                                 .controlSize(.small)
                                 .accessibilityLabel(service.isLoading ? "Syncing feeds" : "Saving read updates")
+                                .transition(.opacity)
                         } else {
                             (service.syncErrorMessage == nil ? LucideIcon.circleCheck : .triangleAlert).view()
                                 .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
+                                .transition(.opacity)
                         }
 
                         Text(statusText)
@@ -39,7 +41,10 @@ struct FeedSyncStatusView: View {
                             .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentTransition(.opacity)
                     }
+                    .softAnimation(.softFade, value: statusText)
+                    .softAnimation(.softFade, value: service.isLoading || service.isUpdatingReadStatus)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

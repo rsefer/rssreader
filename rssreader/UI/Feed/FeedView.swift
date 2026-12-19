@@ -110,8 +110,10 @@ struct FeedView: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.tertiary)
+                    .transition(.opacity)
             }
         }
+        .softAnimation(.touchFade, value: searchText.isEmpty)
         .padding(.horizontal, 8)
         .frame(height: searchFieldHeight)
         .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 6))
@@ -140,6 +142,7 @@ struct FeedView: View {
                         feedRow(item)
                             .padding(.horizontal, 10)
                             .background(isSelected ? Theme.selected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                            .softAnimation(.touchFade, value: isSelected)
                             .padding(.horizontal, 6)
                             .overlay(alignment: .bottom) { Hairline().padding(.horizontal, 16) }
                             .contentShape(Rectangle())
@@ -262,7 +265,7 @@ struct FeedView: View {
 							#endif
 					}
 				}
-					.animation(.viewTransition, value: animatedDisplayState)
+					.softAnimation(.viewTransition, value: animatedDisplayState)
 				#if os(macOS)
 				syncFooter
 				#endif

@@ -40,6 +40,7 @@ struct DetailTabSwitcher: View {
 				.accessibilityLabel(tab.rawValue)
 			}
 		}
+		.softAnimation(.softSettle, value: activeTab)
 		#endif
 	}
 }

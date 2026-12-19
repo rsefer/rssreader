@@ -40,6 +40,8 @@ struct FeedCountsView: View {
 			.font(short ? Theme.tiny : Theme.small)
 			.foregroundStyle(Theme.secondary)
 			.lineLimit(1)
+			.contentTransition(.numericText())
+			.softAnimation(.softFade, value: countLabel)
 			.help(short ? "Unread and total articles in this list" : "")
 	}
 

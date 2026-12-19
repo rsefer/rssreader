@@ -57,12 +57,18 @@ extension Color {
         Color(red: Double((value >> 16) & 0xff) / 255, green: Double((value >> 8) & 0xff) / 255, blue: Double(value & 0xff) / 255)
     }
 
-    init(light: Color, dark: Color) {
+    /// `nonisolated` because SwiftUI resolves a dynamic color on its render thread, mostly while animating one: the project
+    /// isolates code to the main actor by default, which makes the system's trait callback trap when it runs there.
+    nonisolated init(light: Color, dark: Color) {
         #if canImport(UIKit)
-        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light) })
+        let lightColor = UIColor(light)
+        let darkColor = UIColor(dark)
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? darkColor : lightColor })
         #else
+        let lightColor = NSColor(light)
+        let darkColor = NSColor(dark)
         self.init(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(dark) : NSColor(light)
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkColor : lightColor
         })
         #endif
     }

@@ -27,3 +27,49 @@ extension View {
 		modifier(SoftAnimation(animation: animation, value: value))
 	}
 }
+
+/// Remembers which rows have already eased in, so scrolling back over them does not replay it.
+final class RowRevealTracker {
+	private var revealedIDs = Set<String>()
+
+	func hasRevealed(_ id: String) -> Bool { revealedIDs.contains(id) }
+	func markRevealed(_ id: String) { revealedIDs.insert(id) }
+	func reset() { revealedIDs.removeAll() }
+}
+
+/// Fades a row in with a small rise the first time it appears, the first few a beat apart.
+private struct SoftReveal: ViewModifier {
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+	@State private var isShown: Bool
+	let id: String
+	let order: Int
+	let tracker: RowRevealTracker
+
+	init(id: String, order: Int, tracker: RowRevealTracker) {
+		self.id = id
+		self.order = order
+		self.tracker = tracker
+		_isShown = State(initialValue: tracker.hasRevealed(id))
+	}
+
+	func body(content: Content) -> some View {
+		content
+			.opacity(isShown ? 1 : 0)
+			.offset(y: isShown || reduceMotion ? 0 : 6)
+			.onAppear {
+				guard !isShown else { return }
+				tracker.markRevealed(id)
+				if reduceMotion {
+					isShown = true
+				} else {
+					withAnimation(.softSettle.delay(Double(min(order, 10)) * 0.03)) { isShown = true }
+				}
+			}
+	}
+}
+
+extension View {
+	func softReveal(id: String, order: Int, tracker: RowRevealTracker) -> some View {
+		modifier(SoftReveal(id: id, order: order, tracker: tracker))
+	}
+}

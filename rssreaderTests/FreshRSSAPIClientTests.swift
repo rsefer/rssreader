@@ -123,6 +123,32 @@ struct FreshRSSAPIClientTests {
         #expect(query.contains("n=250"))
     }
 
+    @Test func readStateUpdatesAreSentInBatches() async {
+        let transport = FakeTransport { _ in (200, Data("OK")) }
+
+        let outcomes = await FreshRSSAPIClient.test(transport)
+            .setReadState(itemIDs: ["a", "b", "c"], isRead: true, authToken: "tok", actionToken: "act", batchSize: 2)
+
+        #expect(outcomes == ["a": .succeeded, "b": .succeeded, "c": .succeeded])
+        let bodies = transport.requests
+            .compactMap { $0.httpBody.flatMap { String(data: $0, encoding: .utf8) } }
+            .sorted()
+        #expect(
+            bodies == [
+                "i=a&i=b&a=user%2F-%2Fstate%2Fcom.google%2Fread&T=act",
+                "i=c&a=user%2F-%2Fstate%2Fcom.google%2Fread&T=act",
+            ])
+    }
+
+    @Test func aFailedBatchFailsEveryItemInIt() async {
+        let transport = FakeTransport { _ in (500, Data()) }
+
+        let outcomes = await FreshRSSAPIClient.test(transport)
+            .setReadState(itemIDs: ["a", "b"], isRead: false, authToken: "tok", actionToken: "act")
+
+        #expect(outcomes == ["a": .failed, "b": .failed])
+    }
+
     @Test func serverErrorsAreReported() async {
         let transport = FakeTransport { _ in (500, Data()) }
 
@@ -200,7 +226,7 @@ struct FreshRSSAPIClientTests {
         }
 
         let outcomes = await FreshRSSAPIClient.test(transport)
-            .setReadState(itemIDs: ["ok", "stale", "broken"], isRead: true, authToken: "tok", actionToken: "act")
+            .setReadState(itemIDs: ["ok", "stale", "broken"], isRead: true, authToken: "tok", actionToken: "act", batchSize: 1)
 
         #expect(outcomes == ["ok": .succeeded, "stale": .actionTokenRejected, "broken": .failed])
     }
@@ -210,11 +236,11 @@ struct FreshRSSAPIClientTests {
         let transport = FakeTransport { _ in (200, Data()) }
 
         let outcomes = await FreshRSSAPIClient.test(transport)
-            .setReadState(itemIDs: ids, isRead: true, authToken: "tok", actionToken: "act", maxConcurrentRequests: 3)
+            .setReadState(itemIDs: ids, isRead: true, authToken: "tok", actionToken: "act", batchSize: 5, maxConcurrentRequests: 3)
 
         #expect(Set(outcomes.keys) == Set(ids))
         #expect(outcomes.values.allSatisfy { $0 == .succeeded })
-        #expect(transport.requests.count == ids.count)
+        #expect(transport.requests.count == 5)
     }
 
     // MARK: Preflight

@@ -4,34 +4,20 @@ struct FeedView: View {
     @EnvironmentObject var service: FreshRSSService
     @Binding var selectedItemIDs: Set<String>
     let openSettings: () -> Void
-	let isSidebarVisible: Bool
-    @State private var searchText = ""
+    let isSidebarVisible: Bool
     @FocusState private var isSearchFocused: Bool
     @State private var visibleCount = 50
     @State private var revealTracker = RowRevealTracker()
     private static let pageSize = 50
 
-	init(
-		selectedItemIDs: Binding<Set<String>>,
-		openSettings: @escaping () -> Void,
-		isSidebarVisible: Bool = true
-	) {
-		self._selectedItemIDs = selectedItemIDs
-		self.openSettings = openSettings
-		self.isSidebarVisible = isSidebarVisible
-	}
-
-    private var displayedItems: [FeedItem] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return service.items.filter { item in
-            let matchesQuery = query.isEmpty || matchesSearch(item, query: query)
-            let matchesSub = service.selectedSubscriptionID == nil || item.subscriptionID == service.selectedSubscriptionID
-            return matchesQuery && matchesSub
-        }
-    }
-
-    private var visibleItems: [FeedItem] {
-        Array(displayedItems.prefix(visibleCount))
+    init(
+        selectedItemIDs: Binding<Set<String>>,
+        openSettings: @escaping () -> Void,
+        isSidebarVisible: Bool = true
+    ) {
+        self._selectedItemIDs = selectedItemIDs
+        self.openSettings = openSettings
+        self.isSidebarVisible = isSidebarVisible
     }
 
     private struct SkipTrackingContext: Hashable {
@@ -44,28 +30,28 @@ struct FeedView: View {
         SkipTrackingContext(
             mode: service.sidebarMode,
             subscriptionID: service.selectedSubscriptionID,
-            searchText: searchText
+            searchText: service.searchText
         )
     }
 
-	private struct AnimatedDisplayState: Equatable {
-		let selectedSubscriptionID: String?
-		let isItemsEmpty: Bool
-		let isShowingInitialLoad: Bool
-	}
+    private struct AnimatedDisplayState: Equatable {
+        let selectedSubscriptionID: String?
+        let isItemsEmpty: Bool
+        let isShowingInitialLoad: Bool
+    }
 
-	/// Loading for the first time: nothing to show yet. A later refresh keeps whatever is on screen, so an empty list does not flash.
-	private var isShowingInitialLoad: Bool {
-		service.isLoading && !service.hasCompletedSync
-	}
+    /// Loading for the first time: nothing to show yet. A later refresh keeps whatever is on screen, so an empty list does not flash.
+    private var isShowingInitialLoad: Bool {
+        service.isLoading && !service.hasCompletedSync
+    }
 
-	private var animatedDisplayState: AnimatedDisplayState {
-		AnimatedDisplayState(
-			selectedSubscriptionID: service.selectedSubscriptionID,
-			isItemsEmpty: service.items.isEmpty,
-			isShowingInitialLoad: isShowingInitialLoad
-		)
-	}
+    private var animatedDisplayState: AnimatedDisplayState {
+        AnimatedDisplayState(
+            selectedSubscriptionID: service.selectedSubscriptionID,
+            isItemsEmpty: service.items.isEmpty,
+            isShowingInitialLoad: isShowingInitialLoad
+        )
+    }
 
     var body: some View {
         platformContent
@@ -77,17 +63,17 @@ struct FeedView: View {
                     await service.syncCurrentMode()
                 }
             }
-            .onChange(of: searchText) { _, _ in visibleCount = Self.pageSize }
+            .onChange(of: service.searchText) { _, _ in visibleCount = Self.pageSize }
             .onReceive(NotificationCenter.default.publisher(for: .focusFeedSearch)) { _ in
                 isSearchFocused = true
             }
             #if os(iOS)
-            .background {
-                // The Mac has this in the Feeds menu.
-                Button("Search Articles") { isSearchFocused = true }
-                    .keyboardShortcut("k", modifiers: .command)
-                    .hidden()
-            }
+        .background {
+            // The Mac has this in the Feeds menu.
+            Button("Search Articles") { isSearchFocused = true }
+            .keyboardShortcut("k", modifiers: .command)
+            .hidden()
+        }
             #endif
             .onChange(of: service.selectedSubscriptionID) { _, _ in
                 visibleCount = Self.pageSize
@@ -124,19 +110,19 @@ struct FeedView: View {
     private var searchField: some View {
         HStack(spacing: 6) {
             LucideIcon.search.view(size: 12).foregroundStyle(Theme.secondary)
-            TextField("Search articles", text: $searchText)
+            TextField("Search articles", text: $service.searchText)
                 .textFieldStyle(.plain)
                 .focused($isSearchFocused)
                 .font(Theme.small)
-            if !searchText.isEmpty {
-                Button("Clear Search", lucide: .circleX) { searchText = "" }
+            if !service.searchText.isEmpty {
+                Button("Clear Search", lucide: .circleX) { service.searchText = "" }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.tertiary)
                     .transition(.opacity)
             }
         }
-        .softAnimation(.touchFade, value: searchText.isEmpty)
+        .softAnimation(.touchFade, value: service.searchText.isEmpty)
         .padding(.horizontal, 8)
         .frame(height: searchFieldHeight)
         .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 6))
@@ -191,8 +177,9 @@ struct FeedView: View {
             if selectedItemIDs.contains(item.id) { selectedItemIDs.remove(item.id) } else { selectedItemIDs.insert(item.id) }
             selectionAnchorID = item.id
         } else if modifiers.contains(.shift),
-                  let anchor = selectionAnchorID.flatMap({ id in items.firstIndex { $0.id == id } }),
-                  let target = items.firstIndex(where: { $0.id == item.id }) {
+            let anchor = selectionAnchorID.flatMap({ id in items.firstIndex { $0.id == id } }),
+            let target = items.firstIndex(where: { $0.id == item.id })
+        {
             selectedItemIDs = Set(items[min(anchor, target)...max(anchor, target)].map(\.id))
         } else {
             selectedItemIDs = [item.id]
@@ -224,109 +211,107 @@ struct FeedView: View {
 
     @ViewBuilder
     private var platformContent: some View {
-			VStack(spacing: 0) {
-				pageTitle
-				Group {
-					if service.items.isEmpty && !isShowingInitialLoad {
-							platformFeedEmptyState(
-									isLoading: isShowingInitialLoad,
-									isRefreshing: service.isLoading,
-									errorMessage: service.errorMessage,
-									retry: { Task { await service.authenticate() } },
-									sync: { await service.refreshCurrentMode() }
-							)
-							.transition(.opacity)
-					} else {
-							let allDisplayedItems = displayedItems
-							let visibleItems = Array(allDisplayedItems.prefix(visibleCount))
-							let lastVisibleID = visibleItems.last?.id
-							let hasMoreItems = visibleCount < allDisplayedItems.count
-							#if os(macOS)
-							macFeedList(visibleItems, hasMoreItems: hasMoreItems)
-									.modifier(FeedSkipTracking(
-											itemIDs: visibleItems.map(\.id),
-											context: skipTrackingContext
-									) { skippedIDs in
-											for item in visibleItems where skippedIDs.contains(item.id) {
-													service.markSkipped(item)
-											}
-									})
-									.transition(.opacity)
-							#else
-							List(selection: $selectedItemIDs) {
-									Section {
-											ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
-													let isRead = service.isMarkedRead(item)
-													feedRow(item, index: index)
-													.tag(item.id)
-													.listRowBackground(selectedItemIDs.contains(item.id) ? Theme.selected : Theme.canvas)
-													.swipeActions(edge: .trailing, allowsFullSwipe: true) {
-														ToggleItemReadStatusButton(item: item)
-															.environmentObject(service)
-															.tint(isRead ? Theme.warning : Theme.info)
-													}
-													.onAppear {
-														if hasMoreItems && item.id == lastVisibleID {
-															visibleCount += Self.pageSize
-														}
-													}
-											}
-									}
-									.listSectionSeparator(.hidden, edges: .top)
-							}
-							.modifier(FeedSkipTracking(
-									itemIDs: visibleItems.map(\.id),
-									context: skipTrackingContext
-							) { skippedIDs in
-									for item in visibleItems where skippedIDs.contains(item.id) {
-											service.markSkipped(item)
-									}
-							})
-							.platformFeedListStyle()
-							.refreshable {
-									await service.refreshCurrentMode()
-							}
-							.transition(.opacity)
-							#endif
-					}
-				}
-					.softAnimation(.viewTransition, value: animatedDisplayState)
-				#if os(macOS)
-				syncFooter
-				#endif
-			}
-			#if os(macOS)
-			.background(Theme.sidebar)
-			#else
-			.background(Theme.canvas)
-			#endif
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-			.navigationTitle("")
-			#if os(iOS)
-			.toolbar {
-				ToolbarItemGroup(placement: .navigation) {
-					OpenSettingsButton(openSettings: openSettings)
-				}
-				ToolbarItemGroup(placement: .primaryAction) {
-					SyncButton()
-						.environmentObject(service)
-					MarkAllAsReadButton()
-						.environmentObject(service)
-				}
-			}
-			.toolbarTitleDisplayMode(.inline)
-			#endif
-    }
-
-    private func matchesSearch(_ item: FeedItem, query: String) -> Bool {
-        item.title.lowercased().contains(query) ||
-        item.publication.lowercased().contains(query) ||
-        (item.author?.lowercased().contains(query) ?? false)
+        VStack(spacing: 0) {
+            pageTitle
+            Group {
+                if service.items.isEmpty && !isShowingInitialLoad {
+                    platformFeedEmptyState(
+                        isLoading: isShowingInitialLoad,
+                        isRefreshing: service.isLoading,
+                        errorMessage: service.errorMessage,
+                        retry: { Task { await service.authenticate() } },
+                        sync: { await service.refreshCurrentMode() }
+                    )
+                    .transition(.opacity)
+                } else {
+                    let allDisplayedItems = service.displayedItems
+                    let visibleItems = Array(allDisplayedItems.prefix(visibleCount))
+                    let lastVisibleID = visibleItems.last?.id
+                    let hasMoreItems = visibleCount < allDisplayedItems.count
+                    #if os(macOS)
+                    macFeedList(visibleItems, hasMoreItems: hasMoreItems)
+                        .modifier(
+                            FeedSkipTracking(
+                                itemIDs: visibleItems.map(\.id),
+                                context: skipTrackingContext
+                            ) { skippedIDs in
+                                for item in visibleItems where skippedIDs.contains(item.id) {
+                                    service.markSkipped(item)
+                                }
+                            }
+                        )
+                        .transition(.opacity)
+                    #else
+                    List(selection: $selectedItemIDs) {
+                        Section {
+                            ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
+                                let isRead = service.isMarkedRead(item)
+                                feedRow(item, index: index)
+                                    .tag(item.id)
+                                    .listRowBackground(selectedItemIDs.contains(item.id) ? Theme.selected : Theme.canvas)
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        ToggleItemReadStatusButton(item: item)
+                                            .environmentObject(service)
+                                            .tint(isRead ? Theme.warning : Theme.info)
+                                    }
+                                    .onAppear {
+                                        if hasMoreItems && item.id == lastVisibleID {
+                                            visibleCount += Self.pageSize
+                                        }
+                                    }
+                            }
+                        }
+                        .listSectionSeparator(.hidden, edges: .top)
+                    }
+                    .modifier(
+                        FeedSkipTracking(
+                            itemIDs: visibleItems.map(\.id),
+                            context: skipTrackingContext
+                        ) { skippedIDs in
+                            for item in visibleItems where skippedIDs.contains(item.id) {
+                                service.markSkipped(item)
+                            }
+                        }
+                    )
+                    .platformFeedListStyle()
+                    .refreshable {
+                        await service.refreshCurrentMode()
+                    }
+                    .transition(.opacity)
+                    #endif
+                }
+            }
+            .softAnimation(.viewTransition, value: animatedDisplayState)
+            #if os(macOS)
+            syncFooter
+            #endif
+        }
+        #if os(macOS)
+        .background(Theme.sidebar)
+        #else
+        .background(Theme.canvas)
+        #endif
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .navigationTitle("")
+        #if os(iOS)
+        .toolbar {
+            ToolbarItemGroup(placement: .navigation) {
+                OpenSettingsButton(openSettings: openSettings)
+            }
+            ToolbarItemGroup(placement: .primaryAction) {
+                SyncButton()
+                .environmentObject(service)
+                MarkAllAsReadButton()
+                .environmentObject(service)
+            }
+        }
+        .toolbarTitleDisplayMode(.inline)
+        #endif
     }
 
     private func contextSelection(for item: FeedItem) -> [FeedItem] {
         if selectedItemIDs.contains(item.id) {
-            let selected = displayedItems.filter { selectedItemIDs.contains($0.id) }
+            let selected = service.displayedItems.filter { selectedItemIDs.contains($0.id) }
             if !selected.isEmpty {
                 return selected
             }
@@ -337,60 +322,61 @@ struct FeedView: View {
 
 private struct FeedViewPreviewContainer: View {
     @State private var selectedItemIDs: Set<String>
-	@StateObject private var service: FreshRSSService
+    @StateObject private var service: FreshRSSService
 
-	init(preselectItem: Bool = false, preselectFeed: Bool = false) {
-		let previewService = AppBootstrap.makePreviewService(itemCount: 10)
+    init(preselectItem: Bool = false, preselectFeed: Bool = false) {
+        let previewService = AppBootstrap.makePreviewService(itemCount: 10)
 
-		if preselectItem,
-			 let firstID = PreviewSampleData.firstItemID(itemCount: 10) {
-			_selectedItemIDs = State(initialValue: [firstID])
-		} else {
-			_selectedItemIDs = State(initialValue: [])
-		}
+        if preselectItem,
+            let firstID = PreviewSampleData.firstItemID(itemCount: 10)
+        {
+            _selectedItemIDs = State(initialValue: [firstID])
+        } else {
+            _selectedItemIDs = State(initialValue: [])
+        }
 
-		if preselectFeed {
-			previewService.selectedSubscriptionID = previewService.items.first?.subscriptionID
-		}
+        if preselectFeed {
+            previewService.selectedSubscriptionID = previewService.items.first?.subscriptionID
+        }
 
-		_service = StateObject(wrappedValue: previewService)
-	}
+        _service = StateObject(wrappedValue: previewService)
+    }
 
     var body: some View {
-			NavigationStack {
-				FeedView(
-					selectedItemIDs: $selectedItemIDs,
-					openSettings: {},
-					isSidebarVisible: true
-				)
-				.environmentObject(service)
-			}
+        NavigationStack {
+            FeedView(
+                selectedItemIDs: $selectedItemIDs,
+                openSettings: {},
+                isSidebarVisible: true
+            )
+            .environmentObject(service)
+        }
     }
 }
 
 #Preview("FeedView") {
-	#if os(macOS)
-	FeedViewPreviewContainer()
-		.frame(width: PreviewSampleData.previewFrame.width, height: PreviewSampleData.previewFrame.height)
-	#else
-	FeedViewPreviewContainer()
-	#endif
+    #if os(macOS)
+    FeedViewPreviewContainer()
+        .frame(width: PreviewSampleData.previewFrame.width, height: PreviewSampleData.previewFrame.height)
+    #else
+    FeedViewPreviewContainer()
+    #endif
 }
 
 #Preview("FeedView - Item Selected") {
-	#if os(macOS)
-	FeedViewPreviewContainer(preselectItem: true)
-		.frame(width: PreviewSampleData.previewFrame.width, height: PreviewSampleData.previewFrame.height)
-	#else
-	FeedViewPreviewContainer(preselectItem: true)
-	#endif
+    #if os(macOS)
+    FeedViewPreviewContainer(preselectItem: true)
+        .frame(width: PreviewSampleData.previewFrame.width, height: PreviewSampleData.previewFrame.height)
+    #else
+    FeedViewPreviewContainer(preselectItem: true)
+    #endif
 }
 
 #Preview("FeedView - First Feed Selected") {
-	#if os(macOS)
-	FeedViewPreviewContainer(preselectFeed: true)
-		.frame(width: PreviewSampleData.previewFrame.width, height: PreviewSampleData.previewFrame.height)
-	#else
-	FeedViewPreviewContainer(preselectFeed: true)
-	#endif
+    #if os(macOS)
+    FeedViewPreviewContainer(preselectFeed: true)
+        .frame(width: PreviewSampleData.previewFrame.width, height: PreviewSampleData.previewFrame.height)
+    #else
+    FeedViewPreviewContainer(preselectFeed: true)
+    #endif
 }

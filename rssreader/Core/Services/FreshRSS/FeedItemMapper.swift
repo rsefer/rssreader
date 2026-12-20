@@ -30,10 +30,12 @@ nonisolated struct FeedItemMapper {
             author: author,
             publication: publication
         )
-        let articleThumbnailURL = inlineTechmemeMetadata.thumbnailURL
+        let articleThumbnailURL =
+            inlineTechmemeMetadata.thumbnailURL
             ?? bestThumbnailURL(for: gItem, articleURL: resolvedURL, html: html)
             ?? techmemeFallbackThumbnailURL(for: techmemeURL)
-        let publicationIconURL = publicationIconURL(for: publication, articleURL: resolvedURL, fallback: techmemeFallbackThumbnailURL(for: techmemeURL) ?? publicationIconURL(for: gItem, articleURL: resolvedURL))
+        let publicationIconURL = publicationIconURL(
+            for: publication, articleURL: resolvedURL, fallback: techmemeFallbackThumbnailURL(for: techmemeURL) ?? publicationIconURL(for: gItem, articleURL: resolvedURL))
 
         return FeedItem(
             id: gItem.id,
@@ -71,13 +73,16 @@ nonisolated struct FeedItemMapper {
     }
 
     func techmemePermalinkURL(in html: String) -> URL? {
-        guard let href = firstMatchGroup(
-            in: html,
-            pattern: "(?is)<a[^>]+href\\s*=\\s*['\"]([^'\"]+)['\"][^>]*title\\s*=\\s*['\"]Techmeme permalink['\"]"
-        ) ?? firstMatchGroup(
-            in: html,
-            pattern: "(?is)<a[^>]*title\\s*=\\s*['\"]Techmeme permalink['\"][^>]*href\\s*=\\s*['\"]([^'\"]+)['\"]"
-        ) else {
+        guard
+            let href = firstMatchGroup(
+                in: html,
+                pattern: "(?is)<a[^>]+href\\s*=\\s*['\"]([^'\"]+)['\"][^>]*title\\s*=\\s*['\"]Techmeme permalink['\"]"
+            )
+                ?? firstMatchGroup(
+                    in: html,
+                    pattern: "(?is)<a[^>]*title\\s*=\\s*['\"]Techmeme permalink['\"][^>]*href\\s*=\\s*['\"]([^'\"]+)['\"]"
+                )
+        else {
             return nil
         }
 
@@ -90,8 +95,9 @@ nonisolated struct FeedItemMapper {
 
     func enforcingHTTPSForTechmemeURL(_ url: URL) -> URL {
         guard isTechmemeURL(url),
-              url.scheme?.lowercased() == "http",
-              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            url.scheme?.lowercased() == "http",
+            var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else {
             return url
         }
 
@@ -125,20 +131,20 @@ nonisolated struct FeedItemMapper {
         )
     }
 
+    func techmemeFallbackThumbnailURL(for techmemeURL: URL?) -> URL? {
+        guard let techmemeURL,
+            let host = techmemeURL.host,
+            !host.isEmpty
+        else {
+            return nil
+        }
 
-            func techmemeFallbackThumbnailURL(for techmemeURL: URL?) -> URL? {
-                guard let techmemeURL,
-                      let host = techmemeURL.host,
-                      !host.isEmpty else {
-                    return nil
-                }
-
-                var components = URLComponents()
-                components.scheme = techmemeURL.scheme ?? "https"
-                components.host = host
-                components.path = "/favicon.ico"
-                return components.url
-            }
+        var components = URLComponents()
+        components.scheme = techmemeURL.scheme ?? "https"
+        components.host = host
+        components.path = "/favicon.ico"
+        return components.url
+    }
     func resolvedPublicationLabel(existing: String, endPublication: String?, author: String?) -> String {
         guard let cleanedEndPublication = normalizedTechmemePublication(endPublication, author: author) else {
             return existing
@@ -148,25 +154,19 @@ nonisolated struct FeedItemMapper {
     }
 
     func hasDisplayChanges(original: FeedItem, updated: FeedItem) -> Bool {
-        original.url != updated.url ||
-        original.author != updated.author ||
-        original.articleThumbnailURL != updated.articleThumbnailURL ||
-        original.publicationIconURL != updated.publicationIconURL ||
-        original.publication != updated.publication ||
-        original.techmemeSummary != updated.techmemeSummary
+        original.url != updated.url || original.author != updated.author || original.articleThumbnailURL != updated.articleThumbnailURL || original.publicationIconURL != updated.publicationIconURL
+            || original.publication != updated.publication || original.techmemeSummary != updated.techmemeSummary
     }
 
     func needsTechmemeEnrichment(_ item: FeedItem) -> Bool {
-        item.url == item.techmemeURL ||
-        item.articleThumbnailURL == nil ||
-        cleanedNonEmptyString(item.techmemeSummary) == nil ||
-        item.publication == "Techmeme"
+        item.url == item.techmemeURL || item.articleThumbnailURL == nil || cleanedNonEmptyString(item.techmemeSummary) == nil || item.publication == "Techmeme"
     }
 
     func publicationIconURL(for publication: String, articleURL: URL?, fallback: URL?) -> URL? {
         if publication.lowercased().contains("techmeme") == false,
-           let host = articleURL?.host,
-           !host.isEmpty {
+            let host = articleURL?.host,
+            !host.isEmpty
+        {
             return URL(string: "https://\(host)/favicon.ico")
         }
 
@@ -176,12 +176,14 @@ nonisolated struct FeedItemMapper {
     func parseTechmemeMetadata(from html: String, pageURL: URL) -> TechmemeMetadata {
         let section = techmemeSectionHTML(in: html, anchor: pageURL.fragment) ?? html
         let itemBlock = techmemePrimaryItemHTML(in: section) ?? section
-        let articleURL = techmemePrimaryArticleURL(in: itemBlock, relativeTo: pageURL)
+        let articleURL =
+            techmemePrimaryArticleURL(in: itemBlock, relativeTo: pageURL)
             ?? firstExternalLink(in: itemBlock, relativeTo: pageURL)
         let author = techmemeAuthor(in: section)
         let publication = techmemePublication(in: section)
         let summary = techmemeSummary(in: itemBlock)
-        let thumbnailURL = techmemeThumbnailURL(in: itemBlock, relativeTo: pageURL)
+        let thumbnailURL =
+            techmemeThumbnailURL(in: itemBlock, relativeTo: pageURL)
             ?? firstImageSource(in: itemBlock).flatMap { resolvePossibleRelativeURL($0, relativeTo: pageURL) }
 
         return TechmemeMetadata(articleURL: articleURL, author: author, thumbnailURL: thumbnailURL, publication: publication, summary: summary)
@@ -189,11 +191,13 @@ nonisolated struct FeedItemMapper {
 
     func parseInlineTechmemeMetadata(from html: String, techmemeURL: URL) -> TechmemeMetadata {
         let itemBlock = techmemePrimaryItemHTML(in: html) ?? html
-        let articleURL = techmemePrimaryArticleURL(in: itemBlock, relativeTo: techmemeURL)
+        let articleURL =
+            techmemePrimaryArticleURL(in: itemBlock, relativeTo: techmemeURL)
             ?? firstExternalLink(in: itemBlock, relativeTo: techmemeURL)
         let publication = techmemePublication(in: html)
         let summary = techmemeSummary(in: itemBlock)
-        let thumbnailURL = techmemeThumbnailURL(in: itemBlock, relativeTo: techmemeURL)
+        let thumbnailURL =
+            techmemeThumbnailURL(in: itemBlock, relativeTo: techmemeURL)
             ?? firstImageSource(in: itemBlock).flatMap { resolvePossibleRelativeURL($0, relativeTo: techmemeURL) }
 
         return TechmemeMetadata(articleURL: articleURL, author: nil, thumbnailURL: thumbnailURL, publication: publication, summary: summary)
@@ -216,8 +220,10 @@ nonisolated struct FeedItemMapper {
     }
 
     func techmemeThumbnailURL(in html: String, relativeTo pageURL: URL) -> URL? {
-        guard let source = firstMatchGroup(in: html, pattern: "(?is)<img[^>]*class\\s*=\\s*['\\\"][^'\\\"]*ill[^'\\\"]*['\\\"][^>]*src\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
-            ?? firstMatchGroup(in: html, pattern: "(?is)<div[^>]*class\\s*=\\s*['\\\"][^'\\\"]*ii[^'\\\"]*['\\\"][^>]*>.*?<img[^>]+src\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]") else {
+        guard
+            let source = firstMatchGroup(in: html, pattern: "(?is)<img[^>]*class\\s*=\\s*['\\\"][^'\\\"]*ill[^'\\\"]*['\\\"][^>]*src\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
+                ?? firstMatchGroup(in: html, pattern: "(?is)<div[^>]*class\\s*=\\s*['\\\"][^'\\\"]*ii[^'\\\"]*['\\\"][^>]*>.*?<img[^>]+src\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]")
+        else {
             return nil
         }
 
@@ -233,7 +239,8 @@ nonisolated struct FeedItemMapper {
         let escapedAnchor = NSRegularExpression.escapedPattern(for: anchor)
         let anchorPattern = "(?is)(id|name)\\s*=\\s*[\\\"']\(escapedAnchor)[\\\"']"
         guard let anchorRegex = RegexCache.regex(anchorPattern),
-              let anchorMatch = anchorRegex.firstMatch(in: html, range: NSRange(location: 0, length: nsHTML.length)) else {
+            let anchorMatch = anchorRegex.firstMatch(in: html, range: NSRange(location: 0, length: nsHTML.length))
+        else {
             return nil
         }
 
@@ -264,7 +271,8 @@ nonisolated struct FeedItemMapper {
             guard let hrefRange = Range(match.range(at: 1), in: html) else { continue }
             let href = decodeHTMLEntities(String(html[hrefRange]))
             guard let candidateURL = resolvePossibleRelativeURL(href, relativeTo: pageURL),
-                  let host = candidateURL.host?.lowercased() else {
+                let host = candidateURL.host?.lowercased()
+            else {
                 continue
             }
 
@@ -368,8 +376,9 @@ nonisolated struct FeedItemMapper {
 
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         guard let match = regex.firstMatch(in: text, options: [], range: range),
-              match.numberOfRanges > group,
-              let outputRange = Range(match.range(at: group), in: text) else {
+            match.numberOfRanges > group,
+            let outputRange = Range(match.range(at: group), in: text)
+        else {
             return nil
         }
 
@@ -378,13 +387,15 @@ nonisolated struct FeedItemMapper {
 
     func strippingHTMLTags(from value: String) -> String {
         guard !value.isEmpty,
-              let regex = RegexCache.regex("(?is)<[^>]+>") else {
+            let regex = RegexCache.regex("(?is)<[^>]+>")
+        else {
             return value
         }
 
         let range = NSRange(value.startIndex..<value.endIndex, in: value)
         let noTags = regex.stringByReplacingMatches(in: value, options: [], range: range, withTemplate: " ")
-        return noTags
+        return
+            noTags
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
@@ -399,7 +410,7 @@ nonisolated struct FeedItemMapper {
             "&apos;": "'",
             "&lt;": "<",
             "&gt;": ">",
-            "&nbsp;": " "
+            "&nbsp;": " ",
         ]
 
         for (entity, replacement) in replacements {
@@ -429,7 +440,8 @@ nonisolated struct FeedItemMapper {
             return nil
         }
 
-        let wordCount = cleaned
+        let wordCount =
+            cleaned
             .split(whereSeparator: { $0.isWhitespace || $0.isNewline })
             .count
 
@@ -443,9 +455,10 @@ nonisolated struct FeedItemMapper {
     func cleanedTechmemeHeadlineTitle(_ title: String, isTechmemeItem: Bool, author: String?, publication: String?) -> String {
         let baseTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isTechmemeItem,
-              !baseTitle.isEmpty,
-              let attribution = firstMatchGroup(in: baseTitle, pattern: "\\(([^()]*)\\)\\s*$"),
-              let titleWithoutAttribution = firstMatchGroup(in: baseTitle, pattern: "^(.*?)\\s*\\([^()]*\\)\\s*$") else {
+            !baseTitle.isEmpty,
+            let attribution = firstMatchGroup(in: baseTitle, pattern: "\\(([^()]*)\\)\\s*$"),
+            let titleWithoutAttribution = firstMatchGroup(in: baseTitle, pattern: "^(.*?)\\s*\\([^()]*\\)\\s*$")
+        else {
             return baseTitle.isEmpty ? "Untitled" : baseTitle
         }
 
@@ -457,7 +470,8 @@ nonisolated struct FeedItemMapper {
 
         let normalizedAuthor = normalizedAttributionToken(author)
         let normalizedPublication = normalizedAttributionToken(publication)
-        let parts = cleanAttribution
+        let parts =
+            cleanAttribution
             .split(separator: "/")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -467,19 +481,22 @@ nonisolated struct FeedItemMapper {
             guard !normalizedPart.isEmpty else { return false }
 
             if !normalizedAuthor.isEmpty,
-               (normalizedAuthor.contains(normalizedPart) || normalizedPart.contains(normalizedAuthor)) {
+                (normalizedAuthor.contains(normalizedPart) || normalizedPart.contains(normalizedAuthor))
+            {
                 return true
             }
 
             if !normalizedPublication.isEmpty,
-               (normalizedPublication.contains(normalizedPart) || normalizedPart.contains(normalizedPublication)) {
+                (normalizedPublication.contains(normalizedPart) || normalizedPart.contains(normalizedPublication))
+            {
                 return true
             }
 
             return false
         }
 
-        let looksLikeByline = parts.count >= 2
+        let looksLikeByline =
+            parts.count >= 2
             && parts.allSatisfy { part in
                 let words = part.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
                 return words > 0 && words <= 8
@@ -502,7 +519,8 @@ nonisolated struct FeedItemMapper {
             CharacterSet.alphanumerics.contains(scalar) || CharacterSet.whitespacesAndNewlines.contains(scalar)
         }
         let normalized = String(String.UnicodeScalarView(filteredScalars))
-        return normalized
+        return
+            normalized
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
@@ -510,8 +528,9 @@ nonisolated struct FeedItemMapper {
 
     func bestThumbnailURL(for gItem: GReaderItem, articleURL: URL?, html: String) -> URL? {
         if let imageEnclosure = gItem.enclosure?.first(where: { ($0.type ?? "").lowercased().hasPrefix("image/") }),
-           let href = imageEnclosure.href,
-           let url = resolvePossibleRelativeURL(href, relativeTo: articleURL) {
+            let href = imageEnclosure.href,
+            let url = resolvePossibleRelativeURL(href, relativeTo: articleURL)
+        {
             return url
         }
 
@@ -524,9 +543,10 @@ nonisolated struct FeedItemMapper {
 
     func publicationIconURL(for gItem: GReaderItem, articleURL: URL?) -> URL? {
         if let originURLString = gItem.origin?.htmlUrl,
-           let originURL = URL(string: originURLString),
-           let host = originURL.host,
-           !host.isEmpty {
+            let originURL = URL(string: originURLString),
+            let host = originURL.host,
+            !host.isEmpty
+        {
             return URL(string: "https://\(host)/favicon.ico")
         }
 
@@ -539,14 +559,16 @@ nonisolated struct FeedItemMapper {
 
     func firstImageSource(in html: String) -> String? {
         guard !html.isEmpty,
-              let regex = RegexCache.regex("(?i)<img[^>]+src\\s*=\\s*['\"]([^'\"]+)['\"]") else {
+            let regex = RegexCache.regex("(?i)<img[^>]+src\\s*=\\s*['\"]([^'\"]+)['\"]")
+        else {
             return nil
         }
 
         let range = NSRange(html.startIndex..<html.endIndex, in: html)
         guard let match = regex.firstMatch(in: html, options: [], range: range),
-              match.numberOfRanges > 1,
-              let sourceRange = Range(match.range(at: 1), in: html) else {
+            match.numberOfRanges > 1,
+            let sourceRange = Range(match.range(at: 1), in: html)
+        else {
             return nil
         }
 

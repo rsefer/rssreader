@@ -10,197 +10,199 @@ import UIKit
 private typealias PlatformViewRepresentable = UIViewRepresentable
 #endif
 
-private enum ReaderContentExtractor {
-static let minimumExtractedTextLength = 450
+enum ReaderContentExtractor {
+    static let minimumExtractedTextLength = 450
 
-static func plainTextLength(fromHTML html: String) -> Int {
-guard !html.isEmpty else { return 0 }
+    static func plainTextLength(fromHTML html: String) -> Int {
+        guard !html.isEmpty else { return 0 }
 
-let withoutTags = html.replacingOccurrences(
-of: "<[^>]+>",
-with: " ",
-options: .regularExpression
-)
-let normalized = withoutTags.replacingOccurrences(
-of: "\\s+",
-with: " ",
-options: .regularExpression
-)
-return normalized.trimmingCharacters(in: .whitespacesAndNewlines).count
-}
+        let withoutTags = html.replacingOccurrences(
+            of: "<[^>]+>",
+            with: " ",
+            options: .regularExpression
+        )
+        let normalized = withoutTags.replacingOccurrences(
+            of: "\\s+",
+            with: " ",
+            options: .regularExpression
+        )
+        return normalized.trimmingCharacters(in: .whitespacesAndNewlines).count
+    }
 
-static let extractionScript = #"""
-(() => {
-const root = document.cloneNode(true);
-root.querySelectorAll('script,style,noscript,iframe,header,footer,nav,aside,form').forEach(el => el.remove());
+    static let extractionScript = #"""
+        (() => {
+        const root = document.cloneNode(true);
+        root.querySelectorAll('script,style,noscript,iframe,header,footer,nav,aside,form').forEach(el => el.remove());
 
-const preferred = [
-root.querySelector('article'),
-root.querySelector('main'),
-root.querySelector('[role="main"]'),
-root.querySelector('.post-content, .article-content, .entry-content, .story-body, .main-content')
-].filter(Boolean);
+        const preferred = [
+        root.querySelector('article'),
+        root.querySelector('main'),
+        root.querySelector('[role="main"]'),
+        root.querySelector('.post-content, .article-content, .entry-content, .story-body, .main-content')
+        ].filter(Boolean);
 
-const score = (el) => {
-const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
-const pCount = el.querySelectorAll('p').length;
-return text.length + pCount * 120;
-};
+        const score = (el) => {
+        const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+        const pCount = el.querySelectorAll('p').length;
+        return text.length + pCount * 120;
+        };
 
-let best = null;
-let bestScore = -1;
+        let best = null;
+        let bestScore = -1;
 
-for (const candidate of preferred) {
-const s = score(candidate);
-if (s > bestScore) {
-best = candidate;
-bestScore = s;
-}
-}
+        for (const candidate of preferred) {
+        const s = score(candidate);
+        if (s > bestScore) {
+        best = candidate;
+        bestScore = s;
+        }
+        }
 
-if (!best) {
-const candidates = root.querySelectorAll('article, main, section, div');
-for (const candidate of candidates) {
-if (candidate.querySelectorAll('p').length < 2) continue;
-const s = score(candidate);
-if (s > bestScore) {
-best = candidate;
-bestScore = s;
-}
-}
-}
+        if (!best) {
+        const candidates = root.querySelectorAll('article, main, section, div');
+        for (const candidate of candidates) {
+        if (candidate.querySelectorAll('p').length < 2) continue;
+        const s = score(candidate);
+        if (s > bestScore) {
+        best = candidate;
+        bestScore = s;
+        }
+        }
+        }
 
-if (!best) return '';
+        if (!best) return '';
 
-best.querySelectorAll('script,style,noscript,iframe,form,button,input,svg').forEach(el => el.remove());
-return best.innerHTML || '';
-})();
-"""#
+        best.querySelectorAll('script,style,noscript,iframe,form,button,input,svg').forEach(el => el.remove());
+        return best.innerHTML || '';
+        })();
+        """#
 
-/// The Mozilla Readability.js source, bundled as an app resource.
-static let readabilitySource: String = {
-guard let url = Bundle.main.url(forResource: "Readability", withExtension: "js"),
-let source = try? String(contentsOf: url, encoding: .utf8) else {
-NSLog("Readability.js resource is missing from the app bundle.")
-return ""
-}
-return source
-}()
+    /// The Mozilla Readability.js source, bundled as an app resource.
+    static let readabilitySource: String = {
+        guard let url = Bundle.main.url(forResource: "Readability", withExtension: "js"),
+            let source = try? String(contentsOf: url, encoding: .utf8)
+        else {
+            NSLog("Readability.js resource is missing from the app bundle.")
+            return ""
+        }
+        return source
+    }()
 
-/// Runs Readability against a clone of the live page DOM and posts the parsed
-/// article back to native code through the `readerContent` message handler.
-static func readabilityRunnerScript() -> String {
-#"""
-(() => {
-const post = (payload) => {
-window.webkit?.messageHandlers?.readerContent?.postMessage(payload);
-};
-try {
-\#(readabilitySource)
-const article = new Readability(document.cloneNode(true)).parse();
-if (article && article.content) {
-post({
-content: article.content,
-title: article.title || "",
-byline: article.byline || ""
-});
-} else {
-post({ error: "Readability returned no content." });
-}
-} catch (error) {
-post({ error: String(error) });
-}
-})();
-"""#
-}
+    /// Runs Readability against a clone of the live page DOM and posts the parsed
+    /// article back to native code through the `readerContent` message handler.
+    static func readabilityRunnerScript() -> String {
+        #"""
+        (() => {
+        const post = (payload) => {
+        window.webkit?.messageHandlers?.readerContent?.postMessage(payload);
+        };
+        try {
+        \#(readabilitySource)
+        const article = new Readability(document.cloneNode(true)).parse();
+        if (article && article.content) {
+        post({
+        content: article.content,
+        title: article.title || "",
+        byline: article.byline || ""
+        });
+        } else {
+        post({ error: "Readability returned no content." });
+        }
+        } catch (error) {
+        post({ error: String(error) });
+        }
+        })();
+        """#
+    }
 
-static func readerHTML(body: String, sourceURL: URL, title: String = "", byline: String = "") -> String {
-let escapedTitle = escapeHTML(title)
-let escapedByline = escapeHTML(byline)
-let heading = escapedTitle.isEmpty ? "" : "<h1 class=\"reader-title\">\(escapedTitle)</h1>"
-let bylineBlock = escapedByline.isEmpty ? "" : "<p class=\"reader-byline\">\(escapedByline)</p>"
-return """
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-:root { color-scheme: light dark; }
-*, *::before, *::after { box-sizing: border-box; }
-body {
-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif;
-font-size: 18px;
-line-height: 1.8;
-width: 100%;
-max-width: 760px;
-margin: 0 auto;
-padding: 28px 24px 64px;
-color: #1b1b1b;
-background: #ffffff;
-}
-@media (max-width: 820px) {
-body {
-max-width: none;
-margin: 0;
-padding: 22px 16px 48px;
-}
-}
-.source {
-display: inline-block;
-margin-bottom: 18px;
-font-size: 12px;
-color: #6b7280;
-text-decoration: none;
-border: 1px solid #e5e7eb;
-border-radius: 999px;
-padding: 5px 10px;
-}
-h1, h2, h3, h4 { line-height: 1.28; margin-top: 1.45em; }
-.reader-title { margin-top: 0.2em; margin-bottom: 0.3em; }
-.reader-byline { margin-top: 0; color: #6b7280; font-size: 14px; }
-@media (prefers-color-scheme: dark) {
-.reader-byline { color: #b3b3b8; }
-}
-img, video, iframe { max-width: 100%; height: auto; border-radius: 8px; }
-pre {
-background: #f5f5f6;
-border-radius: 8px;
-padding: 14px 16px;
-overflow-x: auto;
-}
-blockquote {
-border-left: 3px solid #d5d5d5;
-margin: 1.1em 0;
-padding: 2px 0 2px 14px;
-color: #666;
-}
-@media (prefers-color-scheme: dark) {
-body { color: #e6e6e6; background: #1c1c1e; }
-a { color: #7cb7ff; }
-pre { background: #2d2d31; }
-blockquote { border-color: #4a4a4f; color: #b3b3b8; }
-.source { color: #c0c4ca; border-color: #414247; }
-}
-</style>
-</head>
-<body>
-<a class="source" href="\(sourceURL.absoluteString)">Source</a>
-\(heading)
-\(bylineBlock)
-\(body)
-</body>
-</html>
-"""
-}
+    static func readerHTML(body: String, sourceURL: URL, title: String = "", byline: String = "") -> String {
+        let escapedTitle = escapeHTML(title)
+        let escapedByline = escapeHTML(byline)
+        let heading = escapedTitle.isEmpty ? "" : "<h1 class=\"reader-title\">\(escapedTitle)</h1>"
+        let bylineBlock = escapedByline.isEmpty ? "" : "<p class=\"reader-byline\">\(escapedByline)</p>"
+        return """
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
+            <style>
+            :root { color-scheme: light dark; }
+            *, *::before, *::after { box-sizing: border-box; }
+            body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif;
+            font-size: 18px;
+            line-height: 1.8;
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 28px 24px 64px;
+            color: #1b1b1b;
+            background: #ffffff;
+            }
+            @media (max-width: 820px) {
+            body {
+            max-width: none;
+            margin: 0;
+            padding: 22px 16px 48px;
+            }
+            }
+            .source {
+            display: inline-block;
+            margin-bottom: 18px;
+            font-size: 12px;
+            color: #6b7280;
+            text-decoration: none;
+            border: 1px solid #e5e7eb;
+            border-radius: 999px;
+            padding: 5px 10px;
+            }
+            h1, h2, h3, h4 { line-height: 1.28; margin-top: 1.45em; }
+            .reader-title { margin-top: 0.2em; margin-bottom: 0.3em; }
+            .reader-byline { margin-top: 0; color: #6b7280; font-size: 14px; }
+            @media (prefers-color-scheme: dark) {
+            .reader-byline { color: #b3b3b8; }
+            }
+            img, video, iframe { max-width: 100%; height: auto; border-radius: 8px; }
+            pre {
+            background: #f5f5f6;
+            border-radius: 8px;
+            padding: 14px 16px;
+            overflow-x: auto;
+            }
+            blockquote {
+            border-left: 3px solid #d5d5d5;
+            margin: 1.1em 0;
+            padding: 2px 0 2px 14px;
+            color: #666;
+            }
+            @media (prefers-color-scheme: dark) {
+            body { color: #e6e6e6; background: #1c1c1e; }
+            a { color: #7cb7ff; }
+            pre { background: #2d2d31; }
+            blockquote { border-color: #4a4a4f; color: #b3b3b8; }
+            .source { color: #c0c4ca; border-color: #414247; }
+            }
+            </style>
+            </head>
+            <body>
+            <a class="source" href="\(escapeHTML(sourceURL.absoluteString))">Source</a>
+            \(heading)
+            \(bylineBlock)
+            \(body)
+            </body>
+            </html>
+            """
+    }
 
-static func escapeHTML(_ value: String) -> String {
-value
-.replacingOccurrences(of: "&", with: "&amp;")
-.replacingOccurrences(of: "<", with: "&lt;")
-.replacingOccurrences(of: ">", with: "&gt;")
-.replacingOccurrences(of: "\"", with: "&quot;")
-}
+    static func escapeHTML(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
 }
 
 class ExternalLinkNavigationCoordinator: NSObject, WKNavigationDelegate {
@@ -212,8 +214,9 @@ class ExternalLinkNavigationCoordinator: NSObject, WKNavigationDelegate {
 
     func shouldHandleExternalLink(for navigationAction: WKNavigationAction) -> Bool {
         guard navigationAction.navigationType == .linkActivated,
-              let url = navigationAction.request.url,
-              !EmbeddedWebNavigationPolicy.shouldStayEmbedded(url) else {
+            let url = navigationAction.request.url,
+            !EmbeddedWebNavigationPolicy.shouldStayEmbedded(url)
+        else {
             return false
         }
 
@@ -395,9 +398,11 @@ struct WebView: PlatformViewRepresentable {
 }
 
 extension ExternalLinkNavigationCoordinator {
-    func webView(_ webView: WKWebView,
-                 decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
         if shouldHandleExternalLink(for: navigationAction) {
             decisionHandler(.cancel)
             return
@@ -415,8 +420,10 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
         self.delegate = delegate
     }
 
-    func userContentController(_ userContentController: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
         delegate?.userContentController(userContentController, didReceive: message)
     }
 }
@@ -494,7 +501,7 @@ struct ReaderWebView: PlatformViewRepresentable {
             guard !didLoadReaderHTML else { return }
 
             guard !ReaderContentExtractor.readabilitySource.isEmpty else {
-                loadLegacyExtraction(in: webView)
+                loadFallbackHTML(in: webView)
                 return
             }
 
@@ -506,11 +513,14 @@ struct ReaderWebView: PlatformViewRepresentable {
             }
         }
 
-        func userContentController(_ userContentController: WKUserContentController,
-                                   didReceive message: WKScriptMessage) {
+        func userContentController(
+            _ userContentController: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) {
             guard message.name == ReaderWebView.messageHandlerName,
-                  !didLoadReaderHTML,
-                  let webView = message.webView else { return }
+                !didLoadReaderHTML,
+                let webView = message.webView
+            else { return }
 
             let body = message.body as? [String: Any]
             if let errorDescription = body?["error"] as? String {
@@ -535,34 +545,33 @@ struct ReaderWebView: PlatformViewRepresentable {
             webView.loadHTMLString(readerHTML, baseURL: currentURL.deletingLastPathComponent())
         }
 
-        /// Heuristic DOM extraction used only when Readability.js is unavailable.
-        private func loadLegacyExtraction(in webView: WKWebView) {
-            webView.evaluateJavaScript(ReaderContentExtractor.extractionScript) { [weak self, weak webView] result, error in
-                guard let self, let webView, !self.didLoadReaderHTML else { return }
-                if let error {
-                    NSLog("Reader extraction script failed: %@", String(describing: error))
-                }
-
-                let extractedBody = (result as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let extractedTextLength = ReaderContentExtractor.plainTextLength(fromHTML: extractedBody)
-
-                guard extractedTextLength >= ReaderContentExtractor.minimumExtractedTextLength else {
-                    self.loadFallbackHTML(in: webView)
-                    return
-                }
-
-                self.didLoadReaderHTML = true
-                let readerHTML = ReaderContentExtractor.readerHTML(body: extractedBody, sourceURL: self.currentURL)
-                webView.loadHTMLString(readerHTML, baseURL: self.currentURL.deletingLastPathComponent())
-            }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            showFallbackAfterFailure(in: webView, error: error)
         }
 
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            showFallbackAfterFailure(in: webView, error: error)
+        }
+
+        /// The page could not be loaded (offline, DNS, timeout): show the feed's own copy. A cancelled load is not a failure.
+        private func showFallbackAfterFailure(in webView: WKWebView, error: Error) {
+            let nsError = error as NSError
+            let wasInterrupted =
+                nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled
+                || nsError.domain == "WebKitErrorDomain" && nsError.code == 102
+            guard !didLoadReaderHTML, !wasInterrupted else { return }
+            loadFallbackHTML(in: webView)
+        }
+
+        /// The feed's own copy of the article, or a short note when it has none.
         private func loadFallbackHTML(in webView: WKWebView) {
-            let fallbackBody = (fallbackHTML ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !fallbackBody.isEmpty else { return }
+            var body = (fallbackHTML ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if body.isEmpty {
+                body = "<p>This article can't be shown in Reader view. Switch to Web to open the page.</p>"
+            }
 
             didLoadReaderHTML = true
-            let readerHTML = ReaderContentExtractor.readerHTML(body: fallbackBody, sourceURL: currentURL)
+            let readerHTML = ReaderContentExtractor.readerHTML(body: body, sourceURL: currentURL)
             webView.loadHTMLString(readerHTML, baseURL: currentURL.deletingLastPathComponent())
         }
     }

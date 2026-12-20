@@ -18,12 +18,9 @@ struct KeychainPasswordStore: PasswordStoring {
     }
 }
 
-/// Cross-device sync of read and skipped state.
+/// Cross-device sync of skipped labels.
 @MainActor
-protocol ReadStateSyncing: AnyObject {
-    func fetchSyncedReadIDs() async -> Set<String>
-    func pushReadIDs(_ ids: Set<String>) async
-    func clearSyncedReadIDs() async
+protocol SkippedItemsSyncing: AnyObject {
     func synchronizeSkippedItems(
         account: String,
         localIDs: Set<String>,
@@ -32,7 +29,7 @@ protocol ReadStateSyncing: AnyObject {
     ) async -> Set<String>?
 }
 
-extension CloudKitSyncService: ReadStateSyncing {}
+extension CloudKitSyncService: SkippedItemsSyncing {}
 
 /// A password store that keeps the value in memory, for previews and tests. Set `loadError` or
 /// `saveError` to simulate Keychain failures.
@@ -58,10 +55,7 @@ final class InMemoryPasswordStore: PasswordStoring {
 
 /// Behaves like an unavailable iCloud account: nothing syncs and local state stays queued.
 @MainActor
-final class NoOpReadStateSync: ReadStateSyncing {
-    func fetchSyncedReadIDs() async -> Set<String> { [] }
-    func pushReadIDs(_ ids: Set<String>) async {}
-    func clearSyncedReadIDs() async {}
+final class NoOpSkippedItemsSync: SkippedItemsSyncing {
     func synchronizeSkippedItems(account: String, localIDs: Set<String>, changes: [String: Bool], isInitialSync: Bool) async -> Set<String>? { nil }
 }
 

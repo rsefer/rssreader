@@ -25,7 +25,7 @@ enum AppBootstrap {
         }
         if isRunningTests {
             // An unsigned test host has no CloudKit or Keychain entitlements.
-            return FreshRSSService(store: .ephemeral(), passwordStore: InMemoryPasswordStore(), readStateSync: NoOpReadStateSync())
+            return FreshRSSService(store: .ephemeral(), passwordStore: InMemoryPasswordStore(), skippedItemsSync: NoOpSkippedItemsSync())
         }
         return FreshRSSService()
     }
@@ -39,7 +39,7 @@ enum AppBootstrap {
             transport: server,
             makeFreshTransport: { server },
             passwordStore: InMemoryPasswordStore(password: "demo"),
-            readStateSync: NoOpReadStateSync()
+            skippedItemsSync: NoOpSkippedItemsSync()
         )
         service.serverURL = "https://reader.example.com"
         service.username = "demo"

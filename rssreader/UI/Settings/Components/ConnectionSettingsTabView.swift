@@ -20,7 +20,15 @@ struct ConnectionSettingsTabView: View {
     @State private var iCloudAccountStatus: CKAccountStatus = .couldNotDetermine
 
     var body: some View {
-#if os(macOS)
+        platformBody
+            .task {
+                iCloudAccountStatus = (try? await CKContainer(identifier: CloudKitSyncService.containerIdentifier).accountStatus()) ?? .couldNotDetermine
+            }
+    }
+
+    @ViewBuilder
+    private var platformBody: some View {
+        #if os(macOS)
         VStack(alignment: .leading, spacing: 14) {
             iCloudStatusSection
             connectionSection
@@ -30,59 +38,52 @@ struct ConnectionSettingsTabView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .task {
-            iCloudAccountStatus = (try? await CKContainer(identifier: CloudKitSyncService.containerIdentifier).accountStatus()) ?? .couldNotDetermine
-        }
-#else
+        #else
         Form {
             iCloudStatusSection
             connectionSection
             diagnosticsSection
         }
         .themedForm()
-        .task {
-            iCloudAccountStatus = (try? await CKContainer(identifier: CloudKitSyncService.containerIdentifier).accountStatus()) ?? .couldNotDetermine
-        }
-#if os(macOS)
-        .padding()
-#endif
-#endif
+        #endif
     }
 
     @ViewBuilder
     private var connectionSection: some View {
-#if os(macOS)
+        #if os(macOS)
         SettingsCard(
             title: "FreshRSS Connection",
             subtitle: "Server URL and username sync through iCloud"
         ) {
             credentialsContent
         }
-#else
+        #else
         Section {
             credentialsContent
         } header: {
             Text("FreshRSS Connection")
                 .font(.headline)
         } footer: {
-            Text("Your password stays in Keychain, and your server URL and username sync through iCloud when available. The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(
+                "Your password stays in Keychain, and your server URL and username sync through iCloud when available. The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
-#endif
+        #endif
     }
 
     @ViewBuilder
     private var iCloudStatusSection: some View {
-#if os(macOS)
+        #if os(macOS)
         SettingsCard(title: "iCloud Sync", subtitle: nil) {
             iCloudStatusContent
         }
-#else
+        #else
         Section("iCloud Sync") {
             iCloudStatusContent
         }
-#endif
+        #endif
     }
 
     @ViewBuilder
@@ -100,45 +101,45 @@ struct ConnectionSettingsTabView: View {
 
     private var iCloudStatusLabel: String {
         switch iCloudAccountStatus {
-        case .available:          return "Signed in"
-        case .noAccount:          return "Not signed in to iCloud"
-        case .restricted:         return "iCloud access restricted"
+        case .available: return "Signed in"
+        case .noAccount: return "Not signed in to iCloud"
+        case .restricted: return "iCloud access restricted"
         case .temporarilyUnavailable: return "iCloud temporarily unavailable"
-        case .couldNotDetermine:  return "Checking…"
-        @unknown default:         return "Unknown"
+        case .couldNotDetermine: return "Checking…"
+        @unknown default: return "Unknown"
         }
     }
 
     @ViewBuilder
     private var diagnosticsSection: some View {
-#if os(macOS)
+        #if os(macOS)
         SettingsCard(
             title: "Diagnostics",
             subtitle: "Use these tools to validate connectivity"
         ) {
             diagnosticsContent
         }
-#else
+        #else
         Section("Diagnostics") {
             diagnosticsContent
         }
-#endif
+        #endif
     }
 
     @ViewBuilder
     private var credentialsContent: some View {
         connectionFieldRow("Server URL") {
             TextField(serverURLPlaceholder, text: $url)
-            .textContentType(.URL)
-            .textFieldStyle(.roundedBorder)
-            .plainTextInput(isURL: true)
+                .textContentType(.URL)
+                .textFieldStyle(.roundedBorder)
+                .plainTextInput(isURL: true)
         }
 
         settingsDivider
 
         connectionFieldRow("Username") {
             TextField("", text: $username)
-            .textContentType(.username)
+                .textContentType(.username)
                 .textFieldStyle(.roundedBorder)
                 .plainTextInput()
         }
@@ -147,7 +148,7 @@ struct ConnectionSettingsTabView: View {
 
         connectionFieldRow("Password") {
             SecureField("", text: $password)
-            .textContentType(.password)
+                .textContentType(.password)
                 .textFieldStyle(.roundedBorder)
                 .plainTextInput()
         }
@@ -159,9 +160,9 @@ struct ConnectionSettingsTabView: View {
 
             Button("Save", action: saveAndDismiss)
                 .buttonStyle(.borderedProminent)
-#if os(macOS)
-                .controlSize(.large)
-#endif
+                #if os(macOS)
+            .controlSize(.large)
+                #endif
                 .disabled(url.isEmpty || username.isEmpty || password.isEmpty)
                 .keyboardShortcut(.return, modifiers: .command)
         }
@@ -169,13 +170,13 @@ struct ConnectionSettingsTabView: View {
 
     @ViewBuilder
     private func connectionFieldRow<Field: View>(_ title: String, @ViewBuilder field: () -> Field) -> some View {
-#if os(macOS)
+        #if os(macOS)
         SettingsFieldRow(title: title, content: field)
-#else
+        #else
         LabeledContent(title) {
             field()
         }
-#endif
+        #endif
     }
 
     @ViewBuilder
@@ -184,9 +185,9 @@ struct ConnectionSettingsTabView: View {
             Button(isTesting ? "Testing..." : "Test Connection") {
                 Task { await testConnection() }
             }
-#if os(macOS)
+            #if os(macOS)
             .buttonStyle(.bordered)
-#endif
+            #endif
             .disabled(isTesting || url.isEmpty || username.isEmpty || password.isEmpty)
 
             if isTesting {
@@ -228,9 +229,9 @@ struct ConnectionSettingsTabView: View {
             Button(isRunningDNSCheck ? "Checking DNS..." : "Run DNS Check") {
                 Task { await runDNSCheck() }
             }
-#if os(macOS)
+            #if os(macOS)
             .buttonStyle(.bordered)
-#endif
+            #endif
             .disabled(isRunningDNSCheck || url.isEmpty)
 
             if isRunningDNSCheck {
@@ -245,27 +246,27 @@ struct ConnectionSettingsTabView: View {
 
     @ViewBuilder
     private var settingsDivider: some View {
-#if os(macOS)
+        #if os(macOS)
         Hairline()
-#endif
+        #endif
     }
 
     @ViewBuilder
     private var diagnosticsProgress: some View {
-#if os(macOS)
+        #if os(macOS)
         ProgressView()
             .controlSize(.small)
-#else
+        #else
         ProgressView()
             .scaleEffect(0.7)
-#endif
+        #endif
     }
 
     private var serverURLPlaceholder: String {
-#if os(macOS)
+        #if os(macOS)
         "https://rss.example.com"
-#else
+        #else
         ""
-#endif
+        #endif
     }
 }

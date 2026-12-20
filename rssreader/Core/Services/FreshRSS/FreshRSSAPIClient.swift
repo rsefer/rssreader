@@ -81,7 +81,8 @@ nonisolated struct RetryPolicy: Sendable {
 nonisolated enum FreshRSSServerURL {
     /// Turns whatever the user typed into a canonical base URL (scheme and host, no API path).
     static func normalize(_ raw: String) -> String {
-        var normalized = raw
+        var normalized =
+            raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
 
@@ -214,7 +215,8 @@ nonisolated struct FreshRSSAPIClient: Sendable {
         func encode(_ value: String) -> String {
             value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? value
         }
-        return items
+        return
+            items
             .map { "\(encode($0.name))=\(encode($0.value ?? ""))" }
             .joined(separator: "&")
             .data(using: .utf8)
@@ -403,31 +405,38 @@ nonisolated struct FreshRSSAPIClient: Sendable {
         return token
     }
 
-    /// Marks items read or unread with a bounded number of concurrent requests.
+    /// Marks items read or unread, sending them in batches (the API takes repeated `i` parameters)
+    /// with a bounded number of concurrent requests. A batch succeeds or fails as a whole.
     func setReadState(
         itemIDs: [String],
         isRead: Bool,
         authToken: String,
         actionToken: String,
+        batchSize: Int = 50,
         maxConcurrentRequests: Int = 4
     ) async -> [String: ReadActionOutcome] {
-        var iterator = itemIDs.makeIterator()
+        let batches = stride(from: 0, to: itemIDs.count, by: batchSize).map {
+            Array(itemIDs[$0..<min($0 + batchSize, itemIDs.count)])
+        }
+        var iterator = batches.makeIterator()
 
-        return await withTaskGroup(of: (String, ReadActionOutcome).self) { group in
+        return await withTaskGroup(of: ([String], ReadActionOutcome).self) { group in
             func addNext() {
-                guard let itemID = iterator.next() else { return }
+                guard let batch = iterator.next() else { return }
                 group.addTask {
-                    (itemID, await setReadState(itemID: itemID, isRead: isRead, authToken: authToken, actionToken: actionToken))
+                    (batch, await setReadState(batch: batch, isRead: isRead, authToken: authToken, actionToken: actionToken))
                 }
             }
 
-            for _ in 0..<min(maxConcurrentRequests, itemIDs.count) {
+            for _ in 0..<min(maxConcurrentRequests, batches.count) {
                 addNext()
             }
 
             var outcomes: [String: ReadActionOutcome] = [:]
-            while let (itemID, outcome) = await group.next() {
-                outcomes[itemID] = outcome
+            while let (batch, outcome) = await group.next() {
+                for itemID in batch {
+                    outcomes[itemID] = outcome
+                }
                 addNext()
             }
             return outcomes
@@ -435,16 +444,21 @@ nonisolated struct FreshRSSAPIClient: Sendable {
     }
 
     func setReadState(itemID: String, isRead: Bool, authToken: String, actionToken: String) async -> ReadActionOutcome {
+        await setReadState(batch: [itemID], isRead: isRead, authToken: authToken, actionToken: actionToken)
+    }
+
+    private func setReadState(batch itemIDs: [String], isRead: Bool, authToken: String, actionToken: String) async -> ReadActionOutcome {
         guard let editURL = gReaderURL(["reader", "api", "0", "edit-tag"]) else { return .failed }
 
         var request = authorizedRequest(editURL, authToken: authToken)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = formBody([
-            URLQueryItem(name: "i", value: itemID),
-            URLQueryItem(name: isRead ? "a" : "r", value: "user/-/state/com.google/read"),
-            URLQueryItem(name: "T", value: actionToken),
-        ])
+        request.httpBody = formBody(
+            itemIDs.map { URLQueryItem(name: "i", value: $0) } + [
+                URLQueryItem(name: isRead ? "a" : "r", value: "user/-/state/com.google/read"),
+                URLQueryItem(name: "T", value: actionToken),
+            ]
+        )
 
         do {
             let (_, response) = try await perform(request, retry: .none)

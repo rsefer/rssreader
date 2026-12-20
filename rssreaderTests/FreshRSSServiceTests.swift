@@ -6,11 +6,18 @@ import Testing
 @MainActor
 private struct Fixture {
     nonisolated static let items = """
-    {"items":[
-      {"id":"item-1","title":"First","published":1700000300,"canonical":[{"href":"https://news.example/1"}],"origin":{"title":"Example"}},
-      {"id":"item-2","title":"Second","published":1700000200,"canonical":[{"href":"https://news.example/2"}],"origin":{"title":"Example"}}
-    ]}
-    """
+        {"items":[
+          {"id":"item-1","title":"First","published":1700000300,"canonical":[{"href":"https://news.example/1"}],"origin":{"title":"Example"}},
+          {"id":"item-2","title":"Second","published":1700000200,"canonical":[{"href":"https://news.example/2"}],"origin":{"title":"Example"}}
+        ]}
+        """
+
+    nonisolated static let twoFeeds = """
+        {"items":[
+          {"id":"item-1","title":"First","published":1700000300,"canonical":[{"href":"https://news.example/1"}],"origin":{"title":"One","streamId":"feed/1"}},
+          {"id":"item-2","title":"Second","published":1700000200,"canonical":[{"href":"https://news.example/2"}],"origin":{"title":"Two","streamId":"feed/2"}}
+        ]}
+        """
 
     let service: FreshRSSService
     let transport: FakeTransport
@@ -25,6 +32,7 @@ private struct Fixture {
         suiteName: String = "rssreader-tests-\(UUID().uuidString)",
         editTagStatus: @escaping @Sendable () -> Int = { 200 },
         loginStatus: Int = 200,
+        streamStatus: @escaping @Sendable () -> Int = { 200 },
         streamBody: String = Fixture.items
     ) {
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -41,7 +49,7 @@ private struct Fixture {
             case let path where path.hasSuffix("/subscription/list"):
                 return (200, Data(#"{"subscriptions":[{"id":"feed/1","title":"b feed"},{"id":"feed/2","title":"A feed"}]}"#))
             case let path where path.contains("/stream/contents/"):
-                return (200, Data(streamBody))
+                return (streamStatus(), Data(streamBody))
             case let path where path.hasSuffix("/api/0/token"):
                 return (200, Data("action-token"))
             case let path where path.hasSuffix("/edit-tag"):
@@ -55,7 +63,7 @@ private struct Fixture {
             transport: transport,
             makeFreshTransport: { [transport] in transport },
             passwordStore: passwords,
-            readStateSync: NoOpReadStateSync()
+            skippedItemsSync: NoOpSkippedItemsSync()
         )
     }
 
@@ -65,7 +73,7 @@ private struct Fixture {
             store: store,
             transport: transport,
             passwordStore: passwords,
-            readStateSync: NoOpReadStateSync()
+            skippedItemsSync: NoOpSkippedItemsSync()
         )
     }
 
@@ -239,6 +247,81 @@ struct FreshRSSServiceTests {
         #expect(fixture.service.lastSyncDate == nil)
     }
 
+    @Test func markAllAsReadOnlyTouchesWhatTheListShows() async throws {
+        let fixture = Fixture(streamBody: Fixture.twoFeeds)
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        fixture.service.selectedSubscriptionID = "feed/1"
+
+        await fixture.service.markAllAsRead()
+
+        let bodies = fixture.transport.requests
+            .filter { $0.url?.path.hasSuffix("/edit-tag") == true }
+            .compactMap { $0.httpBody.flatMap { String(data: $0, encoding: .utf8) } }
+        #expect(bodies.count == 1)
+        #expect(bodies.first?.contains("i=item-1") == true)
+        #expect(bodies.first?.contains("item-2") == false)
+        #expect(fixture.service.readUndo?.itemIDs == ["item-1"])
+    }
+
+    @Test func markAllAsReadFollowsTheSearch() async throws {
+        let fixture = Fixture(streamBody: Fixture.twoFeeds)
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        fixture.service.searchText = "second"
+
+        await fixture.service.markAllAsRead()
+
+        #expect(fixture.service.readUndo?.itemIDs == ["item-2"])
+    }
+
+    @Test func undoingMarkAllAsReadMarksThoseArticlesUnreadOnTheServer() async throws {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        await fixture.service.markAllAsRead()
+        #expect(fixture.service.readUndo != nil)
+
+        await fixture.service.undoMarkAllAsRead()
+
+        let bodies = fixture.transport.requests
+            .filter { $0.url?.path.hasSuffix("/edit-tag") == true }
+            .compactMap { $0.httpBody.flatMap { String(data: $0, encoding: .utf8) } }
+        #expect(bodies.count == 2)
+        #expect(bodies.last?.contains("r=user%2F-%2Fstate%2Fcom.google%2Fread") == true)
+        #expect(fixture.service.readUndo == nil)
+        #expect(fixture.service.pendingReadChanges.isEmpty)
+    }
+
+    // MARK: Session
+
+    @Test func aRejectedTokenSignsInAgainOnce() async {
+        let calls = CallCounter()
+        let fixture = Fixture(streamStatus: { calls.next() == 1 ? 401 : 200 })
+        defer { fixture.tearDown() }
+
+        await fixture.service.authenticate()
+
+        let logins = fixture.transport.requests.filter { $0.url?.path.hasSuffix("/accounts/ClientLogin") == true }
+        #expect(logins.count == 2)
+        #expect(fixture.service.items.count == 2)
+        #expect(fixture.service.syncErrorMessage == nil)
+    }
+
+    @Test func switchingAccountsEndsTheOldSession() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        #expect(fixture.service.isAuthenticated)
+        #expect(!fixture.service.items.isEmpty)
+
+        fixture.service.serverURL = "https://other.example.com"
+
+        #expect(!fixture.service.isAuthenticated)
+        #expect(fixture.service.items.isEmpty)
+        #expect(fixture.service.subscriptions.isEmpty)
+    }
+
     // MARK: Skipped items
 
     @Test func skippedItemsPersistAndQueueForCloudSync() async throws {
@@ -287,7 +370,7 @@ struct FreshRSSServiceTests {
         let service = FreshRSSService(
             store: FreshRSSStore(defaults: UserDefaults(suiteName: "rssreader-tests-\(UUID().uuidString)")!, cloud: nil),
             passwordStore: passwords,
-            readStateSync: NoOpReadStateSync()
+            skippedItemsSync: NoOpSkippedItemsSync()
         )
 
         #expect(service.errorMessage?.contains("Keychain") == true)

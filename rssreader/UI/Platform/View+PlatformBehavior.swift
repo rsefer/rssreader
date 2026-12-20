@@ -5,10 +5,10 @@ extension View {
     /// and no automatic capitalization. `isURL` also selects the URL keyboard on iOS.
     func plainTextInput(isURL: Bool = false) -> some View {
         autocorrectionDisabled()
-        #if os(iOS)
+            #if os(iOS)
         .textInputAutocapitalization(.never)
         .keyboardType(isURL ? .URL : .default)
-        #endif
+            #endif
     }
 
     @ViewBuilder

@@ -25,7 +25,8 @@ nonisolated struct DemoFeedSnapshot: Decodable, Sendable {
 
     static func loadBundled() -> DemoFeedSnapshot? {
         guard let url = Bundle.main.url(forResource: "DemoFeed", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else {
+            let data = try? Data(contentsOf: url)
+        else {
             return nil
         }
         return try? JSONDecoder().decode(DemoFeedSnapshot.self, from: data)
@@ -133,21 +134,21 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
 
     private func applyEditTag(_ body: Data?) {
         guard let body, let form = String(data: body, encoding: .utf8) else { return }
-        var itemID: String?
+        var itemIDs: [String] = []
         var isRead: Bool?
         for pair in form.split(separator: "&") {
             let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? String($0) }
             guard parts.count == 2 else { continue }
             switch parts[0] {
-            case "i": itemID = parts[1]
+            case "i": itemIDs.append(parts[1])
             case "a" where parts[1] == Self.readState: isRead = true
             case "r" where parts[1] == Self.readState: isRead = false
             default: break
             }
         }
-        guard let itemID, let isRead else { return }
+        guard let isRead else { return }
         lock.withLock {
-            if isRead { readIDs.insert(itemID) } else { readIDs.remove(itemID) }
+            if isRead { readIDs.formUnion(itemIDs) } else { readIDs.subtract(itemIDs) }
         }
     }
 }

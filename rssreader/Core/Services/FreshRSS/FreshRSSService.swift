@@ -5,6 +5,11 @@ import os
 
 // MARK: - Service
 
+struct ReadUndo: Identifiable {
+    let id = UUID()
+    let itemIDs: [String]
+}
+
 /// Observable state and orchestration for a FreshRSS account. Networking lives in
 /// `FreshRSSAPIClient`, persistence in `FreshRSSStore`, and feed parsing in `FeedItemMapper`.
 @MainActor
@@ -40,6 +45,9 @@ final class FreshRSSService: ObservableObject {
     private var skippedItemsSyncTask: Task<Void, Never>?
     @Published var sidebarMode: SidebarMode = .new
     @Published var selectedSubscriptionID: String? = nil
+    @Published var searchText = ""
+    /// The articles just marked read in bulk, kept so the person can undo it.
+    @Published private(set) var readUndo: ReadUndo?
     @Published private(set) var lastResolvedHost: String = ""
     @Published private(set) var lastURLErrorCode: Int?
     @Published private(set) var lastSyncDate: Date? {
@@ -117,7 +125,7 @@ final class FreshRSSService: ObservableObject {
     private let transport: any HTTPTransport
     private let makeFreshTransport: @Sendable () -> any HTTPTransport
     private let passwordStore: any PasswordStoring
-    private let cloudKitSync: any ReadStateSyncing
+    private let cloudKitSync: any SkippedItemsSyncing
     private let mapper = FeedItemMapper()
 
     private var authToken: String?
@@ -151,14 +159,14 @@ final class FreshRSSService: ObservableObject {
         transport: any HTTPTransport = FreshRSSNetwork.makeSession(),
         makeFreshTransport: @escaping @Sendable () -> any HTTPTransport = { FreshRSSNetwork.makeFreshSession() },
         passwordStore: (any PasswordStoring)? = nil,
-        readStateSync: (any ReadStateSyncing)? = nil
+        skippedItemsSync: (any SkippedItemsSyncing)? = nil
     ) {
         let store = store ?? .standard
         self.store = store
         self.transport = transport
         self.makeFreshTransport = makeFreshTransport
         self.passwordStore = passwordStore ?? KeychainPasswordStore()
-        self.cloudKitSync = readStateSync ?? CloudKitSyncService()
+        self.cloudKitSync = skippedItemsSync ?? CloudKitSyncService()
 
         let defaults = store.defaults
         skippedItems = SkippedItems(accounts: store.skippedAccounts)
@@ -187,14 +195,7 @@ final class FreshRSSService: ObservableObject {
         // control; allow normal retrieval so saved passwords load reliably after relaunch.
         loadStoredPassword(allowUserInteraction: true, reportErrors: true)
 
-        // Merge any pending read IDs that were synced from another device via CloudKit.
-        Task {
-            let syncedReadIDs = await cloudKitSync.fetchSyncedReadIDs()
-            if !syncedReadIDs.isEmpty {
-                locallyReadItemIDs.formUnion(syncedReadIDs)
-            }
-            await synchronizeSkippedItems(for: skippedAccount)
-        }
+        Task { await synchronizeSkippedItems(for: skippedAccount) }
 
         if let cloud = store.cloud {
             ubiquitousStoreObserver = NotificationCenter.default.addObserver(
@@ -218,7 +219,21 @@ final class FreshRSSService: ObservableObject {
         }
     }
 
+    /// A different account: nothing from the old one (session, articles, queued changes) carries over.
     private func resetAccountState() {
+        fetchTask?.cancel()
+        fetchTask = nil
+        fetchingMode = nil
+        fetchGeneration += 1
+        techmemeEnrichmentTask?.cancel()
+        authToken = nil
+        actionToken = nil
+        isAuthenticated = false
+        isLoading = false
+        items = []
+        subscriptions = []
+        selectedSubscriptionID = nil
+        readUndo = nil
         lastSyncDate = nil
         pendingReadChanges = [:]
         locallyReadItemIDs.removeAll()
@@ -233,7 +248,8 @@ final class FreshRSSService: ObservableObject {
             try passwordStore.savePassword(password)
         } catch {
             Log.storage.error("Could not save the password: \(error.localizedDescription, privacy: .public)")
-            errorMessage = "Your password could not be saved to the Keychain, so you may need to enter it again after relaunching. \(FreshRSSError.keychain(error.localizedDescription).localizedDescription)"
+            errorMessage =
+                "Your password could not be saved to the Keychain, so you may need to enter it again after relaunching. \(FreshRSSError.keychain(error.localizedDescription).localizedDescription)"
         }
     }
 
@@ -258,6 +274,25 @@ final class FreshRSSService: ObservableObject {
 
     var unreadCount: Int {
         items.filter { !isMarkedRead($0) }.count
+    }
+
+    /// What the list shows: the chosen feed, narrowed by the search text.
+    var displayedItems: [FeedItem] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return items.filter { item in
+            let inFeed = selectedSubscriptionID == nil || item.subscriptionID == selectedSubscriptionID
+            return inFeed && (query.isEmpty || Self.matchesSearch(item, query: query))
+        }
+    }
+
+    var displayedUnreadCount: Int {
+        displayedItems.filter { !isMarkedRead($0) }.count
+    }
+
+    private static func matchesSearch(_ item: FeedItem, query: String) -> Bool {
+        item.title.lowercased().contains(query)
+            || item.publication.lowercased().contains(query)
+            || (item.author?.lowercased().contains(query) ?? false)
     }
 
     var normalizedServerURL: String {
@@ -315,12 +350,14 @@ final class FreshRSSService: ObservableObject {
         while true {
             let changes = pendingSkippedItemChanges[account] ?? [:]
             let isInitialSync = !cloudSyncedSkippedAccounts.contains(account)
-            guard let syncedIDs = await cloudKitSync.synchronizeSkippedItems(
-                account: account,
-                localIDs: Set(skippedItems.accounts[account] ?? []),
-                changes: changes,
-                isInitialSync: isInitialSync
-            ) else {
+            guard
+                let syncedIDs = await cloudKitSync.synchronizeSkippedItems(
+                    account: account,
+                    localIDs: Set(skippedItems.accounts[account] ?? []),
+                    changes: changes,
+                    isInitialSync: isInitialSync
+                )
+            else {
                 return
             }
 
@@ -392,6 +429,7 @@ final class FreshRSSService: ObservableObject {
 
         if shouldRefreshPasswordState {
             hasStoredPassword = !password.isEmpty
+            Task { await authenticateSilently() }
         }
     }
 
@@ -526,7 +564,7 @@ final class FreshRSSService: ObservableObject {
         }
     }
 
-    private func fetchItems(for mode: SidebarMode) async {
+    private func fetchItems(for mode: SidebarMode, allowReauthentication: Bool = true) async {
         let archiveLimit = 1_000
         // A server that keeps handing back a continuation would otherwise page forever.
         let maxPages = 100
@@ -604,10 +642,17 @@ final class FreshRSSService: ObservableObject {
             scheduleTechmemeEnrichment(for: items)
             lastSyncDate = Date()
             locallyReadItemIDs.removeAll()
-            Task { await cloudKitSync.clearSyncedReadIDs() }
 
         } catch {
             guard generation == fetchGeneration, !Task.isCancelled, !error.isCancellation else { return }
+            // The server no longer accepts the token (a changed password, say): sign in again once.
+            if allowReauthentication, case FreshRSSError.serverError(401) = error {
+                authToken = nil
+                actionToken = nil
+                isAuthenticated = false
+                await fetchItems(for: mode, allowReauthentication: false)
+                return
+            }
             Log.sync.error("Feed sync failed: \(error.localizedDescription, privacy: .public)")
             let message = "Failed to load items: \(error.localizedDescription)"
             errorMessage = message
@@ -639,12 +684,6 @@ final class FreshRSSService: ObservableObject {
             let failedCount = itemIDs.count - succeededIDs.count
             if failedCount > 0 {
                 self.errorMessage = "\(failedCount) read update(s) are waiting to sync. Retry from the sync status."
-            }
-
-            // Push successfully read IDs to CloudKit so other devices see them immediately.
-            let syncedIDs = self.locallyReadItemIDs.intersection(succeededIDs)
-            if !syncedIDs.isEmpty {
-                Task { await self.cloudKitSync.pushReadIDs(syncedIDs) }
             }
         }
     }
@@ -679,13 +718,16 @@ final class FreshRSSService: ObservableObject {
         }
     }
 
+    /// Marks what the list shows (the chosen feed, narrowed by search) as read, and offers to take it back.
     func markAllAsRead() async {
-        let itemIDs = items.filter { !isMarkedRead($0) }.map(\.id)
+        let scope = displayedItems.filter { !isMarkedRead($0) }
+        let itemIDs = scope.map(\.id)
         guard !itemIDs.isEmpty else {
             await syncCurrentMode()
             return
         }
         applyLocalReadState(itemIDs, isRead: true)
+        readUndo = ReadUndo(itemIDs: itemIDs)
 
         await serializeReadAction {
             guard await self.ensureAuthenticationToken() != nil else {
@@ -697,11 +739,6 @@ final class FreshRSSService: ObservableObject {
             self.settleReadChanges(succeededIDs, isRead: true)
             self.locallyReadItemIDs.subtract(Set(itemIDs).subtracting(succeededIDs))
 
-            let syncedIDs = self.locallyReadItemIDs.intersection(succeededIDs)
-            if !syncedIDs.isEmpty {
-                await self.cloudKitSync.pushReadIDs(syncedIDs)
-            }
-
             await self.syncCurrentMode()
 
             if succeededIDs.count < itemIDs.count {
@@ -711,11 +748,25 @@ final class FreshRSSService: ObservableObject {
     }
 
     func markAllAsUnread() async {
-        let itemIDs = items.filter { isMarkedRead($0) }.map(\.id)
+        let itemIDs = displayedItems.filter { isMarkedRead($0) }.map(\.id)
         guard !itemIDs.isEmpty else {
             await syncCurrentMode()
             return
         }
+        await markUnread(itemIDs)
+    }
+
+    func undoMarkAllAsRead() async {
+        guard let undo = readUndo else { return }
+        readUndo = nil
+        await markUnread(undo.itemIDs)
+    }
+
+    func dismissReadUndo() {
+        readUndo = nil
+    }
+
+    private func markUnread(_ itemIDs: [String]) async {
         applyLocalReadState(itemIDs, isRead: false)
 
         await serializeReadAction {
@@ -754,7 +805,6 @@ final class FreshRSSService: ObservableObject {
                 self.settleReadChanges(succeededIDs, isRead: isRead)
                 if isRead {
                     self.locallyReadItemIDs.formUnion(succeededIDs)
-                    await self.cloudKitSync.pushReadIDs(succeededIDs)
                 } else {
                     self.locallyReadItemIDs.subtract(succeededIDs)
                 }

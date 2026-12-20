@@ -45,53 +45,53 @@ struct KarakeepSaveFeedback: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-        .safeAreaInset(edge: .bottom) {
-            if let feedback = service.saveFeedback {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top, spacing: 10) {
-                        if service.isSaving {
-                            ProgressView()
-                                .controlSize(.small)
-                                .accessibilityLabel("Saving to Karakeep")
-                        } else {
-                            (feedback.isError ? LucideIcon.triangleAlert : .circleCheck).view()
-                                .foregroundStyle(feedback.isError ? Theme.danger : Theme.success)
-                                .accessibilityHidden(true)
+            .safeAreaInset(edge: .bottom) {
+                if let feedback = service.saveFeedback {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .top, spacing: 10) {
+                            if service.isSaving {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .accessibilityLabel("Saving to Karakeep")
+                            } else {
+                                (feedback.isError ? LucideIcon.triangleAlert : .circleCheck).view()
+                                    .foregroundStyle(feedback.isError ? Theme.danger : Theme.success)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(feedback.message)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        Text(feedback.message)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if !service.isSaving {
-                        HStack {
-                            if let links = feedback.bookmarkLinks {
-                                Button("Open Karakeep", lucide: .squareArrowOutUpRight) {
-                                    openURL(links.appURL) { accepted in
-                                        if !accepted {
-                                            openURL(links.webURL) { webAccepted in
-                                                if !webAccepted {
-                                                    service.saveFeedback = .init(
-                                                        message: "The bookmark was saved, but Karakeep could not be opened.",
-                                                        isError: true
-                                                    )
+                        if !service.isSaving {
+                            HStack {
+                                if let links = feedback.bookmarkLinks {
+                                    Button("Open Karakeep", lucide: .squareArrowOutUpRight) {
+                                        openURL(links.appURL) { accepted in
+                                            if !accepted {
+                                                openURL(links.webURL) { webAccepted in
+                                                    if !webAccepted {
+                                                        service.saveFeedback = .init(
+                                                            message: "The bookmark was saved, but Karakeep could not be opened.",
+                                                            isError: true
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
+                                    .buttonStyle(.bordered)
                                 }
-                                .buttonStyle(.bordered)
+                                Spacer()
+                                Button("Dismiss") { service.saveFeedback = nil }
+                                    .buttonStyle(.bordered)
                             }
-                            Spacer()
-                            Button("Dismiss") { service.saveFeedback = nil }
-                                .buttonStyle(.bordered)
                         }
                     }
+                    .padding(14)
+                    .frame(maxWidth: 480)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(12)
                 }
-                .padding(14)
-                .frame(maxWidth: 480)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                .padding(12)
             }
-        }
     }
 }

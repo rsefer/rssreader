@@ -10,7 +10,8 @@ nonisolated final class BookmarkURLProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        let isValid = request.httpMethod == "POST"
+        let isValid =
+            request.httpMethod == "POST"
             && request.value(forHTTPHeaderField: "Authorization") == "Bearer test-key"
             && request.url?.path == "/library/api/v1/bookmarks"
         let response = HTTPURLResponse(

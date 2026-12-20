@@ -6,6 +6,7 @@ struct FeedView: View {
     let openSettings: () -> Void
 	let isSidebarVisible: Bool
     @State private var searchText = ""
+    @FocusState private var isSearchFocused: Bool
     @State private var visibleCount = 50
     @State private var revealTracker = RowRevealTracker()
     private static let pageSize = 50
@@ -77,6 +78,17 @@ struct FeedView: View {
                 }
             }
             .onChange(of: searchText) { _, _ in visibleCount = Self.pageSize }
+            .onReceive(NotificationCenter.default.publisher(for: .focusFeedSearch)) { _ in
+                isSearchFocused = true
+            }
+            #if os(iOS)
+            .background {
+                // The Mac has this in the Feeds menu.
+                Button("Search Articles") { isSearchFocused = true }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .hidden()
+            }
+            #endif
             .onChange(of: service.selectedSubscriptionID) { _, _ in
                 visibleCount = Self.pageSize
                 revealTracker.reset()
@@ -114,6 +126,7 @@ struct FeedView: View {
             LucideIcon.search.view(size: 12).foregroundStyle(Theme.secondary)
             TextField("Search articles", text: $searchText)
                 .textFieldStyle(.plain)
+                .focused($isSearchFocused)
                 .font(Theme.small)
             if !searchText.isEmpty {
                 Button("Clear Search", lucide: .circleX) { searchText = "" }

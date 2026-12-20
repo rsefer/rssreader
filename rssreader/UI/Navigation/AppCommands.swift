@@ -18,6 +18,12 @@ struct AppCommands: Commands {
 			PreviousNextItemButtons()
 			Divider()
 
+			Button("Search Articles") {
+				NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
+			}
+			.keyboardShortcut("k", modifiers: .command)
+			Divider()
+
 			Button("New") {
 				service.sidebarMode = .new
 			}

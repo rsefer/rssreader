@@ -43,8 +43,13 @@ final class ContentLogic: ObservableObject {
         selectedItemIDs = [items[idx - 1].id]
     }
 
+    /// With nothing selected yet, stepping forward starts at the top of the list.
     func selectNext(in items: [FeedItem]) {
-        guard let idx = selectedIndex(in: items), idx < items.count - 1 else { return }
+        guard let idx = selectedIndex(in: items) else {
+            if let first = items.first { selectedItemIDs = [first.id] }
+            return
+        }
+        guard idx < items.count - 1 else { return }
         selectedItemIDs = [items[idx + 1].id]
     }
 

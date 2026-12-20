@@ -10,6 +10,7 @@ struct ItemNavigation {
 extension Notification.Name {
     static let navigateToPreviousItem = Notification.Name("rssreader.navigateToPreviousItem")
     static let navigateToNextItem = Notification.Name("rssreader.navigateToNextItem")
+    static let focusFeedSearch = Notification.Name("rssreader.focusFeedSearch")
 }
 
 struct ItemNavigationKey: EnvironmentKey {

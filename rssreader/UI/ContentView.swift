@@ -119,9 +119,6 @@ struct ContentView: View {
 			#endif
 			.navigationTitle("")
 			.platformMainKeyboardHandlers(
-					canGoPrevious: canGoPrevious,
-					canGoNext: canGoNext,
-					isTextFieldFocused: isTextFieldFocused,
 					selectPrevious: selectPrevious,
 					selectNext: selectNext
 			)
@@ -167,10 +164,6 @@ struct ContentView: View {
 		#else
 		logic.openSettings()
 		#endif
-	}
-
-	private func isTextFieldFocused() -> Bool {
-			PlatformCapabilities.isTextInputFocused()
 	}
 
 	var body: some View {

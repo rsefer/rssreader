@@ -9,6 +9,9 @@ Skipped labels are stored per FreshRSS account and sync between devices through 
 app's private CloudKit database when iCloud is available. Local labels remain available
 when CloudKit is unavailable and are reconciled on the next successful sync.
 
+Keyboard shortcuts: J / Down Arrow and K / Up Arrow move through the feed list (on the Mac, as long as
+you are not typing in a field), and Command-K focuses the search field.
+
 To run the native macOS feed-scrolling regression checks:
 
 ```sh

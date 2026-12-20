@@ -30,36 +30,11 @@ extension View {
 
     @ViewBuilder
     func platformMainKeyboardHandlers(
-        canGoPrevious: Bool,
-        canGoNext: Bool,
-        isTextFieldFocused: @escaping () -> Bool,
         selectPrevious: @escaping () -> Void,
         selectNext: @escaping () -> Void
     ) -> some View {
         #if os(macOS)
-        self
-            .onKeyPress("j") {
-                guard canGoNext else { return .ignored }
-                guard !isTextFieldFocused() else { return .ignored }
-                selectNext()
-                return .handled
-            }
-            .onKeyPress("k") {
-                guard canGoPrevious else { return .ignored }
-                guard !isTextFieldFocused() else { return .ignored }
-                selectPrevious()
-                return .handled
-            }
-            .onKeyPress(.downArrow) {
-                guard canGoNext, !isTextFieldFocused() else { return .ignored }
-                selectNext()
-                return .handled
-            }
-            .onKeyPress(.upArrow) {
-                guard canGoPrevious, !isTextFieldFocused() else { return .ignored }
-                selectPrevious()
-                return .handled
-            }
+        self.background(FeedKeyboardNavigation(selectPrevious: selectPrevious, selectNext: selectNext))
         #else
         self
         #endif

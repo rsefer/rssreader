@@ -6,13 +6,13 @@ public struct KeychainHelper {
     public static let serviceName = "com.seferdesign.rssreader"
 
     private static var accessibilityAttributes: [String: Any] {
-#if os(macOS)
+        #if os(macOS)
         // kSecAttrAccessible is an iOS-style data protection attribute and can
         // make SecItemAdd fail on macOS keychains.
         return [:]
-#else
+        #else
         return [kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked]
-#endif
+        #endif
     }
 
     public static func save(key: String, value: String) throws {
@@ -54,7 +54,7 @@ public struct KeychainHelper {
             syncUpdateQuery.merge(accessibilityAttributes) { _, new in new }
 
             let syncUpdateAttributes: [String: Any] = [
-                kSecValueData as String: data,
+                kSecValueData as String: data
             ]
             let syncUpdateStatus = SecItemUpdate(syncUpdateQuery as CFDictionary, syncUpdateAttributes as CFDictionary)
             if syncUpdateStatus == errSecSuccess {
@@ -81,7 +81,7 @@ public struct KeychainHelper {
             localUpdateQuery.merge(accessibilityAttributes) { _, new in new }
 
             let localUpdateAttributes: [String: Any] = [
-                kSecValueData as String: data,
+                kSecValueData as String: data
             ]
             let localUpdateStatus = SecItemUpdate(localUpdateQuery as CFDictionary, localUpdateAttributes as CFDictionary)
             guard localUpdateStatus == errSecSuccess else {

@@ -85,7 +85,7 @@ jobs:
             -project rssreader.xcodeproj \
             -scheme rssreader \
             -configuration Release \
-            -destination 'platform=macOS,arch=x86_64' \
+            -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath "$DERIVED_DATA_PATH" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \

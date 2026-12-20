@@ -1,20 +1,20 @@
 import SwiftUI
 
 struct PreviousNextItemButtons: View {
-	@Environment(\.itemNavigation) private var itemNavigation
+    @Environment(\.itemNavigation) private var itemNavigation
 
-	private var canNavigatePrevious: Bool {
-		itemNavigation?.canGoPrevious ?? true
-	}
-	
-	private var canNavigateNext: Bool {
-		itemNavigation?.canGoNext ?? true
-	}
+    private var canNavigatePrevious: Bool {
+        itemNavigation?.canGoPrevious ?? true
+    }
 
-	var body: some View {
-		PreviousItemButton()
-			.disabled(!canNavigatePrevious)
-		NextItemButton()
-			.disabled(!canNavigateNext)
-	}
+    private var canNavigateNext: Bool {
+        itemNavigation?.canGoNext ?? true
+    }
+
+    var body: some View {
+        PreviousItemButton()
+            .disabled(!canNavigatePrevious)
+        NextItemButton()
+            .disabled(!canNavigateNext)
+    }
 }

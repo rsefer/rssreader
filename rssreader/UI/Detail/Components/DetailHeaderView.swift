@@ -96,7 +96,9 @@ struct DetailHeaderView: View {
 
     /// "Article  example.com/story": the label says what it is, the address (shortened in the middle) says where.
     private func linkRow(_ label: String, url: URL, lucide icon: LucideIcon, tint: Color) -> some View {
-        Button { onURLTap(url) } label: {
+        Button {
+            onURLTap(url)
+        } label: {
             HStack(spacing: 8) {
                 icon.view(size: 12 * Theme.scale)
                     .foregroundStyle(tint)

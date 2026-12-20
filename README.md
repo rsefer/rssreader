@@ -12,12 +12,7 @@ when CloudKit is unavailable and are reconciled on the next successful sync.
 Keyboard shortcuts: J / Down Arrow and K / Up Arrow move through the feed list (on the Mac, as long as
 you are not typing in a field), and Command-K focuses the search field.
 
-To run the native macOS feed-scrolling regression checks:
-
-```sh
-swiftc -parse-as-library rssreader/UI/Feed/FeedSkipTracking.swift tests/FeedScrollChecks.swift -o /tmp/feed-scroll-checks
-/tmp/feed-scroll-checks
-```
+To run the native macOS feed-scrolling regression checks, use `make test-feed`.
 
 The checks briefly open a test window and exercise scrolling in a real SwiftUI
 list, including partial visibility, reverse scrolling, filtering, and fast jumps.
@@ -29,15 +24,10 @@ changes. When articles are set to open in an external browser, select Open in
 App in AI Summary to load the page in the app first. Summaries may contain
 mistakes.
 
-To run the standalone macOS article-summary checks, compile and run:
+To run the standalone macOS article-summary checks, use `make test-summary`.
 
-```sh
-swiftc -parse-as-library rssreader/UI/Detail/ArticleSummaryText.swift rssreader/UI/Detail/ArticleSummaryController.swift rssreader/UI/Web/WebView.swift rssreader/Core/EmbeddedWebNavigationPolicy.swift tests/ArticleSummaryChecks.swift -o /tmp/article-summary-checks
-/tmp/article-summary-checks --real-model
-```
-
-The on-device model check is optional; omit `--real-model` to run the other
-checks. Model-dependent checks are skipped when Apple Intelligence is unavailable.
+The on-device model check is optional: run `build/checks/article-summary-checks --real-model`
+after `make test-summary` to include it. Model-dependent checks are skipped when Apple Intelligence is unavailable.
 
 ## Testing
 
@@ -135,6 +125,7 @@ Run `make` or `make help` to list the available commands:
 | `make build-mac` | Build Debug for macOS without signing or installing |
 | `make build-ios` | Build Debug for iOS Simulator without installing |
 | `make check` | Check installer shell syntax and patch whitespace |
+| `make format` | Format the Swift sources with `swift-format` from Xcode |
 | `make test` | Run the unit tests and all standalone macOS checks |
 | `make test-unit` | Run the unit tests on macOS |
 | `make test-ios` | Run the unit tests in the configured simulator |
@@ -147,7 +138,7 @@ line (`Building ...: done`); a failure prints the compiler errors and the path o
 
 Pull requests run `make check`, `make test-dev`, and a build of the app and unit tests in GitHub
 Actions (`.github/workflows/ci.yml`). Its macOS runners are older than the app's target, so they
-cannot run the tests: run `make test-unit` locally. A merge to `main` publishes a release (`release.yml`).
+cannot run the tests: run `make test-unit` locally. A merge to `main` publishes an unsigned Apple silicon release (`release.yml`).
 
 Test executables are cached in `build/checks` and rebuilt when their sources
 change. Feed checks briefly open a test window. Summary checks skip

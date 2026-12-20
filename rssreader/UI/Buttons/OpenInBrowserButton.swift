@@ -7,18 +7,18 @@ import SwiftUI
 struct OpenInBrowserButton: View {
     @Environment(\.openURL) private var openURL
 
-		let item: FeedItem
+    let item: FeedItem
     var onOpen: (() -> Void)? = nil
 
     var body: some View {
-			if let url = item.url {
-				Button("Open in Browser", lucide: .compass) {
-					onOpen?()
-					openURL(url)
-				}
-				.help("Open in Browser")
-			} else {
-				EmptyView()
-			}
+        if let url = item.url {
+            Button("Open in Browser", lucide: .compass) {
+                onOpen?()
+                openURL(url)
+            }
+            .help("Open in Browser")
+        } else {
+            EmptyView()
+        }
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 struct FeedItem: Identifiable, Hashable {
-    let id: String           // Full GReader tag ID: "tag:google.com,2005:reader/item/..."
+    let id: String  // Full GReader tag ID: "tag:google.com,2005:reader/item/..."
     let title: String
     let publication: String  // Feed/origin title
     let author: String?
@@ -10,7 +10,7 @@ struct FeedItem: Identifiable, Hashable {
     let techmemeSummary: String?
     let articleThumbnailURL: URL?
     let publicationIconURL: URL?
-    let content: String      // HTML content from RSS summary/content
+    let content: String  // HTML content from RSS summary/content
     let publishedDate: Date
     let enclosureType: String?  // e.g., "audio/mpeg" for podcasts
     let isRead: Bool

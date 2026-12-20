@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct OpenSettingsButton: View {
-	let openSettings: () -> Void
+    let openSettings: () -> Void
 
-	var body: some View {
-		Button("Settings", lucide: .settings) {
-			openSettings()
-		}
-		.help("Settings")
-		
-	}
+    var body: some View {
+        Button("Settings", lucide: .settings) {
+            openSettings()
+        }
+        .help("Settings")
+
+    }
 }

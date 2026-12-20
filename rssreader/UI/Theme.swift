@@ -67,9 +67,10 @@ extension Color {
         #else
         let lightColor = NSColor(light)
         let darkColor = NSColor(dark)
-        self.init(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkColor : lightColor
-        })
+        self.init(
+            nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkColor : lightColor
+            })
         #endif
     }
 }

@@ -46,12 +46,13 @@ enum KarakeepClient {
 
     static func serverURL(from value: String) throws -> URL {
         guard let components = URLComponents(string: value.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let scheme = components.scheme?.lowercased(),
-              ["http", "https"].contains(scheme),
-              let host = components.host, !host.isEmpty,
-              components.user == nil, components.password == nil,
-              components.query == nil, components.fragment == nil,
-              let url = components.url else {
+            let scheme = components.scheme?.lowercased(),
+            ["http", "https"].contains(scheme),
+            let host = components.host, !host.isEmpty,
+            components.user == nil, components.password == nil,
+            components.query == nil, components.fragment == nil,
+            let url = components.url
+        else {
             throw APIError.invalidServerURL
         }
         return url
@@ -62,8 +63,9 @@ enum KarakeepClient {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw APIError.missingAPIKey }
         guard let scheme = articleURL.scheme?.lowercased(),
-              ["http", "https"].contains(scheme),
-              let host = articleURL.host, !host.isEmpty else {
+            ["http", "https"].contains(scheme),
+            let host = articleURL.host, !host.isEmpty
+        else {
             throw APIError.invalidArticleURL
         }
 
@@ -91,10 +93,11 @@ enum KarakeepClient {
         let baseURL = try serverURL(from: server)
         let allowedCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
         guard !bookmarkID.isEmpty,
-              let encodedID = bookmarkID.addingPercentEncoding(withAllowedCharacters: allowedCharacters),
-              var webComponents = URLComponents(
+            let encodedID = bookmarkID.addingPercentEncoding(withAllowedCharacters: allowedCharacters),
+            var webComponents = URLComponents(
                 url: baseURL.appendingPathComponent("dashboard/preview"), resolvingAgainstBaseURL: false
-              ) else {
+            )
+        else {
             throw APIError.invalidResponse
         }
         webComponents.percentEncodedPath += "/" + encodedID
@@ -116,7 +119,8 @@ enum KarakeepClient {
                 let id: String
             }
             guard let bookmark = try? JSONDecoder().decode(Bookmark.self, from: data),
-                  !bookmark.id.isEmpty else {
+                !bookmark.id.isEmpty
+            else {
                 throw APIError.invalidResponse
             }
             return response.statusCode == 201

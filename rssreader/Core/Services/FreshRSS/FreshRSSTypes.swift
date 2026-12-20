@@ -55,7 +55,7 @@ nonisolated struct GReaderSubscriptionItem: Codable, Sendable {
 // MARK: - Public subscription model
 
 nonisolated struct FeedSubscription: Identifiable, Hashable, Sendable {
-    let id: String    // GReader stream ID, e.g. "feed/https://..."
+    let id: String  // GReader stream ID, e.g. "feed/https://..."
     let title: String
 }
 
@@ -86,7 +86,8 @@ nonisolated enum FreshRSSError: LocalizedError {
         case .invalidServerURL:
             return "Invalid server URL. Use a host like example.com or a full URL like https://example.com."
         case .insecureServerURL(let host):
-            return "\(host) is using http://, which iOS and macOS block for internet hosts. Switch the server URL to https://, or use an IP address or a .local hostname for a server on your local network."
+            return
+                "\(host) is using http://, which iOS and macOS block for internet hosts. Switch the server URL to https://, or use an IP address or a .local hostname for a server on your local network."
         case .keychain(let detail):
             return "Keychain error: \(detail)"
         }
@@ -121,7 +122,7 @@ enum ThumbnailDisplayMode: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .articleThumbnail: return "Article Thumbnails"
-        case .favicon:          return "Site Favicons"
+        case .favicon: return "Site Favicons"
         }
     }
 }

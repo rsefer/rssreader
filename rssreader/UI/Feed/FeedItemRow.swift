@@ -12,7 +12,7 @@ struct FeedItemRow: View {
     private var primaryThumbnailURL: URL? {
         switch thumbnailDisplayMode {
         case .articleThumbnail: return item.articleThumbnailURL
-        case .favicon:          return item.googleFaviconURL
+        case .favicon: return item.googleFaviconURL
         }
     }
 
@@ -151,9 +151,9 @@ private struct FormatBadge: View {
 
     private var color: Color {
         switch format {
-        case "Video":   return Theme.danger
+        case "Video": return Theme.danger
         case "Podcast": return Theme.warning
-        default:        return Theme.info
+        default: return Theme.info
         }
     }
 }

@@ -10,18 +10,19 @@ struct FeedItemMapperTests {
     }
 
     @Test func mapsAGReaderItemToAFeedItem() throws {
-        let gItem = try decodeItem("""
-        {
-          "id": "tag:google.com,2005:reader/item/1",
-          "title": "Hello",
-          "published": 1700000000,
-          "categories": ["user/-/state/com.google/read"],
-          "canonical": [{"href": "https://news.example/a"}],
-          "summary": {"content": "<p><img src=\\"/img/a.png\\"></p>"},
-          "origin": {"title": "Example News", "htmlUrl": "https://news.example", "streamId": "feed/https://news.example/rss"},
-          "author": "Ada Lovelace"
-        }
-        """)
+        let gItem = try decodeItem(
+            """
+            {
+              "id": "tag:google.com,2005:reader/item/1",
+              "title": "Hello",
+              "published": 1700000000,
+              "categories": ["user/-/state/com.google/read"],
+              "canonical": [{"href": "https://news.example/a"}],
+              "summary": {"content": "<p><img src=\\"/img/a.png\\"></p>"},
+              "origin": {"title": "Example News", "htmlUrl": "https://news.example", "streamId": "feed/https://news.example/rss"},
+              "author": "Ada Lovelace"
+            }
+            """)
 
         let item = try #require(mapper.makeFeedItem(from: gItem))
 
@@ -47,14 +48,17 @@ struct FeedItemMapperTests {
     }
 
     @Test func prefersImageEnclosuresForThumbnails() throws {
-        let item = try #require(mapper.makeFeedItem(from: decodeItem("""
-        {
-          "id": "x",
-          "alternate": [{"href": "https://news.example/a"}],
-          "enclosure": [{"href": "https://cdn.example/cover.jpg", "type": "image/jpeg"}],
-          "summary": {"content": "<img src=\\"https://other.example/inline.png\\">"}
-        }
-        """)))
+        let item = try #require(
+            mapper.makeFeedItem(
+                from: decodeItem(
+                    """
+                    {
+                      "id": "x",
+                      "alternate": [{"href": "https://news.example/a"}],
+                      "enclosure": [{"href": "https://cdn.example/cover.jpg", "type": "image/jpeg"}],
+                      "summary": {"content": "<img src=\\"https://other.example/inline.png\\">"}
+                    }
+                    """)))
 
         #expect(item.articleThumbnailURL?.absoluteString == "https://cdn.example/cover.jpg")
     }
@@ -99,10 +103,10 @@ struct FeedItemMapperTests {
     @Test func extractsTechmemeSummaryAndArticleLink() throws {
         let pageURL = try #require(URL(string: "https://techmeme.com/261127/p1"))
         let html = """
-        <div class="ii"><a class="ourh" href="https://news.example/story">Headline</a>
-        <cite>Jane Doe / <a href="https://news.example">The Verge</a>:</cite>
-        <strong>Headline</strong>&nbsp; &mdash; &nbsp;Short summary here.</div>
-        """
+            <div class="ii"><a class="ourh" href="https://news.example/story">Headline</a>
+            <cite>Jane Doe / <a href="https://news.example">The Verge</a>:</cite>
+            <strong>Headline</strong>&nbsp; &mdash; &nbsp;Short summary here.</div>
+            """
 
         let metadata = mapper.parseTechmemeMetadata(from: html, pageURL: pageURL)
 

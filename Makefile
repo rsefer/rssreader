@@ -6,7 +6,7 @@ SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/Core/EmbeddedWebNavigationPolicy.swift \
 	tests/ArticleSummaryChecks.swift
 
-.PHONY: help dev install install-mac install-iphone send-iphone send-iphone-stop tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator screenshots simulators devices build-mac build-ios check test test-unit test-ios test-feed test-summary test-dev
+.PHONY: help dev install install-mac install-iphone send-iphone send-iphone-stop tailnet-capture tailnet-setup tailnet-start tailnet-stop tailnet-status install-simulator screenshots simulators devices build-mac build-ios check format test test-unit test-ios test-feed test-summary test-dev
 
 help:
 	@printf '%s\n' \
@@ -26,6 +26,7 @@ help:
 		'make build-mac      Build Debug for macOS without signing or installing' \
 		'make build-ios      Build Debug for iOS Simulator without installing' \
 		'make check          Check shell syntax and patch whitespace' \
+		'make format         Format the Swift sources with swift-format (.swift-format)' \
 		'make test           Run the unit tests and all standalone macOS checks' \
 		'make test-unit      Run the unit-test target on macOS' \
 		'make test-ios       Run the unit-test target in the configured simulator' \
@@ -114,6 +115,9 @@ check:
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/dev_simulator.py
 	python3 -c "import json; json.load(open('t3.json'))"
 	git diff --check
+
+format:
+	xcrun swift-format format --in-place --configuration .swift-format $$(git ls-files '*.swift')
 
 test: test-unit test-feed test-summary test-dev
 

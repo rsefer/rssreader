@@ -27,12 +27,13 @@ struct ScrollCheckList: View {
         #else
         .listStyle(.plain)
         #endif
-        .modifier(FeedSkipTracking(
-            itemIDs: (state.firstItem..<80).map(String.init),
-            context: state.firstItem
-        ) { ids in
-            state.skipped.formUnion(ids.compactMap(Int.init))
-        })
+        .modifier(
+            FeedSkipTracking(
+                itemIDs: (state.firstItem..<80).map(String.init),
+                context: state.firstItem
+            ) { ids in
+                state.skipped.formUnion(ids.compactMap(Int.init))
+            })
     }
 }
 

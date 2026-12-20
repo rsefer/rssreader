@@ -47,19 +47,19 @@ struct FeedKeyboardNavigation: NSViewRepresentable {
 
         private func handle(_ event: NSEvent) -> Bool {
             guard let window = view?.window, event.window === window, window.isKeyWindow,
-                  window.attachedSheet == nil,
-                  event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
-                  !PlatformCapabilities.isTextInputFocused()
+                window.attachedSheet == nil,
+                event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+                !PlatformCapabilities.isTextInputFocused()
             else { return false }
 
             switch event.keyCode {
-            case 38: // J
+            case 38:  // J
                 selectNext()
-            case 40: // K
+            case 40:  // K
                 selectPrevious()
-            case 125 where !isWebContentFocused(in: window): // down arrow
+            case 125 where !isWebContentFocused(in: window):  // down arrow
                 selectNext()
-            case 126 where !isWebContentFocused(in: window): // up arrow
+            case 126 where !isWebContentFocused(in: window):  // up arrow
                 selectPrevious()
             default:
                 return false

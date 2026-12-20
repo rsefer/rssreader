@@ -6,10 +6,10 @@ enum PreviewSampleData {
     static let previewFrame = CGSize(width: 900, height: 600)
 
     static let subscriptions: [FeedSubscription] = [
-				FeedSubscription(id: "feed/https://www.techmeme.com/feed.xml", title: "Techmeme"),
+        FeedSubscription(id: "feed/https://www.techmeme.com/feed.xml", title: "Techmeme"),
         FeedSubscription(id: "feed/https://daringfireball.net/feeds/main", title: "Daring Fireball"),
         FeedSubscription(id: "feed/https://developer.apple.com/news/rss/news.rss", title: "Apple Developer News"),
-        FeedSubscription(id: "feed/https://www.theverge.com/rss/index.xml", title: "The Verge")
+        FeedSubscription(id: "feed/https://www.theverge.com/rss/index.xml", title: "The Verge"),
     ]
 
     static func items(count: Int = 10, subscriptions: [FeedSubscription] = subscriptions) -> [FeedItem] {
@@ -22,10 +22,12 @@ enum PreviewSampleData {
             let feedHost = URL(string: feedURLString)?.host ?? "example.com"
 
             // Keep the first item on a guaranteed-live page so detail previews can load real web content.
-            let articleURL = index == 0
+            let articleURL =
+                index == 0
                 ? URL(string: "https://nytimes.com")
                 : URL(string: "https://\(feedHost)/articles/sample-\(index + 1)")
-            let techmemeURL = index.isMultiple(of: 4)
+            let techmemeURL =
+                index.isMultiple(of: 4)
                 ? URL(string: "https://www.techmeme.com/\(2026 - (index % 2))/\(String(format: "%02d", (index % 12) + 1))/a\(String(format: "%04d", index + 10)).htm")
                 : nil
             let thumbnailURL = URL(string: "https://picsum.photos/seed/rssreader-\(index + 1)/640/360")
@@ -44,9 +46,9 @@ enum PreviewSampleData {
                 articleThumbnailURL: thumbnailURL,
                 publicationIconURL: publicationIconURL,
                 content: """
-                <p>This is preview content for item \(index + 1).</p>
-                <p>Use this data to validate list rendering, metadata, and detail layouts in SwiftUI previews.</p>
-                """,
+                    <p>This is preview content for item \(index + 1).</p>
+                    <p>Use this data to validate list rendering, metadata, and detail layouts in SwiftUI previews.</p>
+                    """,
                 publishedDate: now.addingTimeInterval(TimeInterval(-(index * 45 * 60))),
                 enclosureType: index.isMultiple(of: 5) ? "audio/mpeg" : nil,
                 isRead: isRead,

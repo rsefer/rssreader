@@ -26,7 +26,7 @@ private final class ThumbnailURLPolicy {
     private let maxRememberedFailures = 500
 
     private let disallowedExtensions: Set<String> = [
-        "html", "htm", "php", "asp", "aspx", "jsp", "cgi", "cfm"
+        "html", "htm", "php", "asp", "aspx", "jsp", "cgi", "cfm",
     ]
 
     private init() {}

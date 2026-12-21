@@ -10,6 +10,10 @@ import SwiftUI
 @main
 struct rssreaderApp: App {
 
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
+
     @StateObject private var service = AppBootstrap.makeService()
 
     init() {
@@ -42,6 +46,16 @@ struct rssreaderApp: App {
 
     }
 }
+
+#if os(macOS)
+/// Puts the chosen Dock icon back at launch (the Mac keeps it only while the app runs).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !AppBootstrap.isRunningTests else { return }
+        AppIconChoice.applyStored()
+    }
+}
+#endif
 
 private struct ContentViewPreviewContainer: View {
 

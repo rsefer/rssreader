@@ -33,6 +33,7 @@ struct SettingsView: View {
 
     enum SettingsTab: String, Hashable, CaseIterable {
         case read
+        case appearance
         case connection
         case autoRefresh
         case karakeep
@@ -45,6 +46,8 @@ struct SettingsView: View {
             switch self {
             case .read:
                 return "Reading"
+            case .appearance:
+                return "Appearance"
             case .connection:
                 return "Connection"
             case .autoRefresh:
@@ -58,6 +61,8 @@ struct SettingsView: View {
             switch self {
             case .read:
                 return "Article thumbnails and browsing"
+            case .appearance:
+                return "App icon"
             case .connection:
                 return "FreshRSS account and diagnostics"
             case .autoRefresh:
@@ -71,6 +76,8 @@ struct SettingsView: View {
             switch self {
             case .read:
                 return .bookOpen
+            case .appearance:
+                return .sun
             case .connection:
                 return .network
             case .autoRefresh:
@@ -174,6 +181,8 @@ struct SettingsView: View {
         switch selectedTab {
         case .read:
             ReadingSettingsTabView()
+        case .appearance:
+            AppearanceSettingsTabView()
         case .connection:
             ConnectionSettingsTabView(
                 url: $url,
@@ -200,6 +209,10 @@ struct SettingsView: View {
         TabView(selection: $selectedTab) {
             Tab("Reading", image: LucideIcon.bookOpen.assetName, value: SettingsTab.read) {
                 ReadingSettingsTabView()
+            }
+
+            Tab("Appearance", image: LucideIcon.sun.assetName, value: SettingsTab.appearance) {
+                AppearanceSettingsTabView()
             }
 
             Tab("Connection", image: LucideIcon.network.assetName, value: SettingsTab.connection) {

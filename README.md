@@ -53,10 +53,6 @@ Icons come from [Lucide](https://lucide.dev) (ISC licence), not SF Symbols. `Luc
 icons in use; `python3 scripts/lucide_icons.py` vendors the matching SVGs into `rssreader/Lucide.xcassets`. To add one, add a
 case and run the script, then use `Label("Title", lucide: .name)`, `Button("Title", lucide: .name)` or `LucideIcon.name.view(size:)`.
 
-## App icon
-
-`rssreader/Icon.icon` is the Sefer Design Co. Reader icon from [SeferDesign/brand](https://github.com/SeferDesign/brand) (`images/icons/reader-light.svg` and `reader-dark.svg`), split into full-bleed layers so the system applies its own mask. Update the layer SVGs in `Icon.icon/Assets` when the brand icon changes.
-
 ## Demo mode and screenshots
 
 Launch with the `-demo-data` argument (or `RSSREADER_DEMO=1`) to run the app against

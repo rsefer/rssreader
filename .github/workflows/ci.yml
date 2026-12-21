@@ -1,9 +1,8 @@
 name: CI
 
 # Checks every pull request before it is merged (a merge to main publishes a release, see release.yml).
-# `scripts` is quick and runs on Linux. `build` compiles the app and its tests on macOS without signing. It cannot run the
-# tests: GitHub's macOS runners are on macOS 26 and the app targets 27, so `make test-unit` (and `make test-ios`) are run
-# locally.
+# `scripts` is quick and runs on Linux. `build` compiles the app and its tests on the macOS 27 (Xcode 27) runner without signing.
+# It does not run the tests: `make test-unit` (and `make test-ios`) are run locally.
 on:
   pull_request:
   workflow_dispatch:
@@ -30,7 +29,8 @@ jobs:
         run: make test-dev
 
   build:
-    runs-on: macos-latest
+    # The app targets macOS 27 and the brand package needs Swift tools 6.4, so this is the Xcode 27 image (`macos-latest` is on Xcode 26).
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

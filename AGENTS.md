@@ -52,3 +52,9 @@ This document serves as a guide to leveraging agents for working within this rep
 "**What I need from you**" section. Numbered, one concrete action per item: exactly what to do, where (which site, app, file or person), and what to send back. e.g. "Log into CommBank NetBank and export Jan to Jun 2026 as CSV, then drop it in 'inbox/'", not "I need the bank data'.
 - If there are several, put the quickest or most blocking one first, and say what you'll get on with in the meantime.
 - Never bury a request for me in the middle of a long update.
+
+## Brand and style
+- Follow the Sefer Design Co. guidelines in `node_modules/@seferdesign/brand/guidelines/` (npm), or
+  https://github.com/SeferDesign/brand/tree/main/guidelines (Swift apps). Take colors, type, radius and motion from the brand
+  package (`BrandTheme`, CSS variables), never a literal value, and icons from Lucide.
+- Where this file and the guidelines disagree, this file wins for this app; say so in the PR so the guideline can change.

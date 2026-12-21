@@ -1,3 +1,5 @@
+import SeferBrand
+import SeferUI
 import SwiftUI
 
 struct FeedView: View {
@@ -109,24 +111,24 @@ struct FeedView: View {
 
     private var searchField: some View {
         HStack(spacing: 6) {
-            LucideIcon.search.view(size: 12).foregroundStyle(Theme.secondary)
+            LucideIcon.search.view(size: 12).foregroundStyle(Brand.mutedForeground)
             TextField("Search articles", text: $service.searchText)
                 .textFieldStyle(.plain)
                 .focused($isSearchFocused)
-                .font(Theme.small)
+                .font(BrandFont.small)
             if !service.searchText.isEmpty {
                 Button("Clear Search", lucide: .circleX) { service.searchText = "" }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
-                    .foregroundStyle(Theme.tertiary)
+                    .foregroundStyle(Brand.subtleForeground)
                     .transition(.opacity)
             }
         }
         .softAnimation(.touchFade, value: service.searchText.isEmpty)
         .padding(.horizontal, 8)
         .frame(height: searchFieldHeight)
-        .background(Theme.canvas, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.divider, lineWidth: 1))
+        .background(Brand.background, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Brand.divider, lineWidth: 1))
     }
 
     #if os(macOS)
@@ -150,7 +152,7 @@ struct FeedView: View {
                         let isSelected = selectedItemIDs.contains(item.id)
                         feedRow(item, index: index)
                             .padding(.horizontal, 10)
-                            .background(isSelected ? Theme.selected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                            .background(isSelected ? Brand.selected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                             .softAnimation(.touchFade, value: isSelected)
                             .padding(.horizontal, 6)
                             .overlay(alignment: .bottom) { Hairline().padding(.horizontal, 16) }
@@ -248,11 +250,11 @@ struct FeedView: View {
                                 let isRead = service.isMarkedRead(item)
                                 feedRow(item, index: index)
                                     .tag(item.id)
-                                    .listRowBackground(selectedItemIDs.contains(item.id) ? Theme.selected : Theme.canvas)
+                                    .listRowBackground(selectedItemIDs.contains(item.id) ? Brand.selected : Brand.background)
                                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                         ToggleItemReadStatusButton(item: item)
                                             .environmentObject(service)
-                                            .tint(isRead ? Theme.warning : Theme.info)
+                                            .tint(isRead ? Brand.warning : Brand.info)
                                     }
                                     .onAppear {
                                         if hasMoreItems && item.id == lastVisibleID {
@@ -287,9 +289,9 @@ struct FeedView: View {
             #endif
         }
         #if os(macOS)
-        .background(Theme.sidebar)
+        .background(Brand.sidebar)
         #else
-        .background(Theme.canvas)
+        .background(Brand.background)
         #endif
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle("")

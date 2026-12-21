@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct FeedEmptyStateView: View {
@@ -30,7 +31,7 @@ struct FeedEmptyStateView: View {
                 VStack(spacing: 10) {
                     LucideIcon.circleCheck.view(size: 34)
                         .font(.largeTitle)
-                        .foregroundStyle(Theme.success)
+                        .foregroundStyle(Brand.success)
                     Text("No new items.")
                         .font(.headline)
                 }

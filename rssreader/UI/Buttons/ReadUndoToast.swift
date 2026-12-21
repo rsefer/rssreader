@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 /// Offers to take back "Mark All as Read" for a few seconds, since it can touch hundreds of articles.
@@ -12,25 +13,25 @@ struct ReadUndoToast: ViewModifier {
                     let message = "\(undo.itemIDs.count) marked as read"
                     HStack(spacing: 8) {
                         LucideIcon.circleCheck.view(size: 14)
-                            .foregroundStyle(Theme.success)
+                            .foregroundStyle(Brand.success)
                             .accessibilityHidden(true)
                         Text(message)
-                            .font(Theme.small)
-                            .foregroundStyle(Theme.primary)
+                            .font(BrandFont.small)
+                            .foregroundStyle(Brand.foreground)
                             .lineLimit(1)
                         Button("Undo") { Task { await service.undoMarkAllAsRead() } }
                             .buttonStyle(.plain)
-                            .font(Theme.small.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
+                            .font(BrandFont.small.weight(.semibold))
+                            .foregroundStyle(Brand.primary)
                         Button("Dismiss", lucide: .circleX) { service.dismissReadUndo() }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.plain)
-                            .foregroundStyle(Theme.tertiary)
+                            .foregroundStyle(Brand.subtleForeground)
                     }
                     .padding(.vertical, 8)
                     .padding(.horizontal, 14)
                     .background(.regularMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.divider, lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(Brand.divider, lineWidth: 1))
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)

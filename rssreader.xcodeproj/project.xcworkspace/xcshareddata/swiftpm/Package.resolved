@@ -1,6 +1,15 @@
 {
-  "originHash" : "917a2b512148612347b307b5f8d624e74df48af36fa322c80901a86fc0e1317f",
+  "originHash" : "d69d0f62557ab07791e86dcfaaf9a1b1ed822eaceeac3f732999bab387a431fd",
   "pins" : [
+    {
+      "identity" : "brand",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SeferDesign/brand.git",
+      "state" : {
+        "revision" : "2e7713709cb6857f958d7b098a91f908691a6cc1",
+        "version" : "2026.12.1"
+      }
+    },
     {
       "identity" : "kingfisher",
       "kind" : "remoteSourceControl",

@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct KarakeepSettingsTabView: View {
@@ -74,7 +75,7 @@ struct KarakeepSettingsTabView: View {
         if let message {
             Label(message, lucide: isError ? .triangleAlert : .circleCheck)
                 .font(.caption)
-                .foregroundStyle(isError ? Theme.danger : Color.secondary)
+                .foregroundStyle(isError ? Brand.danger : Color.secondary)
         }
     }
 

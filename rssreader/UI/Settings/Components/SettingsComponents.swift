@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 #if os(macOS)
@@ -10,12 +11,12 @@ struct SettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(Theme.heading)
-                    .foregroundStyle(Theme.primary)
+                    .font(BrandFont.heading)
+                    .foregroundStyle(Brand.foreground)
                 if let subtitle {
                     Text(subtitle)
-                        .font(Theme.small)
-                        .foregroundStyle(Theme.secondary)
+                        .font(BrandFont.small)
+                        .foregroundStyle(Brand.mutedForeground)
                 }
             }
 
@@ -26,8 +27,8 @@ struct SettingsCard<Content: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.divider, lineWidth: 1))
+        .background(Brand.raised, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Brand.divider, lineWidth: 1))
     }
 }
 
@@ -40,10 +41,10 @@ struct SettingsRow<Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(Theme.body)
+                    .font(BrandFont.body)
                 if let detail {
                     Text(detail)
-                        .font(Theme.small)
+                        .font(BrandFont.small)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -79,8 +80,8 @@ extension View {
     func themedForm() -> some View {
         formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .background(Theme.sidebar)
-            .listRowBackground(Theme.canvas)
-            .listRowSeparatorTint(Theme.divider)
+            .background(Brand.sidebar)
+            .listRowBackground(Brand.background)
+            .listRowSeparatorTint(Brand.divider)
     }
 }

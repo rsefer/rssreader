@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 /// The list's title, which is also where you change what the list shows: New, Today or Archive, or a single feed. Nothing else
@@ -50,11 +51,11 @@ struct FeedScopeMenu: View {
     private var label: some View {
         HStack(spacing: 6) {
             Text(currentTitle)
-                .font(Theme.title3)
-                .foregroundStyle(Theme.primary)
+                .font(BrandFont.listTitle)
+                .foregroundStyle(Brand.foreground)
                 .lineLimit(1)
             LucideIcon.chevronDown.view(size: 12)
-                .foregroundStyle(Theme.tertiary)
+                .foregroundStyle(Brand.subtleForeground)
         }
         .contentShape(Rectangle())
     }

@@ -1,3 +1,5 @@
+import SeferBrand
+import SeferUI
 import SwiftUI
 
 struct DetailView: View {
@@ -80,7 +82,7 @@ struct DetailView: View {
             if isHeaderVisible {
                 header
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.raised)
+                    .background(Brand.raised)
                     .transition(.move(edge: .top).combined(with: .opacity))
 
                 Hairline()
@@ -335,7 +337,7 @@ struct DetailView: View {
                 if let urlFieldError {
                     Text(urlFieldError)
                         .font(.caption)
-                        .foregroundStyle(Theme.danger)
+                        .foregroundStyle(Brand.danger)
                         .transition(.opacity)
                 }
             }
@@ -343,7 +345,7 @@ struct DetailView: View {
         .softAnimation(.viewTransition, value: urlBarAnimationState)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(Theme.raised)
+        .background(Brand.raised)
     }
 
     private func externalBrowserPane(url: URL) -> some View {

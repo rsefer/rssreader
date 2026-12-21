@@ -25,7 +25,7 @@ help:
 		'make devices        List available devices and their identifiers' \
 		'make build-mac      Build Debug for macOS without signing or installing' \
 		'make build-ios      Build Debug for iOS Simulator without installing' \
-		'make check          Check shell syntax and patch whitespace' \
+		'make check          Check shell syntax, brand literals (no color or SF Symbol literals) and patch whitespace' \
 		'make format         Format the Swift sources with swift-format (.swift-format)' \
 		'make test           Run the unit tests and all standalone macOS checks' \
 		'make test-unit      Run the unit-test target on macOS' \
@@ -114,6 +114,7 @@ check:
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/tailnet/tunnel_relay.py
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/dev_simulator.py
 	python3 -c "import json; json.load(open('t3.json'))"
+	npx --yes @seferdesign/brand@2026.12.1 literals . --kind apple
 	git diff --check
 
 format:

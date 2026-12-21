@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct SettingsView: View {
@@ -154,7 +155,7 @@ struct SettingsView: View {
                 .padding(.vertical, 20)
                 .frame(maxWidth: 760, alignment: .leading)
             }
-            .background(Theme.canvas)
+            .background(Brand.background)
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
                     ControlGroup {
@@ -302,11 +303,11 @@ struct SettingsView: View {
         switch result {
         case .success(let msg):
             Label(msg, lucide: .circleCheck)
-                .foregroundStyle(Theme.success)
+                .foregroundStyle(Brand.success)
                 .font(.caption)
         case .failure(let msg):
             Label(msg, lucide: .circleX)
-                .foregroundStyle(Theme.danger)
+                .foregroundStyle(Brand.danger)
                 .font(.caption)
         }
     }

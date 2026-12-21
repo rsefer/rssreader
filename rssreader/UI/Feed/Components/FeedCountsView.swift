@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct FeedCountsView: View {
@@ -30,8 +31,8 @@ struct FeedCountsView: View {
 
     var body: some View {
         Text(service.isAuthenticated ? countLabel : "Not connected")
-            .font(short ? Theme.tiny : Theme.small)
-            .foregroundStyle(Theme.secondary)
+            .font(short ? BrandFont.tiny : BrandFont.small)
+            .foregroundStyle(Brand.mutedForeground)
             .lineLimit(1)
             .contentTransition(.numericText())
             .softAnimation(.softFade, value: countLabel)

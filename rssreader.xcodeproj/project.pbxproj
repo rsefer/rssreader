@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A3A26E622FAE182B000CE14E /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = A3A26E612FAE182B000CE14E /* Kingfisher */; };
+		265585474405583F81862BF4 /* SeferBrand in Frameworks */ = {isa = PBXBuildFile; productRef = BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */; };
+		FAD8959CD21C7B78810C5802 /* SeferUI in Frameworks */ = {isa = PBXBuildFile; productRef = 23706D2CBEB72027983E4B76 /* SeferUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +53,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A3A26E622FAE182B000CE14E /* Kingfisher in Frameworks */,
+				265585474405583F81862BF4 /* SeferBrand in Frameworks */,
+				FAD8959CD21C7B78810C5802 /* SeferUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -96,6 +100,8 @@
 			name = rssreader;
 			packageProductDependencies = (
 				A3A26E612FAE182B000CE14E /* Kingfisher */,
+				BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */,
+				23706D2CBEB72027983E4B76 /* SeferUI */,
 			);
 			productName = rssreader;
 			productReference = A3A26E482FAE1777000CE14E /* Reader.app */;
@@ -154,6 +160,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A3A26E602FAE182B000CE14E /* XCRemoteSwiftPackageReference "Kingfisher" */,
+				4DA5635E9F50BFD7523B88B3 /* XCRemoteSwiftPackageReference "brand" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A3A26E492FAE1777000CE14E /* Products */;
@@ -544,6 +551,14 @@
 				minimumVersion = 8.9.0;
 			};
 		};
+		4DA5635E9F50BFD7523B88B3 /* XCRemoteSwiftPackageReference "brand" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SeferDesign/brand.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2026.12.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -551,6 +566,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A3A26E602FAE182B000CE14E /* XCRemoteSwiftPackageReference "Kingfisher" */;
 			productName = Kingfisher;
+		};
+		BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4DA5635E9F50BFD7523B88B3 /* XCRemoteSwiftPackageReference "brand" */;
+			productName = SeferBrand;
+		};
+		23706D2CBEB72027983E4B76 /* SeferUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4DA5635E9F50BFD7523B88B3 /* XCRemoteSwiftPackageReference "brand" */;
+			productName = SeferUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -299,14 +299,18 @@ struct FeedView: View {
         .navigationTitle("")
         #if os(iOS)
         .toolbar {
+            // The icons stay neutral; the accent colour is for selection and emphasis, not for every control.
             ToolbarItemGroup(placement: .navigation) {
                 OpenSettingsButton(openSettings: openSettings)
+                .tint(Brand.foreground)
             }
             ToolbarItemGroup(placement: .primaryAction) {
                 SyncButton()
                 .environmentObject(service)
+                .tint(Brand.foreground)
                 MarkAllAsReadButton()
                 .environmentObject(service)
+                .tint(Brand.foreground)
             }
         }
         .toolbarTitleDisplayMode(.inline)

@@ -1,46 +1,49 @@
 {
-  "fill-specializations" : [
-    {
-      "value" : "automatic"
-    },
-    {
-      "appearance" : "light",
-      "value" : "automatic"
-    }
-  ],
-  "groups" : [
-    {
-      "hidden" : false,
-      "layers" : [
-        {
-          "glass" : false,
-          "hidden" : false,
-          "image-name" : "SVG Image.svg",
-          "name" : "SVG Image",
-          "position" : {
-            "scale" : 1.25,
-            "translation-in-points" : [
-              12,
-              -12
-            ]
-          }
-        }
-      ],
-      "name" : "Light",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
-      }
-    }
-  ],
-  "supported-platforms" : {
-    "circles" : [
-      "watchOS"
-    ],
-    "squares" : "shared"
+ "fill-specializations": [
+  {
+   "value": {
+    "solid": "srgb:0.98039,0.98039,0.98431,1.00000"
+   }
+  },
+  {
+   "appearance": "dark",
+   "value": {
+    "solid": "srgb:0.10588,0.10980,0.12157,1.00000"
+   }
   }
+ ],
+ "groups": [
+  {
+   "layers": [
+    {
+     "glass": false,
+     "image-name": "reader-light.svg",
+     "image-name-specializations": [
+      {
+       "value": "reader-light.svg"
+      },
+      {
+       "appearance": "dark",
+       "value": "reader-dark.svg"
+      }
+     ],
+     "name": "Reader"
+    }
+   ],
+   "shadow": {
+    "kind": "neutral",
+    "opacity": 0.5
+   },
+   "translucency": {
+    "enabled": false,
+    "value": 0.5
+   }
+  }
+ ],
+ "supported-platforms": {
+  "circles": [
+   "watchOS"
+  ],
+  "squares": "shared"
+ }
 }

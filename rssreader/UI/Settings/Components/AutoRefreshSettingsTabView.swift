@@ -9,7 +9,7 @@ struct AutoRefreshSettingsTabView: View {
         VStack(alignment: .leading, spacing: 14) {
             autoRefreshSection
 
-            Text("Automatic refresh only runs while the app is open and active.")
+            Text("Reader refreshes while it is open, and when you switch back to it after a few minutes away.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -29,7 +29,7 @@ struct AutoRefreshSettingsTabView: View {
         #if os(macOS)
         SettingsCard(
             title: "Automatic Refresh",
-            subtitle: "Keep feeds synced while the app is active"
+            subtitle: "Keep feeds synced while the app is open"
         ) {
             autoRefreshContent
         }
@@ -67,9 +67,11 @@ struct AutoRefreshSettingsTabView: View {
         }
 
         #if !os(macOS)
-        Text("When enabled, feeds sync automatically while the app is active.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        Text(
+            "When enabled, feeds sync automatically while the app is open and when you return to it. iOS may also refresh them in the background from time to time, so you open to the latest articles. How often is up to iOS."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
         #endif
     }
 

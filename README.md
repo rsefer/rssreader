@@ -29,6 +29,22 @@ To run the standalone macOS article-summary checks, use `make test-summary`.
 The on-device model check is optional: run `build/checks/article-summary-checks --real-model`
 after `make test-summary` to include it. Model-dependent checks are skipped when Apple Intelligence is unavailable.
 
+## Offline reading, folders and background refresh
+
+Each sync is saved to Application Support (`FeedCache`, one file per list and account, excluded from backups), so the app opens on
+the last synced New, Today or Archive list, with its read state, even when the server is unreachable. Archive keeps the newest
+300 articles. A sync replaces it as soon as the server answers.
+
+The Feeds menu groups feeds by their FreshRSS category. Choose "All in <folder>" to read a whole folder. In New, feeds with
+nothing unread are hidden (the server's unread counts decide; they are not shown). Choosing a feed or folder asks the server for
+that feed alone, so Archive reaches its older articles (up to 1,000 per feed) instead of filtering the newest 1,000 of everything.
+Only the full lists are cached for offline use; with a feed chosen and no connection the cached list is filtered on the device.
+
+Reader refreshes on a timer while it is open (the Mac keeps going behind other windows) and when you switch back to it after more
+than five minutes (or the interval, if shorter). On iPhone and iPad, iOS also wakes it now and then (`BackgroundRefresh`, enabled by
+`Config/Info-iOS.plist`) to sync; how often is iOS's call, and it never sets a badge or sends a notification. The Keychain items
+are readable after the first unlock so this works while the phone is locked.
+
 ## Testing
 
 Unit tests live in `rssreaderTests` (Swift Testing, hosted by the app). They cover the

@@ -74,9 +74,17 @@ final class ContentLogic: ObservableObject {
     func handleScenePhase(_ phase: ScenePhase, service: FreshRSSService) {
         if phase == .active {
             startAutoSyncLoop(using: service)
-        } else {
-            stopAutoSyncLoop()
+            Task { await syncIfStaleOnForeground(using: service) }
+            return
         }
+        #if os(iOS)
+        // iOS suspends the app soon after this; it wakes it for a refresh instead (see `BackgroundRefresh`).
+        stopAutoSyncLoop()
+        if phase == .background {
+            service.scheduleBackgroundRefresh()
+        }
+        #endif
+        // On the Mac the app keeps running behind other windows, so the timer keeps refreshing.
     }
 
     func stopAutoSyncLoop() {
@@ -89,18 +97,21 @@ final class ContentLogic: ObservableObject {
 
         autoSyncTask = Task { [weak self] in
             guard let self else { return }
-            await self.syncIfNeededForForegroundOrInterval(using: service)
-
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
                 if Task.isCancelled { return }
-                await self.syncIfNeededForForegroundOrInterval(using: service)
+                await self.syncIfIntervalElapsed(using: service)
             }
         }
     }
 
-    private func syncIfNeededForForegroundOrInterval(using service: FreshRSSService) async {
+    private func syncIfIntervalElapsed(using service: FreshRSSService) async {
         guard service.shouldAutoSync() else { return }
+        await service.syncCurrentMode()
+    }
+
+    private func syncIfStaleOnForeground(using service: FreshRSSService) async {
+        guard service.shouldSyncOnForeground() else { return }
         await service.syncCurrentMode()
     }
 }

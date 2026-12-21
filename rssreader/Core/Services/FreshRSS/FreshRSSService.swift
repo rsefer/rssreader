@@ -22,6 +22,10 @@ final class FreshRSSService: ObservableObject {
 
     @Published var items: [FeedItem] = []
     @Published var subscriptions: [FeedSubscription] = []
+    /// Unread articles per feed and per category (keyed by stream ID), as the server last counted them.
+    @Published private(set) var unreadCounts: [String: Int] = [:]
+    /// False until the counts have come from the server (or the cache), so a feed is never hidden for want of a count.
+    @Published private(set) var hasUnreadCounts = false
     @Published var isLoading = false
     /// Whether a sync has finished since launch, so an empty list means "nothing new" rather than "not loaded yet".
     @Published private(set) var hasCompletedSync = false
@@ -140,7 +144,15 @@ final class FreshRSSService: ObservableObject {
     // A sync for one mode runs at a time: asking again joins it, and asking for another mode replaces it.
     private var fetchTask: Task<Void, Never>?
     private var fetchingMode: SidebarMode?
+    private var fetchingScope: String?
     private var fetchGeneration = 0
+    // Which list `items` holds, and how many times a sync has replaced it: a cached list never overwrites a newer one.
+    private var itemsMode: SidebarMode = .new
+    // The feed or category `items` was fetched for (`nil`: everything). Only the full lists are cached.
+    private var itemsScope: String?
+    private var itemsRevision = 0
+    private var cacheSaveTask: Task<Void, Never>?
+    private var unreadCountsTask: Task<Void, Never>?
     // Read and unread updates run one after another, so a tap made during an update is applied afterwards, not dropped.
     private var readActionTail: Task<Void, Never>?
     private var queuedReadActions = 0
@@ -196,6 +208,7 @@ final class FreshRSSService: ObservableObject {
         loadStoredPassword(allowUserInteraction: true, reportErrors: true)
 
         Task { await synchronizeSkippedItems(for: skippedAccount) }
+        Task { await restoreCachedState() }
 
         if let cloud = store.cloud {
             ubiquitousStoreObserver = NotificationCenter.default.addObserver(
@@ -226,12 +239,17 @@ final class FreshRSSService: ObservableObject {
         fetchingMode = nil
         fetchGeneration += 1
         techmemeEnrichmentTask?.cancel()
+        cacheSaveTask?.cancel()
+        unreadCountsTask?.cancel()
         authToken = nil
         actionToken = nil
         isAuthenticated = false
         isLoading = false
         items = []
+        itemsRevision += 1
         subscriptions = []
+        unreadCounts = [:]
+        hasUnreadCounts = false
         selectedSubscriptionID = nil
         readUndo = nil
         lastSyncDate = nil
@@ -279,10 +297,31 @@ final class FreshRSSService: ObservableObject {
     /// What the list shows: the chosen feed, narrowed by the search text.
     var displayedItems: [FeedItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let feedIDs = selectedFeedIDs
         return items.filter { item in
-            let inFeed = selectedSubscriptionID == nil || item.subscriptionID == selectedSubscriptionID
+            let inFeed = feedIDs.map { item.subscriptionID.map($0.contains) ?? false } ?? true
             return inFeed && (query.isEmpty || Self.matchesSearch(item, query: query))
         }
+    }
+
+    /// The feeds the list is narrowed to: one feed, every feed in a category, or `nil` for all.
+    private var selectedFeedIDs: Set<String>? {
+        guard let selectedSubscriptionID else { return nil }
+        guard selectedSubscriptionID.hasPrefix(FeedSubscription.categoryPrefix) else { return [selectedSubscriptionID] }
+        return Set(subscriptions.filter { $0.categoryID == selectedSubscriptionID }.map(\.id))
+    }
+
+    /// What the menu calls the selection: the feed's or the category's name.
+    var selectionTitle: String? {
+        guard let selectedSubscriptionID else { return nil }
+        if selectedSubscriptionID.hasPrefix(FeedSubscription.categoryPrefix) {
+            return subscriptions.first { $0.categoryID == selectedSubscriptionID }?.categoryLabel
+        }
+        return subscriptions.first { $0.id == selectedSubscriptionID }?.title
+    }
+
+    func unreadCount(forFeed id: String) -> Int {
+        unreadCounts[id] ?? 0
     }
 
     var displayedUnreadCount: Int {
@@ -384,6 +423,30 @@ final class FreshRSSService: ObservableObject {
         guard autoRefreshEnabled, isConfigured, !isLoading else { return false }
         guard let lastSyncDate else { return true }
         return now.timeIntervalSince(lastSyncDate) >= autoRefreshInterval
+    }
+
+    /// Coming back to the app after a few minutes away refreshes at once, even when the interval is longer.
+    static let foregroundRefreshAge: TimeInterval = 5 * 60
+
+    func shouldSyncOnForeground(now: Date = .now) -> Bool {
+        guard autoRefreshEnabled, isConfigured, !isLoading else { return false }
+        guard let lastSyncDate else { return true }
+        return now.timeIntervalSince(lastSyncDate) >= min(autoRefreshInterval, Self.foregroundRefreshAge)
+    }
+
+    /// What iOS runs when it wakes the app in the background: sync, then ask to be woken again.
+    func refreshInBackground() async {
+        defer { scheduleBackgroundRefresh() }
+        guard autoRefreshEnabled, isConfigured else { return }
+        // The whole list, whatever feed is chosen: it is what the cache holds and what opens next.
+        await syncCurrentMode(ignoringSelection: true)
+    }
+
+    func scheduleBackgroundRefresh() {
+        #if os(iOS)
+        guard autoRefreshEnabled, isConfigured, !AppBootstrap.isRunningTests, !AppBootstrap.isDemoMode else { return }
+        BackgroundRefresh.schedule(after: autoRefreshInterval)
+        #endif
     }
 
     private static func clampAutoRefreshInterval(_ minutes: Int) -> Int {
@@ -522,25 +585,30 @@ final class FreshRSSService: ObservableObject {
 
     // MARK: - Fetch items
 
-    func syncCurrentMode() async {
+    /// Syncs the list for the chosen mode, asking the server for the chosen feed or category alone.
+    func syncCurrentMode(ignoringSelection: Bool = false) async {
         scheduleSkippedItemsSync(for: skippedAccount)
         let mode = sidebarMode
-        if let fetchTask, fetchingMode == mode {
+        let scope = ignoringSelection ? nil : selectedSubscriptionID
+        if let fetchTask, fetchingMode == mode, fetchingScope == scope {
             await fetchTask.value
             return
         }
 
         fetchTask?.cancel()
+        Task { await showCachedItems(for: mode, scope: scope) }
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.fetchItems(for: mode)
+            await self.fetchItems(for: mode, scope: scope)
         }
         fetchTask = task
         fetchingMode = mode
+        fetchingScope = scope
         await task.value
         if fetchTask == task {
             fetchTask = nil
             fetchingMode = nil
+            fetchingScope = nil
         }
     }
 
@@ -562,9 +630,91 @@ final class FreshRSSService: ObservableObject {
             // The filter menu keeps the previous list; reading is unaffected.
             Log.network.error("Could not load subscriptions: \(error.localizedDescription, privacy: .public)")
         }
+        await refreshUnreadCounts()
     }
 
-    private func fetchItems(for mode: SidebarMode, allowReauthentication: Bool = true) async {
+    func refreshUnreadCounts() async {
+        guard let token = authToken else { return }
+        do {
+            unreadCounts = try await client.fetchUnreadCounts(authToken: token)
+            hasUnreadCounts = true
+        } catch {
+            // The menu keeps the previous counts; reading is unaffected.
+            Log.network.error("Could not load unread counts: \(error.localizedDescription, privacy: .public)")
+        }
+        await saveSubscriptionCache()
+    }
+
+    /// Reading changes the counts; ask for them again once the taps have settled.
+    private func scheduleUnreadCountsRefresh() {
+        unreadCountsTask?.cancel()
+        unreadCountsTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            await self?.refreshUnreadCounts()
+        }
+    }
+
+    // MARK: - Offline cache
+
+    private func restoreCachedState() async {
+        guard !serverURL.isEmpty else { return }
+        let cache = store.cache
+        let account = skippedAccount
+        let snapshot = await Task.detached(priority: .userInitiated) { cache.loadSubscriptions(account: account) }.value
+        if let snapshot, subscriptions.isEmpty, !hasUnreadCounts {
+            subscriptions = snapshot.subscriptions
+            unreadCounts = snapshot.unreadCounts
+            hasUnreadCounts = true
+        }
+        await showCachedItems(for: sidebarMode)
+    }
+
+    /// Puts the last synced copy of `mode` on screen while the real sync runs, unless that sync has already answered.
+    private func showCachedItems(for mode: SidebarMode, scope: String? = nil) async {
+        guard store.cache.isEnabled, scope == nil, itemsMode != mode || itemsScope != nil || items.isEmpty else { return }
+        let revision = itemsRevision
+        let cache = store.cache
+        let account = skippedAccount
+        let cached = await Task.detached(priority: .userInitiated) { cache.loadItems(mode: mode, account: account) }.value
+        guard let cached, revision == itemsRevision, sidebarMode == mode, selectedSubscriptionID == nil else { return }
+        items = cached
+        itemsMode = mode
+        itemsScope = nil
+        itemsRevision += 1
+    }
+
+    private func saveItemCache(_ itemsToSave: [FeedItem], mode: SidebarMode, account: String) async {
+        let cache = store.cache
+        guard cache.isEnabled else { return }
+        await Task.detached(priority: .utility) { cache.saveItems(itemsToSave, mode: mode, account: account) }.value
+    }
+
+    private func saveSubscriptionCache() async {
+        let cache = store.cache
+        guard cache.isEnabled, hasUnreadCounts || !subscriptions.isEmpty else { return }
+        let snapshot = SubscriptionSnapshot(subscriptions: subscriptions, unreadCounts: unreadCounts)
+        let account = skippedAccount
+        await Task.detached(priority: .utility) { cache.saveSubscriptions(snapshot, account: account) }.value
+    }
+
+    /// Writes the list again with what was read in the meantime, so a relaunch without a connection shows the same read state.
+    private func scheduleItemCacheSave() {
+        guard store.cache.isEnabled, itemsScope == nil else { return }
+        cacheSaveTask?.cancel()
+        cacheSaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            let snapshot = self.items.map { item -> FeedItem in
+                var copy = item
+                copy.isRead = self.isMarkedRead(item)
+                return copy
+            }
+            await self.saveItemCache(snapshot, mode: self.itemsMode, account: self.skippedAccount)
+        }
+    }
+
+    private func fetchItems(for mode: SidebarMode, scope: String?, allowReauthentication: Bool = true) async {
         let archiveLimit = 1_000
         // A server that keeps handing back a continuation would otherwise page forever.
         let maxPages = 100
@@ -602,6 +752,7 @@ final class FreshRSSService: ObservableObject {
                 let response = try await client.fetchStreamPage(
                     authToken: token,
                     mode: mode,
+                    stream: scope,
                     continuation: continuation,
                     todayCutoff: todayCutoff
                 )
@@ -638,10 +789,20 @@ final class FreshRSSService: ObservableObject {
             } else {
                 items = deduplicatedItems
             }
+            itemsMode = mode
+            itemsScope = scope
+            itemsRevision += 1
+            let syncedItems = items
 
             scheduleTechmemeEnrichment(for: items)
             lastSyncDate = Date()
             locallyReadItemIDs.removeAll()
+
+            if scope == nil {
+                await saveItemCache(syncedItems, mode: mode, account: account)
+            }
+            // The menu's counts and feeds move with every sync; a failure here leaves the list as synced.
+            await fetchSubscriptions()
 
         } catch {
             guard generation == fetchGeneration, !Task.isCancelled, !error.isCancellation else { return }
@@ -650,7 +811,7 @@ final class FreshRSSService: ObservableObject {
                 authToken = nil
                 actionToken = nil
                 isAuthenticated = false
-                await fetchItems(for: mode, allowReauthentication: false)
+                await fetchItems(for: mode, scope: scope, allowReauthentication: false)
                 return
             }
             Log.sync.error("Feed sync failed: \(error.localizedDescription, privacy: .public)")
@@ -848,6 +1009,8 @@ final class FreshRSSService: ObservableObject {
         if isRead {
             clearSkipped(Array(succeededIDs), account: skippedAccount)
         }
+        scheduleItemCacheSave()
+        scheduleUnreadCountsRefresh()
     }
 
     private func serializeReadAction(_ work: @escaping @MainActor () async -> Void) async {

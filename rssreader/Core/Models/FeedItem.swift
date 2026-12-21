@@ -1,6 +1,6 @@
 import Foundation
 
-struct FeedItem: Identifiable, Hashable {
+nonisolated struct FeedItem: Identifiable, Hashable, Codable, Sendable {
     let id: String  // Full GReader tag ID: "tag:google.com,2005:reader/item/..."
     let title: String
     let publication: String  // Feed/origin title
@@ -13,7 +13,7 @@ struct FeedItem: Identifiable, Hashable {
     let content: String  // HTML content from RSS summary/content
     let publishedDate: Date
     let enclosureType: String?  // e.g., "audio/mpeg" for podcasts
-    let isRead: Bool
+    var isRead: Bool
     let subscriptionID: String?  // GReader stream ID from origin (e.g. "feed/https://...")
 
     /// Inferred format based on URL pattern or enclosure type

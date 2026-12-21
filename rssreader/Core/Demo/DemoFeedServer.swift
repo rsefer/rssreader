@@ -72,6 +72,8 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
             body = Data("demo-action-token".utf8)
         } else if path.hasSuffix("/subscription/list") {
             body = try subscriptionList()
+        } else if path.hasSuffix("/unread-count") {
+            body = try unreadCounts()
         } else if path.contains("/stream/contents/") {
             body = try streamContents(query: url)
         } else if path.hasSuffix("/edit-tag") {
@@ -88,8 +90,32 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
     }
 
     private func subscriptionList() throws -> Data {
-        let subscriptions = snapshot.feeds.map { GReaderSubscriptionItem(id: $0.id, title: $0.title) }
+        let subscriptions = snapshot.feeds.map { feed in
+            let folder = Self.folder(for: feed.title)
+            return GReaderSubscriptionItem(
+                id: feed.id, title: feed.title,
+                categories: [GReaderCategory(id: "\(FeedSubscription.categoryPrefix)\(folder)", label: folder)])
+        }
         return try JSONEncoder().encode(GReaderSubscriptionListResponse(subscriptions: subscriptions))
+    }
+
+    /// Folders for the demo's feeds, so screenshots show the grouped menu.
+    private static func folder(for feedTitle: String) -> String {
+        switch feedTitle {
+        case "ESPN": return "Sports"
+        case "WIRED", "The Verge", "Ars Technica", "Apple Newsroom": return "Tech"
+        default: return "News"
+        }
+    }
+
+    private func unreadCounts() throws -> Data {
+        let currentReadIDs = lock.withLock { readIDs }
+        var counts: [String: Int] = [:]
+        for entry in snapshot.items where !currentReadIDs.contains(entry.id) {
+            counts[entry.feedID, default: 0] += 1
+        }
+        let entries = counts.map { ["id": $0.key, "count": $0.value] as [String: Any] }
+        return try JSONSerialization.data(withJSONObject: ["max": 1000, "unreadcounts": entries])
     }
 
     private func streamContents(query url: URL) throws -> Data {
@@ -98,13 +124,32 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
         let oldestAllowed = queryItems.first { $0.name == "ot" }?.value.flatMap(Int.init)
         let currentReadIDs = lock.withLock { readIDs }
 
+        let stream = Self.streamID(in: url)
         let items = snapshot.items
+            .filter { entry in stream.map { matches(entry, stream: $0) } ?? true }
             .filter { !(excludesRead && currentReadIDs.contains($0.id)) }
             .filter { entry in oldestAllowed.map { publishedDate(of: entry) >= $0 } ?? true }
             .sorted { publishedDate(of: $0) > publishedDate(of: $1) }
             .map { makeItem($0, isRead: currentReadIDs.contains($0.id)) }
 
         return try JSONEncoder().encode(GReaderStreamResponse(items: items, continuation: nil))
+    }
+
+    /// The feed or folder asked for, if not the whole reading list.
+    private static func streamID(in url: URL) -> String? {
+        guard let range = url.path.range(of: "/stream/contents/") else { return nil }
+        let stream = String(url.path[range.upperBound...])
+        return stream == "reading-list" ? nil : stream
+    }
+
+    private func matches(_ entry: DemoFeedSnapshot.Entry, stream: String) -> Bool {
+        // A URL in a path loses its doubled slash, so both sides are compared without them.
+        func normalized(_ id: String) -> String { id.replacingOccurrences(of: "//", with: "/") }
+        guard let feed = snapshot.feeds.first(where: { $0.id == entry.feedID }) else { return false }
+        if stream.hasPrefix(FeedSubscription.categoryPrefix) {
+            return stream == "\(FeedSubscription.categoryPrefix)\(Self.folder(for: feed.title))"
+        }
+        return normalized(feed.id) == normalized(stream)
     }
 
     private func publishedDate(of entry: DemoFeedSnapshot.Entry) -> Int {

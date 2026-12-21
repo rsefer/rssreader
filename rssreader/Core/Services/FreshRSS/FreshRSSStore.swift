@@ -86,9 +86,11 @@ struct FreshRSSStore {
     let defaults: UserDefaults
     /// iCloud key-value storage used for connection details. `nil` disables cross-device sync.
     let cloud: NSUbiquitousKeyValueStore?
+    /// The last synced lists, kept on disk. Off unless the store is the real one.
+    var cache: FeedCache = .disabled
 
     static var standard: FreshRSSStore {
-        FreshRSSStore(defaults: .standard, cloud: .default)
+        FreshRSSStore(defaults: .standard, cloud: .default, cache: .standard)
     }
 
     /// Throwaway storage that never touches the user's defaults or iCloud.

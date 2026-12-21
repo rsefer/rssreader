@@ -6,10 +6,6 @@ import SwiftUI
 struct FeedScopeMenu: View {
     @EnvironmentObject private var service: FreshRSSService
 
-    private var selectedSubscription: FeedSubscription? {
-        service.subscriptions.first { $0.id == service.selectedSubscriptionID }
-    }
-
     private func icon(for mode: SidebarMode) -> LucideIcon {
         switch mode {
         case .new: return .inbox
@@ -26,12 +22,12 @@ struct FeedScopeMenu: View {
         }
     }
 
-    private func show(subscription: FeedSubscription) {
-        Task { @MainActor in service.selectedSubscriptionID = subscription.id }
+    private func show(selection id: String) {
+        Task { @MainActor in service.selectedSubscriptionID = id }
     }
 
     private var currentTitle: String {
-        selectedSubscription?.title ?? service.sidebarMode.rawValue
+        service.selectionTitle ?? service.sidebarMode.rawValue
     }
 
     private func isShowing(_ mode: SidebarMode) -> Binding<Bool> {
@@ -41,11 +37,23 @@ struct FeedScopeMenu: View {
         )
     }
 
-    private func isShowing(_ subscription: FeedSubscription) -> Binding<Bool> {
+    private func isShowing(selection id: String) -> Binding<Bool> {
         Binding(
-            get: { service.selectedSubscriptionID == subscription.id },
-            set: { _ in show(subscription: subscription) }
+            get: { service.selectedSubscriptionID == id },
+            set: { _ in show(selection: id) }
         )
+    }
+
+    /// In New, a feed with nothing unread has nothing to show, so it stays out of the way (unless it is what you are looking at).
+    private var visibleSubscriptions: [FeedSubscription] {
+        guard service.sidebarMode == .new, service.hasUnreadCounts else { return service.subscriptions }
+        return service.subscriptions.filter {
+            service.unreadCount(forFeed: $0.id) > 0 || $0.id == service.selectedSubscriptionID
+        }
+    }
+
+    private func feedToggle(_ subscription: FeedSubscription) -> some View {
+        Toggle(subscription.title, isOn: isShowing(selection: subscription.id))
     }
 
     private var label: some View {
@@ -69,11 +77,17 @@ struct FeedScopeMenu: View {
                     }
                 }
             }
-            if !service.subscriptions.isEmpty {
-                Section("Feeds") {
-                    ForEach(service.subscriptions) { subscription in
-                        Toggle(subscription.title, isOn: isShowing(subscription))
-                    }
+            let groups = FeedSubscription.grouped(visibleSubscriptions)
+            ForEach(groups.categories) { category in
+                Menu(category.label) {
+                    Toggle("All in \(category.label)", isOn: isShowing(selection: category.id))
+                    Divider()
+                    ForEach(category.feeds) { feedToggle($0) }
+                }
+            }
+            if !groups.uncategorized.isEmpty {
+                Section(groups.categories.isEmpty ? "Feeds" : "Other Feeds") {
+                    ForEach(groups.uncategorized) { feedToggle($0) }
                 }
             }
         } label: {
@@ -85,8 +99,8 @@ struct FeedScopeMenu: View {
         .focusable(false)
         .focusEffectDisabled()
         .fixedSize()
-        .help("Choose New, Today, Archive or a feed")
+        .help("Choose New, Today, Archive, a folder or a feed")
         .accessibilityLabel("Showing \(currentTitle)")
-        .accessibilityHint("Choose New, Today, Archive or a feed")
+        .accessibilityHint("Choose New, Today, Archive, a folder or a feed")
     }
 }

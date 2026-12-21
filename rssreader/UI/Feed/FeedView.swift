@@ -80,6 +80,8 @@ struct FeedView: View {
             .onChange(of: service.selectedSubscriptionID) { _, _ in
                 visibleCount = Self.pageSize
                 revealTracker.reset()
+                // The server answers for the chosen feed itself, so its older articles are reachable too.
+                Task { @MainActor in await service.syncCurrentMode() }
             }
     }
 

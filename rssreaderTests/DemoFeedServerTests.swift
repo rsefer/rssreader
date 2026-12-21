@@ -40,6 +40,22 @@ import Testing
         #expect(page.items.last?.published == 1_700_000_000 - 240 - 6 * 60)
     }
 
+    @Test func streamsCanBeAskedForOneFeedOrFolder() async throws {
+        let client = makeClient(DemoFeedServer(snapshot: snapshot, latency: .zero))
+        let token = try await client.login(username: "demo", password: "demo")
+
+        let feed = try await client.fetchStreamPage(
+            authToken: token, mode: .archive, stream: "feed/https://a.example/rss", continuation: nil, todayCutoff: .now)
+        let other = try await client.fetchStreamPage(
+            authToken: token, mode: .archive, stream: "feed/https://b.example/rss", continuation: nil, todayCutoff: .now)
+        let folder = try await client.fetchStreamPage(
+            authToken: token, mode: .archive, stream: "user/-/label/News", continuation: nil, todayCutoff: .now)
+
+        #expect(feed.items.count == 2)
+        #expect(other.items.isEmpty)
+        #expect(folder.items.count == 2)
+    }
+
     @Test func readStateRoundTripsThroughEditTag() async throws {
         let client = makeClient(DemoFeedServer(snapshot: snapshot, latency: .zero))
         let token = try await client.login(username: "demo", password: "demo")

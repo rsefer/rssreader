@@ -50,13 +50,59 @@ nonisolated struct GReaderSubscriptionListResponse: Codable, Sendable {
 nonisolated struct GReaderSubscriptionItem: Codable, Sendable {
     let id: String
     let title: String?
+    var categories: [GReaderCategory]? = nil
+}
+
+nonisolated struct GReaderCategory: Codable, Sendable {
+    let id: String
+    let label: String
+}
+
+nonisolated struct GReaderUnreadCountResponse: Codable, Sendable {
+    let unreadcounts: [Entry]
+
+    struct Entry: Codable, Sendable {
+        let id: String
+        let count: Int
+    }
 }
 
 // MARK: - Public subscription model
 
-nonisolated struct FeedSubscription: Identifiable, Hashable, Sendable {
+nonisolated struct FeedSubscription: Identifiable, Hashable, Codable, Sendable {
+    /// A FreshRSS category (folder) is selected by its label ID, which is never a feed's ID.
+    static let categoryPrefix = "user/-/label/"
+
     let id: String  // GReader stream ID, e.g. "feed/https://..."
     let title: String
+    var categoryID: String? = nil
+    var categoryLabel: String? = nil
+}
+
+nonisolated struct FeedCategory: Identifiable, Hashable, Sendable {
+    let id: String
+    let label: String
+    let feeds: [FeedSubscription]
+}
+
+extension FeedSubscription {
+    /// Feeds under their category, categories A to Z, with the feeds that have none apart.
+    static func grouped(_ subscriptions: [FeedSubscription]) -> (categories: [FeedCategory], uncategorized: [FeedSubscription]) {
+        var byCategory: [String: (label: String, feeds: [FeedSubscription])] = [:]
+        var uncategorized: [FeedSubscription] = []
+        for subscription in subscriptions {
+            guard let id = subscription.categoryID, let label = subscription.categoryLabel else {
+                uncategorized.append(subscription)
+                continue
+            }
+            byCategory[id, default: (label, [])].feeds.append(subscription)
+        }
+        let categories =
+            byCategory
+            .map { FeedCategory(id: $0.key, label: $0.value.label, feeds: $0.value.feeds) }
+            .sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
+        return (categories, uncategorized)
+    }
 }
 
 // MARK: - Errors

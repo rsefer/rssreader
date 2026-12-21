@@ -51,7 +51,7 @@ install_on() {
   if ! grep "$device" <<< "$devices" | grep -qE ' (available|connected)'; then
     echo "The iPhone ($device) is not reachable." >&2
     echo "Away from the Mac's network, check Tailscale is active on the phone and run 'make tailnet-status'." >&2
-    echo "See 'Install on an iPhone over Tailscale' in README.md for one-time setup." >&2
+    echo "See 'Away from home: install over Tailscale' in docs/installing.md for one-time setup." >&2
     return 1
   fi
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Manage the Tailscale relay that lets `make install-iphone` reach an iPhone on
-# another network. See "Install on an iPhone over Tailscale" in README.md.
+# another network. See "Away from home: install over Tailscale" in docs/installing.md.
 
 set -euo pipefail
 

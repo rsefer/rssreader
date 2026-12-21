@@ -24,7 +24,7 @@ usage() {
   cat <<USAGE
 Usage: $(basename "$0") [options]
 
-Builds the app and captures demo-mode screenshots (see README, "Demo mode and screenshots").
+Builds the app and captures demo-mode screenshots (see docs/development.md, "Demo mode and screenshots").
 
 Options:
   --devices <list>   Comma list of iphone, duo, duo-open, mac (default: $DEVICES)

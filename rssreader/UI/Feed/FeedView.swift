@@ -304,7 +304,8 @@ struct FeedView: View {
                 OpenSettingsButton(openSettings: openSettings)
                 .tint(Brand.foreground)
             }
-            ToolbarItemGroup(placement: .primaryAction) {
+            // On the Duo the top bar stacks them under Settings; its bottom bar keeps them apart, at the corner.
+            ToolbarItemGroup(placement: PlatformCapabilities.isPhoneWithSquareScreen ? .bottomBar : .primaryAction) {
                 SyncButton()
                 .environmentObject(service)
                 .tint(Brand.foreground)

@@ -60,7 +60,7 @@ if [[ "${OTA_BUILD:-1}" != "0" ]]; then
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
     CURRENT_PROJECT_VERSION="$build_number" build
 
-  app="$derived/Build/Products/Debug-iphoneos/SDC RSS.app"
+  app="$derived/Build/Products/Debug-iphoneos/Reader.app"
   [[ -d "$app" ]] || { echo "Built app not found: $app" >&2; exit 1; }
   publish_args+=(--app "$app")
 fi

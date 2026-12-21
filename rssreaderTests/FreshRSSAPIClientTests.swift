@@ -95,6 +95,35 @@ struct FreshRSSAPIClientTests {
         #expect(transport.requests.first?.value(forHTTPHeaderField: "Authorization") == "GoogleLogin auth=tok")
     }
 
+    @Test func subscriptionsCarryTheirFolder() async throws {
+        let transport = FakeTransport { _ in
+            (
+                200,
+                Data(
+                    #"{"subscriptions":[{"id":"feed/1","title":"One","categories":[{"id":"user/-/label/News","label":"News"}]},{"id":"feed/2","title":"Two","categories":[]}]}"#
+                )
+            )
+        }
+
+        let subscriptions = try await FreshRSSAPIClient.test(transport).fetchSubscriptions(authToken: "tok")
+
+        #expect(subscriptions.map(\.categoryLabel) == ["News", nil])
+        let grouping = FeedSubscription.grouped(subscriptions)
+        #expect(grouping.categories.map(\.id) == ["user/-/label/News"])
+        #expect(grouping.uncategorized.map(\.id) == ["feed/2"])
+    }
+
+    @Test func unreadCountsAreKeyedByStream() async throws {
+        let transport = FakeTransport { _ in
+            (200, Data(#"{"max":1000,"unreadcounts":[{"id":"feed/1","count":4,"newestItemTimestampUsec":"1"},{"id":"user/-/label/News","count":4}]}"#))
+        }
+
+        let counts = try await FreshRSSAPIClient.test(transport).fetchUnreadCounts(authToken: "tok")
+
+        #expect(counts == ["feed/1": 4, "user/-/label/News": 4])
+        #expect(transport.requests.first?.url?.path.hasSuffix("/reader/api/0/unread-count") == true)
+    }
+
     @Test func unreadStreamExcludesReadItems() async throws {
         let transport = FakeTransport { _ in (200, Data(#"{"items":[],"continuation":"next"}"#)) }
 

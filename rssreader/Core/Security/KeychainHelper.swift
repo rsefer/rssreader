@@ -11,7 +11,21 @@ public struct KeychainHelper {
         // make SecItemAdd fail on macOS keychains.
         return [:]
         #else
-        return [kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked]
+        // After first unlock, so a background refresh can read the password while the phone is locked.
+        return [kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
+        #endif
+    }
+
+    /// Items saved by earlier builds are readable only while the phone is unlocked; open them up to background refresh.
+    private static func upgradeAccessibility(key: String) {
+        #if !os(macOS)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: serviceName,
+            kSecAttrAccount as String: key,
+            kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+        ]
+        SecItemUpdate(query as CFDictionary, accessibilityAttributes as CFDictionary)
         #endif
     }
 
@@ -131,6 +145,7 @@ public struct KeychainHelper {
             throw KeychainError.decodingFailed
         }
 
+        upgradeAccessibility(key: key)
         return value
     }
 

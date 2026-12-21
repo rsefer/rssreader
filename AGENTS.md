@@ -1,6 +1,6 @@
 # Agents Instructions
 
-This document serves as a guide to leveraging agents for working within this repository. See `README.md` for more information. Below are the essential instructions and guidelines:
+This document serves as a guide to leveraging agents for working within this repository. See `README.md` for what the app does and `docs/` for installing and developing it. Below are the essential instructions and guidelines:
 
 ## Overview
 

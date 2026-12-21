@@ -354,12 +354,39 @@ nonisolated struct FreshRSSAPIClient: Sendable {
             throw FreshRSSError.serverError(response.statusCode)
         }
         return try JSONDecoder().decode(GReaderSubscriptionListResponse.self, from: data).subscriptions
-            .map { FeedSubscription(id: $0.id, title: $0.title ?? $0.id) }
+            .map { item in
+                let category = item.categories?.first { $0.id.hasPrefix(FeedSubscription.categoryPrefix) }
+                return FeedSubscription(
+                    id: item.id, title: item.title ?? item.id, categoryID: category?.id, categoryLabel: category?.label)
+            }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
-    func fetchStreamPage(authToken: String, mode: SidebarMode, continuation: String?, todayCutoff: Date) async throws -> GReaderStreamResponse {
-        guard let baseURL = gReaderURL(["reader", "api", "0", "stream", "contents", "reading-list"]) else {
+    /// Unread articles per feed and per category, keyed by stream ID.
+    func fetchUnreadCounts(authToken: String) async throws -> [String: Int] {
+        guard let url = gReaderURL(["reader", "api", "0", "unread-count"]) else {
+            throw FreshRSSError.invalidServerURL
+        }
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "output", value: "json")]
+        guard let requestURL = components?.url else {
+            throw FreshRSSError.invalidServerURL
+        }
+
+        let (data, response) = try await perform(authorizedRequest(requestURL, authToken: authToken))
+        guard response.statusCode == 200 else {
+            throw FreshRSSError.serverError(response.statusCode)
+        }
+        let entries = try JSONDecoder().decode(GReaderUnreadCountResponse.self, from: data).unreadcounts
+        return Dictionary(entries.map { ($0.id, $0.count) }, uniquingKeysWith: max)
+    }
+
+    /// One page of articles. `stream` is a feed's or category's stream ID, asked of the server so the whole of it is
+    /// reachable, not just its share of the newest articles; `nil` is everything.
+    func fetchStreamPage(
+        authToken: String, mode: SidebarMode, stream: String? = nil, continuation: String?, todayCutoff: Date
+    ) async throws -> GReaderStreamResponse {
+        guard let baseURL = gReaderURL(["reader", "api", "0", "stream", "contents", stream ?? "reading-list"]) else {
             throw FreshRSSError.invalidServerURL
         }
         var queryItems = [

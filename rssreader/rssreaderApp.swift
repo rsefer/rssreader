@@ -47,6 +47,9 @@ struct rssreaderApp: App {
                 .environmentObject(service)
                 .brandTheme(.reader)
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [service] in
+            await service.refreshInBackground()
+        }
         #endif
 
     }

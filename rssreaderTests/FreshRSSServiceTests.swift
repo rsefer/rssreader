@@ -33,13 +33,14 @@ private struct Fixture {
         editTagStatus: @escaping @Sendable () -> Int = { 200 },
         loginStatus: Int = 200,
         streamStatus: @escaping @Sendable () -> Int = { 200 },
-        streamBody: String = Fixture.items
+        streamBody: String = Fixture.items,
+        cache: FeedCache = .disabled
     ) {
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.set(serverURL, forKey: FreshRSSStore.Key.serverURL)
         defaults.set(username, forKey: FreshRSSStore.Key.username)
         self.suiteName = suiteName
-        store = FreshRSSStore(defaults: defaults, cloud: nil)
+        store = FreshRSSStore(defaults: defaults, cloud: nil, cache: cache)
         passwords = InMemoryPasswordStore(password: password)
         transport = FakeTransport { request in
             let path = request.url?.path ?? ""
@@ -47,7 +48,14 @@ private struct Fixture {
             case let path where path.hasSuffix("/accounts/ClientLogin"):
                 return (loginStatus, Data("Auth=tok\n"))
             case let path where path.hasSuffix("/subscription/list"):
-                return (200, Data(#"{"subscriptions":[{"id":"feed/1","title":"b feed"},{"id":"feed/2","title":"A feed"}]}"#))
+                return (
+                    200,
+                    Data(
+                        #"{"subscriptions":[{"id":"feed/1","title":"b feed","categories":[{"id":"user/-/label/Tech","label":"Tech"}]},{"id":"feed/2","title":"A feed"}]}"#
+                    )
+                )
+            case let path where path.hasSuffix("/unread-count"):
+                return (200, Data(#"{"max":1000,"unreadcounts":[{"id":"feed/1","count":3},{"id":"feed/2","count":1},{"id":"user/-/label/Tech","count":3}]}"#))
             case let path where path.contains("/stream/contents/"):
                 return (streamStatus(), Data(streamBody))
             case let path where path.hasSuffix("/api/0/token"):
@@ -350,6 +358,111 @@ struct FreshRSSServiceTests {
         #expect(fixture.service.lastSyncDate != nil)
         #expect(fixture.service.shouldAutoSync(now: Date()) == false)
         #expect(fixture.service.shouldAutoSync(now: syncedAt.addingTimeInterval(16 * 60)))
+    }
+
+    @Test func returningToTheAppRefreshesAfterAFewMinutesEvenWithALongInterval() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        fixture.service.autoRefreshIntervalMinutes = 60
+        await fixture.service.authenticate()
+        let syncedAt = fixture.service.lastSyncDate ?? .now
+
+        #expect(fixture.service.shouldSyncOnForeground(now: syncedAt.addingTimeInterval(60)) == false)
+        #expect(fixture.service.shouldSyncOnForeground(now: syncedAt.addingTimeInterval(6 * 60)))
+        #expect(fixture.service.shouldAutoSync(now: syncedAt.addingTimeInterval(6 * 60)) == false)
+
+        fixture.service.autoRefreshEnabled = false
+        #expect(fixture.service.shouldSyncOnForeground(now: syncedAt.addingTimeInterval(6 * 60)) == false)
+    }
+
+    // MARK: Folders and unread counts
+
+    @Test func syncingLoadsFoldersAndUnreadCounts() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+
+        await fixture.service.authenticate()
+
+        #expect(fixture.service.subscriptions.first { $0.id == "feed/1" }?.categoryLabel == "Tech")
+        #expect(fixture.service.unreadCount(forFeed: "feed/1") == 3)
+        let grouping = FeedSubscription.grouped(fixture.service.subscriptions)
+        #expect(grouping.categories.map(\.label) == ["Tech"])
+        #expect(grouping.uncategorized.map(\.id) == ["feed/2"])
+    }
+
+    @Test func choosingAFolderShowsEveryFeedInIt() async {
+        let fixture = Fixture(streamBody: Fixture.twoFeeds)
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+
+        fixture.service.selectedSubscriptionID = "user/-/label/Tech"
+
+        #expect(fixture.service.displayedItems.map(\.id) == ["item-1"])
+        #expect(fixture.service.selectionTitle == "Tech")
+    }
+
+    @Test func choosingAFeedAsksTheServerForThatFeed() async {
+        let fixture = Fixture(streamBody: Fixture.twoFeeds)
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+
+        fixture.service.selectedSubscriptionID = "feed/2"
+        await fixture.service.syncCurrentMode()
+
+        let path = fixture.transport.requests.last { $0.url?.path.contains("/stream/contents/") == true }?.url?.path
+        #expect(path?.hasSuffix("/stream/contents/feed/2") == true)
+
+        fixture.service.selectedSubscriptionID = "user/-/label/Tech"
+        await fixture.service.syncCurrentMode()
+        let categoryPath = fixture.transport.requests.last { $0.url?.path.contains("/stream/contents/") == true }?.url?.path
+        #expect(categoryPath?.hasSuffix("/stream/contents/user/-/label/Tech") == true)
+    }
+
+    @Test func aBackgroundRefreshSyncsEverythingEvenWithAFeedChosen() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        fixture.service.selectedSubscriptionID = "feed/2"
+
+        await fixture.service.refreshInBackground()
+
+        let path = fixture.transport.requests.last { $0.url?.path.contains("/stream/contents/") == true }?.url?.path
+        #expect(path?.hasSuffix("/stream/contents/reading-list") == true)
+    }
+
+    // MARK: Offline cache
+
+    @Test func relaunchingWithoutAConnectionShowsTheLastSync() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("feed-cache-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fixture = Fixture(cache: FeedCache(directory: directory))
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+
+        let relaunched = fixture.relaunch()
+        for _ in 0..<100 where relaunched.items.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(relaunched.items.map(\.id) == ["item-1", "item-2"])
+        #expect(relaunched.subscriptions.map(\.title) == ["A feed", "b feed"])
+        #expect(relaunched.unreadCount(forFeed: "feed/1") == 3)
+    }
+
+    @Test func whatWasReadIsRememberedInTheCache() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("feed-cache-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fixture = Fixture(cache: FeedCache(directory: directory))
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let first = try #require(fixture.service.items.first)
+
+        await fixture.service.markAsRead(first)
+        try await Task.sleep(for: .seconds(2.5))
+
+        let account = SkippedItems.accountKey(serverURL: fixture.service.normalizedServerURL, username: "reader")
+        let cached = try #require(FeedCache(directory: directory).loadItems(mode: .new, account: account))
+        #expect(cached.first { $0.id == first.id }?.isRead == true)
     }
 
     // MARK: Keychain

@@ -80,6 +80,8 @@ struct FeedView: View {
             .onChange(of: service.selectedSubscriptionID) { _, _ in
                 visibleCount = Self.pageSize
                 revealTracker.reset()
+                // The server answers for the chosen feed itself, so its older articles are reachable too.
+                Task { @MainActor in await service.syncCurrentMode() }
             }
     }
 
@@ -297,14 +299,19 @@ struct FeedView: View {
         .navigationTitle("")
         #if os(iOS)
         .toolbar {
+            // The icons stay neutral; the accent colour is for selection and emphasis, not for every control.
             ToolbarItemGroup(placement: .navigation) {
                 OpenSettingsButton(openSettings: openSettings)
+                .tint(Brand.foreground)
             }
-            ToolbarItemGroup(placement: .primaryAction) {
+            // On the Duo the top bar stacks them under Settings; its bottom bar keeps them apart, at the corner.
+            ToolbarItemGroup(placement: PlatformCapabilities.isPhoneWithSquareScreen ? .bottomBar : .primaryAction) {
                 SyncButton()
                 .environmentObject(service)
+                .tint(Brand.foreground)
                 MarkAllAsReadButton()
                 .environmentObject(service)
+                .tint(Brand.foreground)
             }
         }
         .toolbarTitleDisplayMode(.inline)

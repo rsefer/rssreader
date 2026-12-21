@@ -55,7 +55,7 @@ case and run the script, then use `Label("Title", lucide: .name)`, `Button("Titl
 
 ## App icon
 
-`rssreader/Icon.icon` is the Sefer Design Co. Reader icon from [SeferDesign/brand](https://github.com/SeferDesign/brand) (`images/icons/reader-light.svg` and `reader-dark.svg`), as two full-bleed layers (backgrounds included, so the system applies its own mask) that Icon Composer shows for the light or dark appearance. Update the layer SVGs in `Icon.icon/Assets` when the brand icon changes.
+`rssreader/Icon.icon` is the Icon Composer file for the Reader icon, copied as is from [SeferDesign/brand](https://github.com/SeferDesign/brand) (`images/icons/apple/reader/Icon.icon`). To update the icon, copy that folder over this one.
 
 ## Demo mode and screenshots
 

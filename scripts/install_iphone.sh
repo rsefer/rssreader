@@ -68,7 +68,7 @@ install_on() {
     -derivedDataPath "$DERIVED_DATA" \
     build || return 2
 
-  local app_path="$DERIVED_DATA/Build/Products/Debug-iphoneos/SDC RSS.app"
+  local app_path="$DERIVED_DATA/Build/Products/Debug-iphoneos/Reader.app"
   if [[ ! -d "$app_path" ]]; then
     echo "Built app not found: $app_path" >&2
     return 2

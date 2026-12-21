@@ -7,7 +7,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUNDLE_ID="com.seferdesign.rssreader"
-APP_NAME="SDC RSS"
+APP_NAME="Reader"
 
 DEVICES="iphone,duo,duo-open,mac"
 SCHEMES="light,dark"

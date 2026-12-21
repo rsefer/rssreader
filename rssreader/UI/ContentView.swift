@@ -5,6 +5,7 @@
 //  Created by Robert Sefer on 5/8/26.
 //
 
+import SeferBrand
 import SwiftUI
 
 struct ContentView: View {
@@ -113,7 +114,7 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.canvas)
+        .background(Brand.background)
         #if os(macOS)
         .background(ClearsInitialFocus())
         #endif

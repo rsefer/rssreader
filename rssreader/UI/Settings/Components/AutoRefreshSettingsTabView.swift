@@ -1,3 +1,4 @@
+import SeferUI
 import SwiftUI
 
 struct AutoRefreshSettingsTabView: View {

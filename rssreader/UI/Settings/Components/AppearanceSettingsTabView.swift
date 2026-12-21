@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct AppearanceSettingsTabView: View {
@@ -39,8 +40,8 @@ private struct AppIconPicker: View {
                 }
 
                 Text(Self.note)
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondary)
+                    .font(BrandFont.small)
+                    .foregroundStyle(Brand.mutedForeground)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .onChange(of: raw, initial: true) {
@@ -62,10 +63,10 @@ private struct AppIconPicker: View {
                 .resizable()
                 .frame(width: 56, height: 56)
                 .clipShape(shape)
-                .overlay(shape.stroke(chosen ? Theme.accent : Theme.divider, lineWidth: chosen ? 2 : 1))
+                .overlay(shape.stroke(chosen ? Brand.primary : Brand.divider, lineWidth: chosen ? 2 : 1))
             Text(option.title)
-                .font(Theme.small)
-                .foregroundStyle(Theme.secondary)
+                .font(BrandFont.small)
+                .foregroundStyle(Brand.mutedForeground)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(option.title) icon\(chosen ? ", in use" : "")")

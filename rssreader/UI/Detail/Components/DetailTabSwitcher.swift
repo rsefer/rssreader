@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct DetailTabSwitcher: View {
@@ -28,11 +29,11 @@ struct DetailTabSwitcher: View {
                 } label: {
                     tab.icon.view(size: 17)
                         .frame(width: 40, height: 32)
-                        .foregroundStyle(activeTab == tab ? Theme.primary : Theme.secondary)
+                        .foregroundStyle(activeTab == tab ? Brand.foreground : Brand.mutedForeground)
                         .background {
                             if activeTab == tab {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(Theme.selected)
+                                    .fill(Brand.selected)
                             }
                         }
                 }

@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct SyncButton: View {
@@ -40,11 +41,11 @@ struct SyncButton: View {
         switch outcome {
         case .succeeded:
             LucideIcon.circleCheck.view()
-                .foregroundStyle(Theme.success)
+                .foregroundStyle(Brand.success)
                 .transition(.opacity.combined(with: .scale(scale: 0.6)))
         case .failed:
             LucideIcon.triangleAlert.view()
-                .foregroundStyle(Theme.danger)
+                .foregroundStyle(Brand.danger)
                 .transition(.opacity.combined(with: .scale(scale: 0.6)))
         default:
             LucideIcon.refreshCw.view()

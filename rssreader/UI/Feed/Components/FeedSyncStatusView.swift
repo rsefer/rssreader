@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct FeedSyncStatusView: View {
@@ -40,13 +41,13 @@ struct FeedSyncStatusView: View {
                                 .transition(.opacity)
                         } else {
                             (service.syncErrorMessage == nil ? LucideIcon.circleCheck : .triangleAlert).view()
-                                .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
+                                .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Brand.danger)
                                 .transition(.opacity)
                         }
 
                         Text(statusText)
                             .font(.caption)
-                            .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Theme.danger)
+                            .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Brand.danger)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentTransition(.opacity)
@@ -71,17 +72,17 @@ struct FeedSyncStatusView: View {
             if let errorMessage = service.errorMessage {
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundStyle(Theme.danger)
+                    .foregroundStyle(Brand.danger)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if !service.pendingReadChanges.isEmpty {
                 HStack(spacing: 8) {
                     LucideIcon.rotateCw.view()
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(Brand.warning)
                     Text("\(service.pendingReadChanges.count) read update(s) pending")
                         .font(.caption)
-                        .foregroundStyle(Theme.warning)
+                        .foregroundStyle(Brand.warning)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Retry updates", lucide: .rotateCw) {
                         Task { await service.retryPendingReadChanges() }

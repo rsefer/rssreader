@@ -1,5 +1,7 @@
-import SwiftUI
 import CloudKit
+import SeferBrand
+import SeferUI
+import SwiftUI
 
 struct ConnectionSettingsTabView: View {
     @EnvironmentObject private var service: FreshRSSService
@@ -91,7 +93,7 @@ struct ConnectionSettingsTabView: View {
         connectionFieldRow("Account") {
             HStack(spacing: 6) {
                 (iCloudAccountStatus == .available ? LucideIcon.circleCheck : .circleX).view()
-                    .foregroundStyle(iCloudAccountStatus == .available ? Theme.success : Color.secondary)
+                    .foregroundStyle(iCloudAccountStatus == .available ? Brand.success : Color.secondary)
                 Text(iCloudStatusLabel)
                     .font(.caption)
                     .foregroundStyle(iCloudAccountStatus == .available ? Color.primary : Color.secondary)

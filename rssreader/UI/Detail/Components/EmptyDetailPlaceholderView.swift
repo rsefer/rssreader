@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct EmptyDetailPlaceholderView: View {
@@ -8,16 +9,16 @@ struct EmptyDetailPlaceholderView: View {
         VStack(spacing: 12) {
             LucideIcon.newspaper.view(size: 34)
                 .font(.system(size: 48))
-                .foregroundStyle(Theme.tertiary)
+                .foregroundStyle(Brand.subtleForeground)
 
             Text("Select an article to read")
-                .font(Theme.heading)
-                .foregroundStyle(Theme.secondary)
+                .font(BrandFont.heading)
+                .foregroundStyle(Brand.mutedForeground)
 
             if !isConfigured {
                 Button("Open Settings", action: openSettings)
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
+                    .tint(Brand.primary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

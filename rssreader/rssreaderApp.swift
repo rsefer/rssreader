@@ -5,6 +5,7 @@
 //  Created by Robert Sefer on 5/8/26.
 //
 
+import SeferBrand
 import SwiftUI
 
 @main
@@ -17,6 +18,7 @@ struct rssreaderApp: App {
     @StateObject private var service = AppBootstrap.makeService()
 
     init() {
+        Brand.use(.reader)
         AppBootstrap.configure()
     }
 
@@ -25,6 +27,7 @@ struct rssreaderApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(service)
+                .brandTheme(.reader)
         }
         .defaultSize(width: 1280, height: 800)
         .windowToolbarStyle(.unified(showsTitle: false))
@@ -35,12 +38,14 @@ struct rssreaderApp: App {
         Settings {
             SettingsView()
                 .environmentObject(service)
+                .brandTheme(.reader)
         }
         .windowResizability(.contentSize)
         #else
         WindowGroup {
             ContentView()
                 .environmentObject(service)
+                .brandTheme(.reader)
         }
         #endif
 

@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 /// The info pane: where the article is from, its title, who wrote it and when, and the links it came with. Facts wrap and links
@@ -15,8 +16,8 @@ struct DetailHeaderView: View {
         VStack(alignment: .leading, spacing: 10) {
             source
             Text(item.title)
-                .font(.system(size: 19 * Theme.scale, weight: .semibold))
-                .foregroundStyle(Theme.primary)
+                .font(.system(size: 19 * BrandFont.scale, weight: .semibold))
+                .foregroundStyle(Brand.foreground)
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -33,18 +34,18 @@ struct DetailHeaderView: View {
             if item.url != nil || item.techmemeURL != nil {
                 VStack(alignment: .leading, spacing: 2) {
                     if let url = item.url {
-                        linkRow("Article", url: url, lucide: .link, tint: Theme.accent)
+                        linkRow("Article", url: url, lucide: .link, tint: Brand.primary)
                     }
                     if let techmemeURL = item.techmemeURL {
-                        linkRow("Discussion", url: techmemeURL, lucide: .messagesSquare, tint: Theme.info)
+                        linkRow("Discussion", url: techmemeURL, lucide: .messagesSquare, tint: Brand.info)
                     }
                 }
             }
 
             if let summary = item.techmemeSummary, !summary.isEmpty {
                 Text(summary)
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondary)
+                    .font(BrandFont.small)
+                    .foregroundStyle(Brand.mutedForeground)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -69,16 +70,16 @@ struct DetailHeaderView: View {
                 placeholderIcon: .newspaper
             )
             Text(item.publication)
-                .font(Theme.small.weight(.medium))
-                .foregroundStyle(Theme.secondary)
+                .font(BrandFont.small.weight(.medium))
+                .foregroundStyle(Brand.mutedForeground)
                 .lineLimit(1)
             if item.format != "Article" {
                 Text(item.format)
-                    .font(Theme.tiny.weight(.medium))
-                    .foregroundStyle(Theme.secondary)
+                    .font(BrandFont.tiny.weight(.medium))
+                    .foregroundStyle(Brand.mutedForeground)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
-                    .background(Theme.selected, in: Capsule())
+                    .background(Brand.selected, in: Capsule())
             }
         }
     }
@@ -87,11 +88,11 @@ struct DetailHeaderView: View {
         Label {
             Text(text).lineLimit(1)
         } icon: {
-            icon.view(size: 13 * Theme.scale).foregroundStyle(Theme.tertiary)
+            icon.view(size: 13 * BrandFont.scale).foregroundStyle(Brand.subtleForeground)
         }
         .labelStyle(.titleAndIcon)
-        .font(Theme.small)
-        .foregroundStyle(Theme.secondary)
+        .font(BrandFont.small)
+        .foregroundStyle(Brand.mutedForeground)
     }
 
     /// "Article  example.com/story": the label says what it is, the address (shortened in the middle) says where.
@@ -100,14 +101,14 @@ struct DetailHeaderView: View {
             onURLTap(url)
         } label: {
             HStack(spacing: 8) {
-                icon.view(size: 12 * Theme.scale)
+                icon.view(size: 12 * BrandFont.scale)
                     .foregroundStyle(tint)
                     .frame(width: 16)
                 Text(label)
-                    .font(Theme.small.weight(.medium))
-                    .foregroundStyle(Theme.primary)
+                    .font(BrandFont.small.weight(.medium))
+                    .foregroundStyle(Brand.foreground)
                 Text(Self.displayAddress(url))
-                    .font(Theme.small)
+                    .font(BrandFont.small)
                     .foregroundStyle(tint)
                     .lineLimit(1)
                     .truncationMode(.middle)

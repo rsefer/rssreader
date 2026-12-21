@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 extension View {
@@ -57,8 +58,8 @@ extension View {
     func platformFeedListStyle() -> some View {
         self.listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .listRowSeparatorTint(Theme.divider)
-            .background(Theme.canvas)
+            .listRowSeparatorTint(Brand.divider)
+            .background(Brand.background)
     }
 }
 

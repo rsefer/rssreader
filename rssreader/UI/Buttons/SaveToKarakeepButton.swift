@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct SaveToKarakeepButton: View {
@@ -55,7 +56,7 @@ struct KarakeepSaveFeedback: ViewModifier {
                                     .accessibilityLabel("Saving to Karakeep")
                             } else {
                                 (feedback.isError ? LucideIcon.triangleAlert : .circleCheck).view()
-                                    .foregroundStyle(feedback.isError ? Theme.danger : Theme.success)
+                                    .foregroundStyle(feedback.isError ? Brand.danger : Brand.success)
                                     .accessibilityHidden(true)
                             }
                             Text(feedback.message)

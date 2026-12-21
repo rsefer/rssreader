@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct FeedItemRow: View {
@@ -35,7 +36,7 @@ struct FeedItemRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 sourceLine
                 Text(item.title)
-                    .font(Theme.rowTitle)
+                    .font(BrandFont.rowTitle)
                     .foregroundStyle(isRead ? .secondary : .primary)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -85,7 +86,7 @@ struct FeedItemRow: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .font(Theme.tiny)
+        .font(BrandFont.tiny)
         .foregroundStyle(.secondary)
     }
 }
@@ -123,10 +124,10 @@ private struct FeedReadStatusIndicator: View {
 
     var body: some View {
         Circle()
-            .fill(isRead || isSkipped ? Color.clear : Theme.accent)
+            .fill(isRead || isSkipped ? Color.clear : Brand.primary)
             .overlay {
                 Circle()
-                    .strokeBorder(!isRead && isSkipped ? Theme.tertiary : Color.clear, lineWidth: 1)
+                    .strokeBorder(!isRead && isSkipped ? Brand.subtleForeground : Color.clear, lineWidth: 1)
             }
             .frame(width: 8, height: 8)
             .scaleEffect(isRead ? 0.5 : 1)
@@ -151,9 +152,9 @@ private struct FormatBadge: View {
 
     private var color: Color {
         switch format {
-        case "Video": return Theme.danger
-        case "Podcast": return Theme.warning
-        default: return Theme.info
+        case "Video": return Brand.danger
+        case "Podcast": return Brand.warning
+        default: return Brand.info
         }
     }
 }

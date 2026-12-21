@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-latest
+    # The Xcode 27 image: the brand package needs Swift tools 6.4 (`macos-latest` is on Xcode 26).
+    runs-on: xcode-27
 
     steps:
       - name: Checkout

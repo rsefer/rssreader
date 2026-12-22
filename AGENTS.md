@@ -16,17 +16,6 @@ This document serves as a guide to leveraging agents for working within this rep
 **Accessibility:**
 	- We aim for 2.1 AA accessibility compliance with all code and interactivity.
 
-## Approach
-- Think before acting. Read existing files before writing code.
-- Be concise in output but thorough in reasoning.
-- Prefer editing over rewriting whole files.
-- Do not re-read files you have already read.
-- Test your code before declaring done.
-- No sycophantic openers or closing fluff.
-- Keep solutions simple and direct. No over-engineering.
-- If unsure: say so. Never guess or invent file paths.
-- User instructions always override this file.
-
 ## Development loop
 - Use the simulator as the default destination for app changes, not the real
   iPhone or `/Applications` installation.
@@ -39,19 +28,6 @@ This document serves as a guide to leveraging agents for working within this rep
   into it, T3 runs that on worktree creation (`t3.json`), and the install scripts run it when `.env` is missing.
 - Preserve simulator app data. Do not erase it or copy credentials from real
   devices. Use `make install-iphone` or `make install-mac` only when requested.
-
-## Efficiency
-- Read before writing. Understand the problem before coding.
-- No redundant file reads. Read each file once.
-- One focused coding pass. Avoid write-delete-rewrite cycles.
-- Test once if necessary, fix if needed, verify once. No unnecessary iterations.
-- Budget: 50 tool calls maximum. Work efficiently.
-
-## What you need from me
-- End every turn where you're blocked on me, or where the next step needs me, with a short
-"**What I need from you**" section. Numbered, one concrete action per item: exactly what to do, where (which site, app, file or person), and what to send back. e.g. "Log into CommBank NetBank and export Jan to Jun 2026 as CSV, then drop it in 'inbox/'", not "I need the bank data'.
-- If there are several, put the quickest or most blocking one first, and say what you'll get on with in the meantime.
-- Never bury a request for me in the middle of a long update.
 
 ## Brand and style
 - Follow the Sefer Design Co. guidelines in `node_modules/@seferdesign/brand/guidelines/` (npm), or

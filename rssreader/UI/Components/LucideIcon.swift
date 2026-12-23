@@ -1,10 +1,10 @@
+import SeferBrand
 import SwiftUI
 
 /// The app's icons, drawn from Lucide (https://lucide.dev, ISC licence) instead of SF Symbols.
 ///
-/// Each case's raw value is the Lucide icon name. `scripts/lucide_icons.py` reads the cases below and vendors the matching
-/// SVGs into `Lucide.xcassets` as template images, so they take the tint of the surrounding view. Add a case here, run the
-/// script, and the icon is available everywhere.
+/// Each case's raw value is the Lucide icon name. To add one, add a case here and its name to `icons.txt`, then run
+/// `make assets`: the brand package builds `Lucide.xcassets` from that list.
 enum LucideIcon: String, CaseIterable {
     case alignLeft = "align-left"
     case archive
@@ -20,14 +20,11 @@ enum LucideIcon: String, CaseIterable {
     case circleDashed = "circle-dashed"
     case circleX = "circle-x"
     case clock
-    case codeXml = "code-xml"
     case compass
-    case download
     case ellipsis
     case fileSearch = "file-search"
     case funnel
     case globe
-    case hourglass
     case inbox
     case info
     case link
@@ -36,7 +33,6 @@ enum LucideIcon: String, CaseIterable {
     case messagesSquare = "messages-square"
     case network
     case newspaper
-    case package
     case panelTop = "panel-top"
     case refreshCw = "refresh-cw"
     case rotateCw = "rotate-cw"
@@ -52,7 +48,7 @@ enum LucideIcon: String, CaseIterable {
     case wifiOff = "wifi-off"
 
     /// The image's name in `Lucide.xcassets`.
-    var assetName: String { "lucide-\(rawValue)" }
+    var assetName: String { Lucide.asset(rawValue) }
 
     /// The icon as a plain image. In a `Label`, `Button`, `Menu` or toolbar the system sizes it like a symbol.
     var image: Image {

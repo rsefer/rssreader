@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class KarakeepService: ObservableObject {
     struct SaveFeedback {
+        let id = UUID()
         let message: String
         var bookmarkLinks: KarakeepClient.BookmarkLinks?
         var isError = false

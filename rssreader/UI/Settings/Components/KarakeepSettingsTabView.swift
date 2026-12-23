@@ -40,7 +40,7 @@ struct KarakeepSettingsTabView: View {
         }
         Text("Create an API key in Karakeep Settings > API Keys. The key is stored in Keychain. Use your server's base URL, not its /api path.")
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Brand.mutedForeground)
         HStack {
             Button("Save") {
                 do {
@@ -75,7 +75,7 @@ struct KarakeepSettingsTabView: View {
         if let message {
             Label(message, lucide: isError ? .triangleAlert : .circleCheck)
                 .font(.caption)
-                .foregroundStyle(isError ? Brand.danger : Color.secondary)
+                .foregroundStyle(isError ? Brand.danger : Brand.mutedForeground)
         }
     }
 

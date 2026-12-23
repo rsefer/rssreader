@@ -17,11 +17,11 @@ struct FeedEmptyStateView: View {
             } else if let errorMessage {
                 LucideIcon.wifiOff.view(size: 34)
                     .font(.largeTitle)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.mutedForeground)
 
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.mutedForeground)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 

@@ -38,7 +38,7 @@ struct ConnectionSettingsTabView: View {
 
             Text("The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.mutedForeground)
         }
         #else
         Form {
@@ -70,7 +70,7 @@ struct ConnectionSettingsTabView: View {
                 "Your password stays in Keychain, and your server URL and username sync through iCloud when available. The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication."
             )
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Brand.mutedForeground)
         }
         #endif
     }
@@ -93,10 +93,10 @@ struct ConnectionSettingsTabView: View {
         connectionFieldRow("Account") {
             HStack(spacing: 6) {
                 (iCloudAccountStatus == .available ? LucideIcon.circleCheck : .circleX).view()
-                    .foregroundStyle(iCloudAccountStatus == .available ? Brand.success : Color.secondary)
+                    .foregroundStyle(iCloudAccountStatus == .available ? Brand.success : Brand.mutedForeground)
                 Text(iCloudStatusLabel)
                     .font(.caption)
-                    .foregroundStyle(iCloudAccountStatus == .available ? Color.primary : Color.secondary)
+                    .foregroundStyle(iCloudAccountStatus == .available ? Brand.foreground : Brand.mutedForeground)
             }
         }
     }

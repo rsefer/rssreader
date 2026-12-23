@@ -206,17 +206,22 @@ struct SettingsView: View {
     }
     #endif
 
+    #if !os(macOS)
     private var settingsTabs: some View {
         TabView(selection: $selectedTab) {
-            Tab("Reading", image: LucideIcon.bookOpen.assetName, value: SettingsTab.read) {
+            Tab(value: SettingsTab.read) {
                 ReadingSettingsTabView()
+            } label: {
+                tabLabel(.read)
             }
 
-            Tab("Appearance", image: LucideIcon.sun.assetName, value: SettingsTab.appearance) {
+            Tab(value: SettingsTab.appearance) {
                 AppearanceSettingsTabView()
+            } label: {
+                tabLabel(.appearance)
             }
 
-            Tab("Connection", image: LucideIcon.network.assetName, value: SettingsTab.connection) {
+            Tab(value: SettingsTab.connection) {
                 ConnectionSettingsTabView(
                     url: $url,
                     username: $username,
@@ -230,16 +235,31 @@ struct SettingsView: View {
                     saveAndDismiss: saveAndDismiss,
                     resultLabel: { AnyView(resultLabel($0)) }
                 )
+            } label: {
+                tabLabel(.connection)
             }
 
-            Tab("Auto Refresh", image: LucideIcon.refreshCw.assetName, value: SettingsTab.autoRefresh) {
+            Tab(value: SettingsTab.autoRefresh) {
                 AutoRefreshSettingsTabView()
+            } label: {
+                tabLabel(.autoRefresh)
             }
-            Tab("Karakeep", image: LucideIcon.bookmark.assetName, value: SettingsTab.karakeep) {
+            Tab(value: SettingsTab.karakeep) {
                 KarakeepSettingsTabView(service: service.karakeep)
+            } label: {
+                tabLabel(.karakeep)
             }
         }
     }
+
+    private func tabLabel(_ tab: SettingsTab) -> some View {
+        Label {
+            Text(tab.title)
+        } icon: {
+            Image(uiImage: Lucide.tabImage(tab.icon.rawValue))
+        }
+    }
+    #endif
 
     // MARK: - Actions
 

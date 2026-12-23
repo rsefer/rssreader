@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 import Kingfisher
 
@@ -95,7 +96,7 @@ struct RemoteThumbnailView: View {
             }
         }
         .frame(width: width, height: height)
-        .background(.quaternary.opacity(0.18))
+        .background(Brand.hover)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .onAppear {
             activeURL = initialURL()
@@ -184,7 +185,7 @@ struct RemoteThumbnailView: View {
             .resizable()
             .scaledToFit()
             .frame(width: min(width, height) * 0.48, height: min(width, height) * 0.48)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Brand.subtleForeground)
     }
 }
 

@@ -1,3 +1,4 @@
+import SeferUI
 import SwiftUI
 
 #if os(macOS)
@@ -8,36 +9,41 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {}
 
         CommandMenu("Feeds") {
-            SyncButton()
-                .environmentObject(service)
-            MarkAllAsReadButton()
-                .environmentObject(service)
-            MarkAllAsUnreadButton()
-                .environmentObject(service)
-            Divider()
-            PreviousNextItemButtons()
-            Divider()
+            MenuGroups {
+                MenuGroup {
+                    SyncButton()
+                        .environmentObject(service)
+                    MarkAllAsReadButton()
+                        .environmentObject(service)
+                    MarkAllAsUnreadButton()
+                        .environmentObject(service)
+                }
+                MenuGroup {
+                    PreviousNextItemButtons()
+                }
+                MenuGroup {
+                    Button("Search Articles", lucide: .search) {
+                        NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
+                    }
+                    .keyboardShortcut("k", modifiers: .command)
+                }
+                MenuGroup {
+                    Button("New", lucide: .inbox) {
+                        service.sidebarMode = .new
+                    }
+                    .keyboardShortcut("1", modifiers: .command)
 
-            Button("Search Articles") {
-                NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
-            }
-            .keyboardShortcut("k", modifiers: .command)
-            Divider()
+                    Button("Today", lucide: .sun) {
+                        service.sidebarMode = .today
+                    }
+                    .keyboardShortcut("2", modifiers: .command)
 
-            Button("New") {
-                service.sidebarMode = .new
+                    Button("Archive", lucide: .archive) {
+                        service.sidebarMode = .archive
+                    }
+                    .keyboardShortcut("3", modifiers: .command)
+                }
             }
-            .keyboardShortcut("1", modifiers: .command)
-
-            Button("Today") {
-                service.sidebarMode = .today
-            }
-            .keyboardShortcut("2", modifiers: .command)
-
-            Button("Archive") {
-                service.sidebarMode = .archive
-            }
-            .keyboardShortcut("3", modifiers: .command)
         }
     }
 }

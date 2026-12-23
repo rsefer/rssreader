@@ -118,7 +118,7 @@ struct ReadingSettingsTabView: View {
 
         #if !os(macOS)
         Text("When enabled, the Web tab opens the current article in your default browser instead of the embedded web view.")
-            .font(.caption)
+            .font(BrandFont.tiny)
             .foregroundStyle(Brand.mutedForeground)
         #endif
     }

@@ -27,8 +27,8 @@ struct SettingsCard<Content: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.raised, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Brand.divider, lineWidth: 1))
+        .background(Brand.raised, in: RoundedRectangle(cornerRadius: BrandLayout.radiusMedium))
+        .overlay(RoundedRectangle(cornerRadius: BrandLayout.radiusMedium).strokeBorder(Brand.divider, lineWidth: 1))
     }
 }
 

@@ -39,7 +39,7 @@ struct KarakeepSettingsTabView: View {
                 .textFieldStyle(.roundedBorder)
         }
         Text("Create an API key in Karakeep Settings > API Keys. The key is stored in Keychain. Use your server's base URL, not its /api path.")
-            .font(.caption)
+            .font(BrandFont.tiny)
             .foregroundStyle(Brand.mutedForeground)
         HStack {
             Button("Save") {
@@ -74,7 +74,7 @@ struct KarakeepSettingsTabView: View {
         }
         if let message {
             Label(message, lucide: isError ? .triangleAlert : .circleCheck)
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .foregroundStyle(isError ? Brand.danger : Brand.mutedForeground)
         }
     }

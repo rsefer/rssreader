@@ -20,7 +20,7 @@ struct FeedEmptyStateView: View {
                     .foregroundStyle(Brand.mutedForeground)
 
                 Text(errorMessage)
-                    .font(.caption)
+                    .font(BrandFont.tiny)
                     .foregroundStyle(Brand.mutedForeground)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
@@ -33,7 +33,7 @@ struct FeedEmptyStateView: View {
                         .font(.largeTitle)
                         .foregroundStyle(Brand.success)
                     Text("No new items.")
-                        .font(.headline)
+                        .font(BrandFont.heading)
                 }
                 .opacity(isRefreshing ? 0.4 : 1)
                 .scaleEffect(isRefreshing && !reduceMotion ? 0.94 : 1)

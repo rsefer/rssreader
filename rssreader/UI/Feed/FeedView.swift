@@ -101,39 +101,11 @@ struct FeedView: View {
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 10)
-            searchField
+            SearchField("Search articles", text: $service.searchText, focus: $isSearchFocused)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 10)
             Hairline()
         }
-    }
-
-    #if os(macOS)
-    private let searchFieldHeight: CGFloat = 28
-    #else
-    private let searchFieldHeight: CGFloat = 38
-    #endif
-
-    private var searchField: some View {
-        HStack(spacing: 6) {
-            LucideIcon.search.view(size: 12).foregroundStyle(Brand.mutedForeground)
-            TextField("Search articles", text: $service.searchText)
-                .textFieldStyle(.plain)
-                .focused($isSearchFocused)
-                .font(BrandFont.small)
-            if !service.searchText.isEmpty {
-                Button("Clear Search", lucide: .circleX) { service.searchText = "" }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Brand.subtleForeground)
-                    .transition(.opacity)
-            }
-        }
-        .softAnimation(.touchFade, value: service.searchText.isEmpty)
-        .padding(.horizontal, 8)
-        .frame(height: searchFieldHeight)
-        .background(Brand.background, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Brand.divider, lineWidth: 1))
     }
 
     #if os(macOS)
@@ -161,8 +133,8 @@ struct FeedView: View {
                         let isSelected = selectedItemIDs.contains(item.id)
                         feedRow(item, index: index)
                             .padding(.horizontal, 10)
-                            .background(isSelected ? Brand.selected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                            .softAnimation(.touchFade, value: isSelected)
+                            .background(isSelected ? Brand.selected : Color.clear, in: RoundedRectangle(cornerRadius: BrandLayout.radiusSmall))
+                            .softAnimation(BrandMotion.quickFade, value: isSelected)
                             .padding(.horizontal, 6)
                             .overlay(alignment: .bottom) { Hairline().padding(.horizontal, 16) }
                             .contentShape(Rectangle())

@@ -11,7 +11,7 @@ struct AutoRefreshSettingsTabView: View {
             autoRefreshSection
 
             Text("Reader refreshes while it is open, and when you switch back to it after a few minutes away.")
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .foregroundStyle(Brand.mutedForeground)
         }
         #else
@@ -71,7 +71,7 @@ struct AutoRefreshSettingsTabView: View {
         Text(
             "When enabled, feeds sync automatically while the app is open and when you return to it. iOS may also refresh them in the background from time to time, so you open to the latest articles. How often is up to iOS."
         )
-        .font(.caption)
+        .font(BrandFont.tiny)
         .foregroundStyle(Brand.mutedForeground)
         #endif
     }

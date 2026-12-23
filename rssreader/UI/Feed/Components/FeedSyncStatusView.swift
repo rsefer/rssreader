@@ -32,7 +32,7 @@ struct FeedSyncStatusView: View {
                 SidebarStatusLine(
                     statusText,
                     icon: hasSyncError ? "triangle-alert" : "circle-check",
-                    tone: hasSyncError ? .attention : .muted,
+                    tone: hasSyncError ? .danger : .muted,
                     isBusy: isBusy
                 ) {
                     isRefreshing = true

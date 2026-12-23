@@ -9,8 +9,6 @@ extension Animation {
     static let softFade = BrandMotion.reveal
     /// Small movements that settle without bouncing.
     static let softSettle = Animation.smooth(duration: 0.35)
-    /// The pointer or a finger touching a control.
-    static let touchFade = Animation.easeOut(duration: 0.12)
 }
 
 private struct SoftAnimation<Value: Equatable>: ViewModifier {

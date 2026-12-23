@@ -12,10 +12,10 @@ struct ExternalBrowserPaneView: View {
                 .foregroundStyle(Brand.mutedForeground)
 
             Text("Opening in your default browser")
-                .font(.title3)
+                .font(BrandFont.sized(16, .title3))
 
             Text("This article's webpage is configured to open outside the app.")
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .foregroundStyle(Brand.mutedForeground)
 
             Button(action: openInBrowser) {
@@ -24,7 +24,7 @@ struct ExternalBrowserPaneView: View {
             .buttonStyle(.borderedProminent)
 
             Text(url.absoluteString)
-                .font(.caption2)
+                .font(BrandFont.tiny)
                 .foregroundStyle(Brand.mutedForeground)
                 .lineLimit(2)
                 .textSelection(.enabled)

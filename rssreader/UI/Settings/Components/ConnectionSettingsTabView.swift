@@ -37,7 +37,7 @@ struct ConnectionSettingsTabView: View {
             diagnosticsSection
 
             Text("The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication.")
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .foregroundStyle(Brand.mutedForeground)
         }
         #else
@@ -64,12 +64,12 @@ struct ConnectionSettingsTabView: View {
             credentialsContent
         } header: {
             Text("FreshRSS Connection")
-                .font(.headline)
+                .font(BrandFont.heading)
         } footer: {
             Text(
                 "Your password stays in Keychain, and your server URL and username sync through iCloud when available. The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication."
             )
-            .font(.caption)
+            .font(BrandFont.tiny)
             .foregroundStyle(Brand.mutedForeground)
         }
         #endif
@@ -95,7 +95,7 @@ struct ConnectionSettingsTabView: View {
                 (iCloudAccountStatus == .available ? LucideIcon.circleCheck : .circleX).view()
                     .foregroundStyle(iCloudAccountStatus == .available ? Brand.success : Brand.mutedForeground)
                 Text(iCloudStatusLabel)
-                    .font(.caption)
+                    .font(BrandFont.tiny)
                     .foregroundStyle(iCloudAccountStatus == .available ? Brand.foreground : Brand.mutedForeground)
             }
         }
@@ -205,7 +205,7 @@ struct ConnectionSettingsTabView: View {
 
         connectionFieldRow("Normalized URL") {
             Text(service.normalizedServerURL.isEmpty ? "-" : service.normalizedServerURL)
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .textSelection(.enabled)
         }
 
@@ -213,7 +213,7 @@ struct ConnectionSettingsTabView: View {
 
         connectionFieldRow("Resolved Host") {
             Text(service.lastResolvedHost.isEmpty ? "-" : service.lastResolvedHost)
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .textSelection(.enabled)
         }
 
@@ -221,7 +221,7 @@ struct ConnectionSettingsTabView: View {
 
         connectionFieldRow("Last URL Error") {
             Text(service.lastURLErrorCode.map(String.init) ?? "none")
-                .font(.caption)
+                .font(BrandFont.tiny)
                 .textSelection(.enabled)
         }
 

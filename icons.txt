@@ -4,5 +4,5 @@ circle-check circle-dashed circle-x clock compass ellipsis file-search funnel gl
 lock-open messages-square network newspaper panel-top refresh-cw rotate-cw search settings share sparkles
 square-arrow-out-up-right square-check-big sun triangle-alert user wifi-off
 
-# Drawn by the shared packages: toasts and the update line (triangle-alert and circle-check are above).
-code-xml download hourglass package
+# Drawn by the shared packages: toasts, the update line and the search field (search, triangle-alert and circle-check are above).
+code-xml download hourglass package x

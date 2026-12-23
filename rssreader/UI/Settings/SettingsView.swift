@@ -117,7 +117,7 @@ struct SettingsView: View {
                 .toolbar {
                     ToolbarItem(placement: .principal) {
                         Text("Settings")
-                            .font(.headline)
+                            .font(BrandFont.heading)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Done") { dismiss() }
@@ -324,11 +324,11 @@ struct SettingsView: View {
         case .success(let msg):
             Label(msg, lucide: .circleCheck)
                 .foregroundStyle(Brand.success)
-                .font(.caption)
+                .font(BrandFont.tiny)
         case .failure(let msg):
             Label(msg, lucide: .circleX)
                 .foregroundStyle(Brand.danger)
-                .font(.caption)
+                .font(BrandFont.tiny)
         }
     }
 }

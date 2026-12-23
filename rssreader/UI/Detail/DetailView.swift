@@ -316,7 +316,7 @@ struct DetailView: View {
                 Text("No URL available for this item.")
                     .foregroundStyle(Brand.mutedForeground)
                 Text("Use the URL bar to open a webpage.")
-                    .font(.caption)
+                    .font(BrandFont.tiny)
                     .foregroundStyle(Brand.mutedForeground)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -342,7 +342,7 @@ struct DetailView: View {
             Group {
                 if let urlFieldError {
                     Text(urlFieldError)
-                        .font(.caption)
+                        .font(BrandFont.tiny)
                         .foregroundStyle(Brand.danger)
                         .transition(.opacity)
                 }

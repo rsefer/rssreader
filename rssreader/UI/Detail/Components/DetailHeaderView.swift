@@ -17,7 +17,7 @@ struct DetailHeaderView: View {
         VStack(alignment: .leading, spacing: 10) {
             source
             Text(item.title)
-                .font(.system(size: 19 * BrandFont.scale, weight: .semibold))
+                .font(BrandFont.sized(19, .title3, weight: .semibold))
                 .foregroundStyle(Brand.foreground)
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)

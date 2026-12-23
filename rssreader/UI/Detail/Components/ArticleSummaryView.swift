@@ -34,14 +34,14 @@ struct ArticleSummaryView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Label("AI Summary", lucide: .sparkles)
-                            .font(.title2.bold())
+                            .font(BrandFont.sized(18, .title2, weight: .bold))
                             .accessibilityAddTraits(.isHeader)
                         ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
                             Text(verbatim: paragraph)
                                 .textSelection(.enabled)
                         }
                         Text("Generated with Apple Intelligence. Summaries may contain mistakes.")
-                            .font(.footnote)
+                            .font(BrandFont.tiny)
                             .foregroundStyle(Brand.mutedForeground)
                     }
                     .frame(maxWidth: 740, alignment: .leading)

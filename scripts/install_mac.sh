@@ -5,6 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 source "$SCRIPT_DIR/quiet.sh"
+source "$SCRIPT_DIR/version.sh"
 
 PROJECT_PATH=""
 SCHEME=""
@@ -105,13 +106,16 @@ DERIVED_DATA="$REPO_ROOT/build/release"
 # Incremental Swift compilation keeps -O but uses every core and only rebuilds what changed. It gives up some
 # cross-file inlining, which a local install does not need. A plain build into a fixed derived-data path (rather than
 # an archive) is what lets later installs reuse the previous build.
+release_version_settings
 run_quiet "Building $SCHEME ($CONFIGURATION)" xcodebuild \
   -project "$PROJECT_PATH" \
   -scheme "$SCHEME" \
   -configuration "$CONFIGURATION" \
   -destination 'generic/platform=macOS' \
   -derivedDataPath "$DERIVED_DATA" \
+  -allowProvisioningUpdates \
   SWIFT_COMPILATION_MODE=incremental \
+  "${VERSION_SETTINGS[@]}" \
   build
 
 PRODUCTS_DIR="$DERIVED_DATA/Build/Products/$CONFIGURATION"
@@ -138,6 +142,12 @@ else
 fi
 
 echo "Installed: $DEST_APP"
+
+# sdc-update builds what "Update available" asks for from the checkout registered here. A worktree is left out.
+helper="$HOME/.sdc-update/bin/sdc-update"
+if [[ -x "$helper" && -d "$REPO_ROOT/.git" ]]; then
+  "$helper" register "$(defaults read "$DEST_APP/Contents/Info" CFBundleIdentifier)" "$REPO_ROOT" || true
+fi
 
 if [[ "${OPEN:-1}" == "1" ]]; then
   open "$DEST_APP"

@@ -16,6 +16,8 @@ The script builds the Release app with incremental Swift compilation into `build
 killed; if it stays open the install stops and leaves the old copy alone), installs into
 `/Applications`, and opens the app. Run `./scripts/install_mac.sh --help` for configuration and destination options.
 
+**Updates (Mac).** The foot of the sidebar shows the release and offers newer ones. Updating runs [sdc-update](https://github.com/SeferDesign/app-utils), installed once per Mac: it pulls this checkout's default branch and runs `make install-mac`. Run that yourself once after installing the helper, to register the checkout.
+
 ## Local configuration (`.env`)
 
 Both device installers use the same ignored `.env` file:

@@ -1,4 +1,5 @@
 import SeferBrand
+import SeferUI
 import SwiftUI
 
 /// The list's title, which is also where you change what the list shows: New, Today or Archive, or a single feed. Nothing else
@@ -80,9 +81,14 @@ struct FeedScopeMenu: View {
             let groups = FeedSubscription.grouped(visibleSubscriptions)
             ForEach(groups.categories) { category in
                 Menu(category.label) {
-                    Toggle("All in \(category.label)", isOn: isShowing(selection: category.id))
-                    Divider()
-                    ForEach(category.feeds) { feedToggle($0) }
+                    MenuGroups {
+                        MenuGroup {
+                            Toggle("All in \(category.label)", isOn: isShowing(selection: category.id))
+                        }
+                        MenuGroup {
+                            ForEach(category.feeds) { feedToggle($0) }
+                        }
+                    }
                 }
             }
             if !groups.uncategorized.isEmpty {

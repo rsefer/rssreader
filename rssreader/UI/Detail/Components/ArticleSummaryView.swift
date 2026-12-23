@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct ArticleSummaryView: View {
@@ -41,7 +42,7 @@ struct ArticleSummaryView: View {
                         }
                         Text("Generated with Apple Intelligence. Summaries may contain mistakes.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Brand.mutedForeground)
                     }
                     .frame(maxWidth: 740, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .center)

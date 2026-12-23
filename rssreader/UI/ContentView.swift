@@ -169,8 +169,7 @@ struct ContentView: View {
 
     var body: some View {
         platformNavigation
-            .modifier(KarakeepSaveFeedback(service: service.karakeep))
-            .modifier(ReadUndoToast(service: service))
+            .modifier(AppToasts(service: service, karakeep: service.karakeep))
             .environment(
                 \.itemNavigation,
                 ItemNavigation(

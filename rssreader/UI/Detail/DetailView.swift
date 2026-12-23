@@ -205,18 +205,22 @@ struct DetailView: View {
                 #endif
                 ToolbarItem(placement: .primaryAction) {
                     Menu("More Actions", lucide: .ellipsis) {
-                        ToggleDetailHeader(isHeaderVisible: $isHeaderVisible)
-                        Section {
-                            ItemActionsButtons(item: item, isHeaderVisible: $isHeaderVisible)
-                                .environmentObject(service)
-                        }
-                        Section("Web Options") {
-                            webOptions
-                        }
-                        if horizontalSizeClass != .compact && !isSidebarVisible {
-                            Section {
-                                GlobalActionsButtons(openSettings: openSettings)
+                        MenuGroups {
+                            MenuGroup {
+                                ToggleDetailHeader(isHeaderVisible: $isHeaderVisible)
+                            }
+                            MenuGroup {
+                                ItemActionsButtons(item: item, isHeaderVisible: $isHeaderVisible)
                                     .environmentObject(service)
+                            }
+                            Section("Web Options") {
+                                webOptions
+                            }
+                            MenuGroup {
+                                if horizontalSizeClass != .compact && !isSidebarVisible {
+                                    GlobalActionsButtons(openSettings: openSettings)
+                                        .environmentObject(service)
+                                }
                             }
                         }
                     }
@@ -234,7 +238,9 @@ struct DetailView: View {
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
                     Menu("Web Options", lucide: .ellipsis) {
-                        webOptions
+                        MenuGroups {
+                            webOptions
+                        }
                     }
                 }
             }
@@ -281,7 +287,7 @@ struct DetailView: View {
             if isURLBarVisible {
                 urlBar
                     .transition(.move(edge: .top).combined(with: .opacity))
-                Divider()
+                Hairline()
             }
 
             topAndBottomToolbarUnderlapWebContent
@@ -306,12 +312,12 @@ struct DetailView: View {
         } else {
             VStack(spacing: 12) {
                 LucideIcon.link2.view(size: 34)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.mutedForeground)
                 Text("No URL available for this item.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.mutedForeground)
                 Text("Use the URL bar to open a webpage.")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Brand.mutedForeground)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -469,9 +475,9 @@ struct DetailView: View {
         } else {
             VStack(spacing: 12) {
                 LucideIcon.alignLeft.view(size: 34)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.mutedForeground)
                 Text("No URL available for Reader view.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.mutedForeground)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

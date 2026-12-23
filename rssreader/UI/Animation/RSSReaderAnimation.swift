@@ -1,10 +1,12 @@
+import SeferBrand
+import SeferUI
 import SwiftUI
 
 extension Animation {
     /// Panes and bars that come and go.
-    static let viewTransition = Animation.easeInOut(duration: 0.2)
+    static let viewTransition = BrandMotion.fold
     /// Color and opacity shifts that should be felt more than seen: an article turning read, a count changing.
-    static let softFade = Animation.easeOut(duration: 0.3)
+    static let softFade = BrandMotion.reveal
     /// Small movements that settle without bouncing.
     static let softSettle = Animation.smooth(duration: 0.35)
     /// The pointer or a finger touching a control.
@@ -37,34 +39,16 @@ final class RowRevealTracker {
     func reset() { revealedIDs.removeAll() }
 }
 
-/// Fades a row in with a small rise the first time it appears, the first few a beat apart.
+/// The brand's arrival (`reveal`), once per row.
 private struct SoftReveal: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isShown: Bool
     let id: String
     let order: Int
     let tracker: RowRevealTracker
 
-    init(id: String, order: Int, tracker: RowRevealTracker) {
-        self.id = id
-        self.order = order
-        self.tracker = tracker
-        _isShown = State(initialValue: tracker.hasRevealed(id))
-    }
-
     func body(content: Content) -> some View {
         content
-            .opacity(isShown ? 1 : 0)
-            .offset(y: isShown || reduceMotion ? 0 : 6)
-            .onAppear {
-                guard !isShown else { return }
-                tracker.markRevealed(id)
-                if reduceMotion {
-                    isShown = true
-                } else {
-                    withAnimation(.softSettle.delay(Double(min(order, 10)) * 0.03)) { isShown = true }
-                }
-            }
+            .reveal(order: order, enabled: !tracker.hasRevealed(id))
+            .onAppear { tracker.markRevealed(id) }
     }
 }
 

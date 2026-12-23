@@ -45,7 +45,7 @@ struct SettingsRow<Content: View>: View {
                 if let detail {
                     Text(detail)
                         .font(BrandFont.small)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Brand.mutedForeground)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

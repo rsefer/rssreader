@@ -37,7 +37,7 @@ struct FeedItemRow: View {
                 sourceLine
                 Text(item.title)
                     .font(BrandFont.rowTitle)
-                    .foregroundStyle(isRead ? .secondary : .primary)
+                    .foregroundStyle(isRead ? Brand.mutedForeground : Brand.foreground)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -87,7 +87,7 @@ struct FeedItemRow: View {
                 .fixedSize()
         }
         .font(BrandFont.tiny)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Brand.mutedForeground)
     }
 }
 
@@ -132,29 +132,5 @@ private struct FeedReadStatusIndicator: View {
             .frame(width: 8, height: 8)
             .scaleEffect(isRead ? 0.5 : 1)
             .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Format badge
-
-private struct FormatBadge: View {
-    let format: String
-
-    var body: some View {
-        Text(format)
-            .font(.system(size: 9, weight: .semibold))
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(color.opacity(0.15))
-            .foregroundStyle(color)
-            .clipShape(Capsule())
-    }
-
-    private var color: Color {
-        switch format {
-        case "Video": return Brand.danger
-        case "Podcast": return Brand.warning
-        default: return Brand.info
-        }
     }
 }

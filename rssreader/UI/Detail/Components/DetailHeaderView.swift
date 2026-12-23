@@ -1,4 +1,5 @@
 import SeferBrand
+import SeferUI
 import SwiftUI
 
 /// The info pane: where the article is from, its title, who wrote it and when, and the links it came with. Facts wrap and links
@@ -74,12 +75,7 @@ struct DetailHeaderView: View {
                 .foregroundStyle(Brand.mutedForeground)
                 .lineLimit(1)
             if item.format != "Article" {
-                Text(item.format)
-                    .font(BrandFont.tiny.weight(.medium))
-                    .foregroundStyle(Brand.mutedForeground)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(Brand.selected, in: Capsule())
+                Chip(item.format)
             }
         }
     }

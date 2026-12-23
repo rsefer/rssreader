@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 struct ExternalBrowserPaneView: View {
@@ -8,14 +9,14 @@ struct ExternalBrowserPaneView: View {
         VStack(spacing: 14) {
             LucideIcon.compass.view(size: 34)
                 .font(.system(size: 40))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.mutedForeground)
 
             Text("Opening in your default browser")
                 .font(.title3)
 
             Text("This article's webpage is configured to open outside the app.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.mutedForeground)
 
             Button(action: openInBrowser) {
                 Label("Open Again", lucide: .squareArrowOutUpRight)
@@ -24,7 +25,7 @@ struct ExternalBrowserPaneView: View {
 
             Text(url.absoluteString)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Brand.mutedForeground)
                 .lineLimit(2)
                 .textSelection(.enabled)
                 .frame(maxWidth: 480)

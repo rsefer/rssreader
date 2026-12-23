@@ -1,4 +1,5 @@
 import SeferBrand
+import SeferUI
 import SwiftUI
 
 struct FeedSyncStatusView: View {
@@ -22,45 +23,28 @@ struct FeedSyncStatusView: View {
         return "Not synced yet"
     }
 
+    private var isBusy: Bool { isSyncing || service.isUpdatingReadStatus }
+    private var hasSyncError: Bool { service.syncErrorMessage != nil }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Button {
-                    guard !isSyncing, !service.isUpdatingReadStatus else { return }
+                SidebarStatusLine(
+                    statusText,
+                    icon: hasSyncError ? "triangle-alert" : "circle-check",
+                    tone: hasSyncError ? .attention : .muted,
+                    isBusy: isBusy
+                ) {
                     isRefreshing = true
                     Task {
                         await service.refreshCurrentMode()
                         isRefreshing = false
                     }
-                } label: {
-                    HStack(spacing: 8) {
-                        if isSyncing || service.isUpdatingReadStatus {
-                            ProgressView()
-                                .controlSize(.small)
-                                .accessibilityLabel(isSyncing ? "Syncing feeds" : "Saving read updates")
-                                .transition(.opacity)
-                        } else {
-                            (service.syncErrorMessage == nil ? LucideIcon.circleCheck : .triangleAlert).view()
-                                .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Brand.danger)
-                                .transition(.opacity)
-                        }
-
-                        Text(statusText)
-                            .font(.caption)
-                            .foregroundStyle(service.syncErrorMessage == nil ? Color.secondary : Brand.danger)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentTransition(.opacity)
-                    }
-                    .softAnimation(.softFade, value: statusText)
-                    .softAnimation(.softFade, value: isSyncing || service.isUpdatingReadStatus)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
                 .help("Sync now")
                 .accessibilityHint("Syncs your feeds now")
 
-                if service.syncErrorMessage != nil {
+                if hasSyncError {
                     Button("Retry sync", lucide: .rotateCw) {
                         Task { await service.syncCurrentMode() }
                     }
@@ -71,29 +55,27 @@ struct FeedSyncStatusView: View {
 
             if let errorMessage = service.errorMessage {
                 Text(errorMessage)
-                    .font(.caption)
+                    .font(BrandFont.tiny)
                     .foregroundStyle(Brand.danger)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, SidebarMetrics.rowPadding)
             }
 
             if !service.pendingReadChanges.isEmpty {
-                HStack(spacing: 8) {
-                    LucideIcon.rotateCw.view()
-                        .foregroundStyle(Brand.warning)
-                    Text("\(service.pendingReadChanges.count) read update(s) pending")
-                        .font(.caption)
-                        .foregroundStyle(Brand.warning)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Retry updates", lucide: .rotateCw) {
-                        Task { await service.retryPendingReadChanges() }
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(service.isLoading || service.isUpdatingReadStatus)
+                SidebarStatusLine(
+                    "\(service.pendingReadChanges.count) read update(s) pending",
+                    icon: "rotate-cw",
+                    tone: .attention
+                ) {
+                    Task { await service.retryPendingReadChanges() }
                 }
+                .disabled(service.isLoading || service.isUpdatingReadStatus)
+                .help("Retry updates")
+                .accessibilityHint("Retries the read updates")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 6)
+        .padding(.top, 4)
         .accessibilityElement(children: .contain)
     }
 }

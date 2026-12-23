@@ -10,6 +10,7 @@
 		A3A26E622FAE182B000CE14E /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = A3A26E612FAE182B000CE14E /* Kingfisher */; };
 		265585474405583F81862BF4 /* SeferBrand in Frameworks */ = {isa = PBXBuildFile; productRef = BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */; };
 		FAD8959CD21C7B78810C5802 /* SeferUI in Frameworks */ = {isa = PBXBuildFile; productRef = 23706D2CBEB72027983E4B76 /* SeferUI */; };
+		5DC000000000000000000001 /* SDCUpdate in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = 5DC000000000000000000002 /* SDCUpdate */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,6 +55,7 @@
 			files = (
 				A3A26E622FAE182B000CE14E /* Kingfisher in Frameworks */,
 				265585474405583F81862BF4 /* SeferBrand in Frameworks */,
+				5DC000000000000000000001 /* SDCUpdate in Frameworks */,
 				FAD8959CD21C7B78810C5802 /* SeferUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -101,6 +103,7 @@
 			packageProductDependencies = (
 				A3A26E612FAE182B000CE14E /* Kingfisher */,
 				BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */,
+				5DC000000000000000000002 /* SDCUpdate */,
 				23706D2CBEB72027983E4B76 /* SeferUI */,
 			);
 			productName = rssreader;
@@ -161,6 +164,7 @@
 			packageReferences = (
 				A3A26E602FAE182B000CE14E /* XCRemoteSwiftPackageReference "Kingfisher" */,
 				4DA5635E9F50BFD7523B88B3 /* XCRemoteSwiftPackageReference "brand" */,
+				5DC000000000000000000003 /* XCRemoteSwiftPackageReference "app-utils" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A3A26E492FAE1777000CE14E /* Products */;
@@ -253,6 +257,9 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 62K6R35656;
+				SDC_BRANCH = "";
+				SDC_UPDATE_GROUP = "$(DEVELOPMENT_TEAM).com.seferdesign.update";
+				SDC_VERSION = dev;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -317,6 +324,9 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 62K6R35656;
+				SDC_BRANCH = "";
+				SDC_UPDATE_GROUP = "$(DEVELOPMENT_TEAM).com.seferdesign.update";
+				SDC_VERSION = dev;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -345,6 +355,7 @@
 				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphonesimulator*]" = "IconLight IconDark";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = rssreader/rssreader.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Config/rssreader-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
@@ -364,6 +375,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				"INFOPLIST_FILE[sdk=iphone*]" = Config/Info-iOS.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = "Config/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Reader;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -407,6 +419,7 @@
 				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphonesimulator*]" = "IconLight IconDark";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = rssreader/rssreader.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Config/rssreader-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
@@ -426,6 +439,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				"INFOPLIST_FILE[sdk=iphone*]" = Config/Info-iOS.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = "Config/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Reader;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -559,7 +573,15 @@
 			repositoryURL = "https://github.com/SeferDesign/brand.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2026.12.1;
+				minimumVersion = 2026.12.3;
+			};
+		};
+		5DC000000000000000000003 /* XCRemoteSwiftPackageReference "app-utils" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SeferDesign/app-utils.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2026.12.2;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -579,6 +601,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4DA5635E9F50BFD7523B88B3 /* XCRemoteSwiftPackageReference "brand" */;
 			productName = SeferUI;
+		};
+		5DC000000000000000000002 /* SDCUpdate */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5DC000000000000000000003 /* XCRemoteSwiftPackageReference "app-utils" */;
+			productName = SDCUpdate;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

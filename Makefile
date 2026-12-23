@@ -106,6 +106,7 @@ check:
 	bash -n scripts/install_simulator.sh
 	bash -n scripts/load_env.sh
 	bash -n scripts/quiet.sh
+	bash -n scripts/version.sh
 	bash -n scripts/quit_mac.sh
 	bash -n scripts/worktree-setup.sh
 	bash -n scripts/screenshots.sh
@@ -114,7 +115,7 @@ check:
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/tailnet/tunnel_relay.py
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read())" scripts/dev_simulator.py
 	python3 -c "import json; json.load(open('t3.json'))"
-	npx --yes @seferdesign/brand@2026.12.1 literals . --kind apple
+	npx --yes @seferdesign/brand@2026.12.3 literals . --kind apple
 	git diff --check
 
 format:

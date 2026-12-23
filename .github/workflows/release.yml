@@ -90,6 +90,8 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
+            SDC_VERSION="$VERSION" \
+            SDC_UPDATE_GROUP= \
             ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS=NO \
             build 2>&1 | tee "$XCODEBUILD_LOG"; then
             echo "xcodebuild failed. Last 200 log lines:"

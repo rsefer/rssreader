@@ -5,6 +5,9 @@
 //  Created by Robert Sefer on 5/8/26.
 //
 
+#if os(macOS)
+import SDCUpdate
+#endif
 import SeferBrand
 import SwiftUI
 
@@ -27,6 +30,7 @@ struct rssreaderApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(service)
+                .appUpdates(.reader)
                 .brandTheme(.reader)
         }
         .defaultSize(width: 1280, height: 800)

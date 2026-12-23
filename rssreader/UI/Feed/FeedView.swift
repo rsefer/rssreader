@@ -1,3 +1,6 @@
+#if os(macOS)
+import SDCUpdate
+#endif
 import SeferBrand
 import SeferUI
 import SwiftUI
@@ -141,6 +144,10 @@ struct FeedView: View {
             Hairline()
             FeedSyncStatusView()
                 .environmentObject(service)
+            if !AppBootstrap.isDemoMode {
+                UpdateStatusLine(.reader)
+                    .padding(.horizontal, 6).padding(.bottom, 4)
+            }
         }
     }
 

@@ -61,7 +61,7 @@ struct SyncButton: View {
             Task { @MainActor in
                 requestFinished = false
                 let request = Task { @MainActor in
-                    await service.syncCurrentMode()
+                    await service.syncCurrentMode(byHand: true)
                     requestFinished = true
                 }
                 repeat {

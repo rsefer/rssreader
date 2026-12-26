@@ -381,23 +381,25 @@ nonisolated struct FreshRSSAPIClient: Sendable {
         return Dictionary(entries.map { ($0.id, $0.count) }, uniquingKeysWith: max)
     }
 
-    /// One page of articles. `stream` is a feed's or category's stream ID, asked of the server so the whole of it is
+    /// One page of article IDs, newest first. Much lighter than the articles, so a sync asks for these and then only for
+    /// the content it doesn't have. `stream` is a feed's or category's stream ID, asked of the server so the whole of it is
     /// reachable, not just its share of the newest articles; `nil` is everything.
-    func fetchStreamPage(
-        authToken: String, mode: SidebarMode, stream: String? = nil, continuation: String?, todayCutoff: Date
-    ) async throws -> GReaderStreamResponse {
-        guard let baseURL = gReaderURL(["reader", "api", "0", "stream", "contents", stream ?? "reading-list"]) else {
+    func fetchItemIDs(
+        authToken: String, stream: String? = nil, unreadOnly: Bool = false, since: Date? = nil, continuation: String? = nil
+    ) async throws -> GReaderItemIDsResponse {
+        guard let baseURL = gReaderURL(["reader", "api", "0", "stream", "items", "ids"]) else {
             throw FreshRSSError.invalidServerURL
         }
         var queryItems = [
-            URLQueryItem(name: "n", value: mode == .new ? "100" : "250"),
+            URLQueryItem(name: "s", value: stream ?? "user/-/state/com.google/reading-list"),
+            URLQueryItem(name: "n", value: "1000"),
             URLQueryItem(name: "output", value: "json"),
         ]
-        if mode == .new {
+        if unreadOnly {
             queryItems.append(URLQueryItem(name: "xt", value: "user/-/state/com.google/read"))
         }
-        if mode == .today {
-            queryItems.append(URLQueryItem(name: "ot", value: String(Int(todayCutoff.timeIntervalSince1970))))
+        if let since {
+            queryItems.append(URLQueryItem(name: "ot", value: String(Int(since.timeIntervalSince1970))))
         }
         if let continuation {
             queryItems.append(URLQueryItem(name: "c", value: continuation))
@@ -405,6 +407,9 @@ nonisolated struct FreshRSSAPIClient: Sendable {
 
         var urlComponents = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
         urlComponents?.queryItems = queryItems
+        // The server reads a bare "+" in a query as a space, and a category's name may have one.
+        let query = urlComponents?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        urlComponents?.percentEncodedQuery = query
         guard let url = urlComponents?.url else {
             throw FreshRSSError.networkError("Invalid feed URL")
         }
@@ -413,7 +418,24 @@ nonisolated struct FreshRSSAPIClient: Sendable {
         guard response.statusCode == 200 else {
             throw FreshRSSError.serverError(response.statusCode)
         }
-        return try JSONDecoder().decode(GReaderStreamResponse.self, from: data)
+        return try JSONDecoder().decode(GReaderItemIDsResponse.self, from: data)
+    }
+
+    /// The articles with these IDs, content and all.
+    func fetchItems(authToken: String, ids: [String]) async throws -> [GReaderItem] {
+        guard let url = gReaderURL(["reader", "api", "0", "stream", "items", "contents"]) else {
+            throw FreshRSSError.invalidServerURL
+        }
+        var request = authorizedRequest(url, authToken: authToken)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = formBody(ids.map { URLQueryItem(name: "i", value: $0) })
+
+        let (data, response) = try await perform(request)
+        guard response.statusCode == 200 else {
+            throw FreshRSSError.serverError(response.statusCode)
+        }
+        return try JSONDecoder().decode(GReaderStreamResponse.self, from: data).items
     }
 
     // MARK: Writing

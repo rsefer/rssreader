@@ -20,6 +20,20 @@ final class ArticleSummaryController: ObservableObject {
 
     @Published private(set) var state: State = .waiting
     @Published private(set) var pageRevision = 0
+    @Published private var hasReadPage = false
+
+    /// The web view is only needed until its text has been read.
+    var needsPage: Bool {
+        switch state {
+        case .waiting: true
+        case .generating: !hasReadPage
+        case .ready, .failed: false
+        }
+    }
+
+    var isReady: Bool {
+        if case .ready = state { true } else { false }
+    }
 
     private enum PageState {
         case loading
@@ -49,6 +63,17 @@ final class ArticleSummaryController: ObservableObject {
 
     static var isAvailable: Bool {
         SystemLanguageModel.default.isAvailable
+    }
+
+    /// Forgets the page, unless it is `current`, so the next one is read afresh. Cached summaries stay.
+    func reset(unlessShowing current: String? = nil) {
+        guard current == nil || pageID != current else { return }
+        task?.cancel()
+        task = nil
+        webView = nil
+        pageID = nil
+        pageState = .loading
+        state = .waiting
     }
 
     func pageWillLoad(_ webView: WKWebView, pageID: String) {
@@ -100,20 +125,15 @@ final class ArticleSummaryController: ObservableObject {
         }
 
         let revision = pageRevision
+        hasReadPage = false
         state = .generating
         task = Task { [weak self, weak webView] in
-            guard let self, let webView else { return }
+            guard let self else { return }
             do {
-                guard let url = webView.url else {
-                    throw SummaryError.noPage
-                }
-                let value = try await webView.evaluateJavaScript(WebView.articleTextScript)
+                // Read in its own call, so nothing here holds the web view while the model works.
+                let (url, text) = try await Self.readPage(webView)
                 try Task.checkCancellation()
-                guard let text = value as? String,
-                    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                else {
-                    throw SummaryError.noArticle
-                }
+                hasReadPage = true
                 let key = CacheKey(url: url, textDigest: SHA256.hash(data: Data(text.utf8)))
                 let paragraphs: [String]
                 if let cached = cache[key] {
@@ -134,6 +154,15 @@ final class ArticleSummaryController: ObservableObject {
                 task = nil
             }
         }
+    }
+
+    private static func readPage(_ webView: WKWebView?) async throws -> (url: URL, text: String) {
+        guard let webView, let url = webView.url else { throw SummaryError.noPage }
+        let value = try await webView.evaluateJavaScript(WebView.articleTextScript)
+        guard let text = value as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw SummaryError.noArticle
+        }
+        return (url, text)
     }
 
     private static func summarize(_ article: String) async throws -> [String] {

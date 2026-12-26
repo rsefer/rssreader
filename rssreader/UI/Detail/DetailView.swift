@@ -59,6 +59,11 @@ struct DetailView: View {
         #endif
     }
 
+    /// One web view at a time: the page is there for Web, and under Summary only until its text has been read.
+    private var showsWebPane: Bool {
+        activeTab == .web || (activeTab == .aiSummary && summaryController.needsPage)
+    }
+
     private struct URLBarAnimationState: Equatable {
         let isVisible: Bool
         let errorMessage: String?
@@ -90,10 +95,12 @@ struct DetailView: View {
             }
             // ── Content area ─────────────────────────────────────────────────
             ZStack {
-                webPane
-                    .opacity(activeTab == .web ? 1 : 0)
-                    .allowsHitTesting(activeTab == .web)
-                    .accessibilityHidden(activeTab != .web)
+                if showsWebPane {
+                    webPane
+                        .opacity(activeTab == .web ? 1 : 0)
+                        .allowsHitTesting(activeTab == .web)
+                        .accessibilityHidden(activeTab != .web)
+                }
 
                 switch activeTab {
                 case .web:
@@ -107,7 +114,8 @@ struct DetailView: View {
                         controller: summaryController,
                         usesExternalBrowser: usesExternalBrowser,
                         openInApp: { openArticleInApp = true },
-                        retry: { summaryController.requestSummary(for: webPageID) }
+                        // The page has been let go; waiting brings it back to be read again.
+                        retry: { summaryController.reset() }
                     )
                     .transition(.opacity)
                 }
@@ -117,6 +125,7 @@ struct DetailView: View {
         }
         .softAnimation(.viewTransition, value: headerAnimationState)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: webPageID) { _, pageID in summaryController.reset(unlessShowing: pageID) }
         // Reset to the web tab when a different item is selected.
         .onChange(of: item.id, initial: false) { _, _ in
             lastAutoOpenedItemID = nil
@@ -129,7 +138,8 @@ struct DetailView: View {
             isURLBarVisible = false
         }
         .onChange(of: activeTab, initial: false) { _, tab in
-            if tab == .aiSummary && !usesExternalBrowser {
+            // A finished summary stands; its page may be gone by now.
+            if tab == .aiSummary && !usesExternalBrowser && !summaryController.isReady {
                 summaryController.requestSummary(for: webPageID)
             }
         }

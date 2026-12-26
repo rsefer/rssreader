@@ -74,8 +74,10 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
             body = try subscriptionList()
         } else if path.hasSuffix("/unread-count") {
             body = try unreadCounts()
-        } else if path.contains("/stream/contents/") {
-            body = try streamContents(query: url)
+        } else if path.hasSuffix("/stream/items/ids") {
+            body = try itemIDs(query: url)
+        } else if path.hasSuffix("/stream/items/contents") {
+            body = try itemContents(request.httpBody)
         } else if path.hasSuffix("/edit-tag") {
             applyEditTag(request.httpBody)
             body = Data("OK".utf8)
@@ -118,28 +120,39 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
         return try JSONSerialization.data(withJSONObject: ["max": 1000, "unreadcounts": entries])
     }
 
-    private func streamContents(query url: URL) throws -> Data {
+    private func itemIDs(query url: URL) throws -> Data {
         let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let excludesRead = queryItems.contains { $0.name == "xt" && $0.value == Self.readState }
         let oldestAllowed = queryItems.first { $0.name == "ot" }?.value.flatMap(Int.init)
+        let requested = queryItems.first { $0.name == "s" }?.value
+        let stream = requested == "user/-/state/com.google/reading-list" ? nil : requested
         let currentReadIDs = lock.withLock { readIDs }
 
-        let stream = Self.streamID(in: url)
-        let items = snapshot.items
+        let refs = snapshot.items
             .filter { entry in stream.map { matches(entry, stream: $0) } ?? true }
             .filter { !(excludesRead && currentReadIDs.contains($0.id)) }
             .filter { entry in oldestAllowed.map { publishedDate(of: entry) >= $0 } ?? true }
             .sorted { publishedDate(of: $0) > publishedDate(of: $1) }
-            .map { makeItem($0, isRead: currentReadIDs.contains($0.id)) }
+            .map { GReaderItemIDsResponse.Ref(id: $0.id) }
 
+        return try JSONEncoder().encode(GReaderItemIDsResponse(itemRefs: refs, continuation: nil))
+    }
+
+    private func itemContents(_ form: Data?) throws -> Data {
+        let requested = Set(Self.formPairs(form).filter { $0.name == "i" }.map(\.value))
+        let currentReadIDs = lock.withLock { readIDs }
+        let items = snapshot.items
+            .filter { requested.contains($0.id) }
+            .map { makeItem($0, isRead: currentReadIDs.contains($0.id)) }
         return try JSONEncoder().encode(GReaderStreamResponse(items: items, continuation: nil))
     }
 
-    /// The feed or folder asked for, if not the whole reading list.
-    private static func streamID(in url: URL) -> String? {
-        guard let range = url.path.range(of: "/stream/contents/") else { return nil }
-        let stream = String(url.path[range.upperBound...])
-        return stream == "reading-list" ? nil : stream
+    private static func formPairs(_ body: Data?) -> [(name: String, value: String)] {
+        guard let body, let form = String(data: body, encoding: .utf8) else { return [] }
+        return form.split(separator: "&").compactMap { pair in
+            let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? String($0) }
+            return parts.count == 2 ? (parts[0], parts[1]) : nil
+        }
     }
 
     private func matches(_ entry: DemoFeedSnapshot.Entry, stream: String) -> Bool {
@@ -178,16 +191,13 @@ nonisolated final class DemoFeedServer: HTTPTransport, @unchecked Sendable {
     }
 
     private func applyEditTag(_ body: Data?) {
-        guard let body, let form = String(data: body, encoding: .utf8) else { return }
         var itemIDs: [String] = []
         var isRead: Bool?
-        for pair in form.split(separator: "&") {
-            let parts = pair.split(separator: "=", maxSplits: 1).map { String($0).removingPercentEncoding ?? String($0) }
-            guard parts.count == 2 else { continue }
-            switch parts[0] {
-            case "i": itemIDs.append(parts[1])
-            case "a" where parts[1] == Self.readState: isRead = true
-            case "r" where parts[1] == Self.readState: isRead = false
+        for (name, value) in Self.formPairs(body) {
+            switch name {
+            case "i": itemIDs.append(value)
+            case "a" where value == Self.readState: isRead = true
+            case "r" where value == Self.readState: isRead = false
             default: break
             }
         }

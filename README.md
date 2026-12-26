@@ -71,6 +71,8 @@ make install-iphone       # a paired iPhone
 make install-simulator    # the development simulator
 ```
 
+`make install-mac` needs `sdc-update`, the helper from [app-utils](https://github.com/SeferDesign/app-utils) (`make install TEAM=<team id>` there).
+
 - [docs/installing.md](docs/installing.md): macOS, iPhone, and installing away from home over Tailscale.
 - [docs/development.md](docs/development.md): make targets, the simulator loop, tests, CI, icons, demo mode and screenshots.
 - [AGENTS.md](AGENTS.md): conventions for coding agents and contributors.

@@ -207,14 +207,6 @@ enum ReaderContentExtractor {
 
 class ExternalLinkNavigationCoordinator: NSObject, WKNavigationDelegate {
     private(set) var lastItemID = ""
-    private var isMediaSuspended = false
-
-    @MainActor
-    func setMediaSuspended(_ suspended: Bool, on webView: WKWebView) {
-        guard suspended != isMediaSuspended else { return }
-        isMediaSuspended = suspended
-        webView.setAllMediaPlaybackSuspended(suspended, completionHandler: nil)
-    }
 
     func updateLastItemID(_ itemID: String) {
         lastItemID = itemID
@@ -289,8 +281,6 @@ struct WebView: PlatformViewRepresentable {
     /// A unique identifier so updates only reload when the source actually changes.
     let itemID: String
     var summaryController: ArticleSummaryController?
-    /// Pauses audio and video while the page can't be seen.
-    var isMediaSuspended = false
 
     static var articleTextScript: String {
         """
@@ -343,7 +333,6 @@ struct WebView: PlatformViewRepresentable {
 
     private func loadSourceIfNeeded(on webView: WKWebView, coordinator: WebCoordinator) {
         coordinator.summaryController = summaryController
-        coordinator.setMediaSuspended(isMediaSuspended, on: webView)
         guard coordinator.lastItemID != itemID else { return }
         coordinator.updateLastItemID(itemID)
         coordinator.hideUntilLoaded(webView)
@@ -447,7 +436,6 @@ struct ReaderWebView: PlatformViewRepresentable {
     let url: URL
     let itemID: String
     let fallbackHTML: String?
-    var isMediaSuspended = false
 
     func makeCoordinator() -> ReaderCoordinator {
         let coordinator = ReaderCoordinator()
@@ -491,7 +479,6 @@ struct ReaderWebView: PlatformViewRepresentable {
 
     private func update(webView: WKWebView, coordinator: ReaderCoordinator) {
         coordinator.updateContext(url: url, fallbackHTML: fallbackHTML)
-        coordinator.setMediaSuspended(isMediaSuspended, on: webView)
         guard coordinator.lastItemID != itemID else { return }
 
         coordinator.updateLastItemID(itemID)

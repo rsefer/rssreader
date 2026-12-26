@@ -1,4 +1,3 @@
-import SDCPower
 import SeferBrand
 import SeferUI
 import SwiftUI
@@ -22,7 +21,6 @@ struct DetailView: View {
     @State private var webReloadToken = 0
     @State private var openArticleInApp = false
     @State private var isAISummaryAvailable = ArticleSummaryController.isAvailable
-    @State private var isWindowVisible = true
     @StateObject private var summaryController = ArticleSummaryController()
     @FocusState private var isURLFieldFocused: Bool
 
@@ -64,10 +62,6 @@ struct DetailView: View {
     /// One web view at a time: the page is there for Web, and under Summary only until its text has been read.
     private var showsWebPane: Bool {
         activeTab == .web || (activeTab == .aiSummary && summaryController.needsPage)
-    }
-
-    private var canBeSeen: Bool {
-        isWindowVisible && scenePhase != .background
     }
 
     private struct URLBarAnimationState: Equatable {
@@ -131,7 +125,6 @@ struct DetailView: View {
         }
         .softAnimation(.viewTransition, value: headerAnimationState)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onWindowVisibilityChange { isWindowVisible = $0 }
         .onChange(of: webPageID) { _, pageID in summaryController.reset(unlessShowing: pageID) }
         // Reset to the web tab when a different item is selected.
         .onChange(of: item.id, initial: false) { _, _ in
@@ -323,9 +316,7 @@ struct DetailView: View {
             if usesExternalBrowser {
                 externalBrowserPane(url: url)
             } else {
-                WebView(
-                    source: .url(url), itemID: webPageID, summaryController: summaryController,
-                    isMediaSuspended: !canBeSeen || activeTab != .web)
+                WebView(source: .url(url), itemID: webPageID, summaryController: summaryController)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -488,8 +479,7 @@ struct DetailView: View {
             ReaderWebView(
                 url: url,
                 itemID: item.id + "-reader",
-                fallbackHTML: item.content.isEmpty ? nil : item.content,
-                isMediaSuspended: !canBeSeen
+                fallbackHTML: item.content.isEmpty ? nil : item.content
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

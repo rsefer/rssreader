@@ -145,6 +145,7 @@ final class FreshRSSService: ObservableObject {
     private var fetchTask: Task<Void, Never>?
     private var fetchingMode: SidebarMode?
     private var fetchingScope: String?
+    private var fetchingByHand = false
     private var fetchGeneration = 0
     // Which list `items` holds, and how many times a sync has replaced it: a cached list never overwrites a newer one.
     private var itemsMode: SidebarMode = .new
@@ -589,15 +590,16 @@ final class FreshRSSService: ObservableObject {
 
     // MARK: - Fetch items
 
-    /// Syncs the list for the chosen mode, asking the server for the chosen feed or category alone.
-    func syncCurrentMode(ignoringSelection: Bool = false, refreshingSubscriptions: Bool = false) async {
-        if refreshingSubscriptions {
+    /// Syncs the list for the chosen mode, asking the server for the chosen feed or category alone. A refresh asked for
+    /// `byHand` downloads every article again, so a publisher's edits appear, and the feed list with them.
+    func syncCurrentMode(ignoringSelection: Bool = false, byHand: Bool = false) async {
+        if byHand {
             subscriptionsFetchedAt = nil
         }
         scheduleSkippedItemsSync(for: skippedAccount)
         let mode = sidebarMode
         let scope = ignoringSelection ? nil : selectedSubscriptionID
-        if let fetchTask, fetchingMode == mode, fetchingScope == scope {
+        if let fetchTask, fetchingMode == mode, fetchingScope == scope, fetchingByHand || !byHand {
             await fetchTask.value
             return
         }
@@ -606,11 +608,12 @@ final class FreshRSSService: ObservableObject {
         Task { await showCachedItems(for: mode, scope: scope) }
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.fetchItems(for: mode, scope: scope)
+            await self.fetchItems(for: mode, scope: scope, byHand: byHand)
         }
         fetchTask = task
         fetchingMode = mode
         fetchingScope = scope
+        fetchingByHand = byHand
         await task.value
         if fetchTask == task {
             fetchTask = nil
@@ -622,7 +625,7 @@ final class FreshRSSService: ObservableObject {
     /// A refresh the person asked for, held long enough to read as one when the server answers at once.
     func refreshCurrentMode(minimumDuration: Duration = .milliseconds(800)) async {
         let started = ContinuousClock.now
-        await syncCurrentMode(refreshingSubscriptions: true)
+        await syncCurrentMode(byHand: true)
         let remaining = minimumDuration - (ContinuousClock.now - started)
         if remaining > .zero {
             try? await Task.sleep(for: remaining)
@@ -732,8 +735,9 @@ final class FreshRSSService: ObservableObject {
         }
     }
 
-    private func fetchItems(for mode: SidebarMode, scope: String?, allowReauthentication: Bool = true) async {
+    private func fetchItems(for mode: SidebarMode, scope: String?, byHand: Bool, allowReauthentication: Bool = true) async {
         let archiveLimit = 1_000
+        let unreadLimit = 10_000
         let account = skippedAccount
         fetchGeneration += 1
         let generation = fetchGeneration
@@ -762,7 +766,7 @@ final class FreshRSSService: ObservableObject {
             let todayCutoff = mapper.todayModeCutoffDate()
             let refs = try await fetchItemIDs(
                 token: token, stream: scope, unreadOnly: mode == .new, since: mode == .today ? todayCutoff : nil,
-                limit: mode == .archive ? archiveLimit : nil)
+                limit: mode == .archive ? archiveLimit : mode == .new ? unreadLimit : nil)
             // New is unread by definition; the other lists ask which of theirs are.
             var unreadIDs: Set<String>?
             if mode != .new {
@@ -770,7 +774,7 @@ final class FreshRSSService: ObservableObject {
                 unreadIDs = Set(unread.map(GReaderItemIDsResponse.itemID(forRef:)))
             }
             let ids = refs.map(GReaderItemIDsResponse.itemID(forRef:))
-            let known = await knownItems(for: ids, mode: mode, account: account)
+            let known = byHand ? [:] : await knownItems(for: ids, mode: mode, account: account)
 
             var fetchedItems: [GReaderItem] = []
             let missing = zip(refs, ids).filter { known[$0.1] == nil }.map(\.0)
@@ -828,7 +832,7 @@ final class FreshRSSService: ObservableObject {
                 authToken = nil
                 actionToken = nil
                 isAuthenticated = false
-                await fetchItems(for: mode, scope: scope, allowReauthentication: false)
+                await fetchItems(for: mode, scope: scope, byHand: byHand, allowReauthentication: false)
                 return
             }
             Log.sync.error("Feed sync failed: \(error.localizedDescription, privacy: .public)")

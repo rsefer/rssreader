@@ -46,7 +46,7 @@ struct FeedSyncStatusView: View {
 
                 if hasSyncError {
                     Button("Retry sync", lucide: .rotateCw) {
-                        Task { await service.syncCurrentMode(refreshingSubscriptions: true) }
+                        Task { await service.syncCurrentMode(byHand: true) }
                     }
                     .buttonStyle(.borderless)
                     .disabled(service.isLoading || service.isUpdatingReadStatus)

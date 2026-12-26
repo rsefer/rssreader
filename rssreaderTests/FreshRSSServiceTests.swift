@@ -246,8 +246,11 @@ struct FreshRSSServiceTests {
         #expect(fixture.requests(to: "/subscription/list").count == 1)
         #expect(fixture.requests(to: "/unread-count").count == 3)
 
-        await fixture.service.syncCurrentMode(refreshingSubscriptions: true)
+        #expect(fixture.requests(to: "/stream/items/contents").count == 1)
+
+        await fixture.service.syncCurrentMode(byHand: true)
         #expect(fixture.requests(to: "/subscription/list").count == 2)
+        #expect(fixture.requests(to: "/stream/items/contents").count == 2, "A refresh by hand downloads held articles again")
     }
 
     // MARK: Read state

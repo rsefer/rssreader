@@ -15,6 +15,14 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref_name == github.event.repository.default_branch
+    uses: SeferDesign/app-utils/.github/workflows/app-release.yml@main
+    permissions:
+      contents: write
+
+  # The unsigned download, attached to that release.
+  app:
+    needs: release
     # The Xcode 27 image: the brand package needs Swift tools 6.4 (`macos-latest` is on Xcode 26).
     runs-on: xcode-27
 
@@ -24,59 +32,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Compute release version
-        id: version
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          PREFIX="$(date -u +%Y.%m)"
-          MAX_BUILD=0
-
-          while IFS= read -r tag; do
-            build_part="${tag##*.}"
-            if [[ "$build_part" =~ ^[0-9]+$ ]]; then
-              build_number=$((10#$build_part))
-              if (( build_number > MAX_BUILD )); then
-                MAX_BUILD=$build_number
-              fi
-            fi
-          done < <(git tag --list "${PREFIX}.*")
-
-          NEXT_BUILD=$(printf "%03d" $((MAX_BUILD + 1)))
-          VERSION="${PREFIX}.${NEXT_BUILD}"
-
-          PREVIOUS_TAG=$(git tag --list '[0-9][0-9][0-9][0-9].[0-9][0-9].*' --sort=-v:refname | head -n1 || true)
-
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "previous_tag=${PREVIOUS_TAG}" >> "$GITHUB_OUTPUT"
-
-          echo "New version: ${VERSION}"
-          if [[ -n "$PREVIOUS_TAG" ]]; then
-            echo "Previous tag: ${PREVIOUS_TAG}"
-          fi
-
-      - name: Create and push tag
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="${{ steps.version.outputs.version }}"
-
-          if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
-            echo "Tag ${VERSION} already exists."
-          else
-            git tag "${VERSION}"
-            git push origin "${VERSION}"
-            echo "Created tag ${VERSION}"
-          fi
-
       - name: Build app
         id: archive
         shell: bash
         run: |
           set -euo pipefail
 
-          VERSION="${{ steps.version.outputs.version }}"
+          VERSION="${{ needs.release.outputs.version }}"
           DERIVED_DATA_PATH="$RUNNER_TEMP/DerivedData"
           XCODEBUILD_LOG="$RUNNER_TEMP/xcodebuild.log"
 
@@ -137,72 +99,28 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: xcodebuild-log-${{ steps.version.outputs.version }}
+          name: xcodebuild-log-${{ needs.release.outputs.version }}
           path: ${{ runner.temp }}/xcodebuild.log
           if-no-files-found: ignore
 
-      - name: Generate release notes
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          VERSION="${{ steps.version.outputs.version }}"
-          PREVIOUS_TAG="${{ steps.version.outputs.previous_tag }}"
-
-          if [[ -z "$PREVIOUS_TAG" ]]; then
-            {
-              echo "## Changes"
-              echo
-              echo "Initial release"
-              echo
-              echo "## Install on macOS (unsigned build)"
-              echo
-              echo "If macOS blocks opening the app, right-click the app and choose Open."
-              echo "If needed, open System Settings > Privacy & Security and allow the app to run."
-            } > release_notes.md
-          else
-            CHANGES=$(git log "${PREVIOUS_TAG}..HEAD" --pretty=format:'- %s (%h)' --no-merges --regexp-ignore-case --grep='^ci[:( ]' --invert-grep)
-            if [[ -z "$CHANGES" ]]; then
-              CHANGES='- Maintenance updates'
-            fi
-
-            {
-              echo "## Changes"
-              echo
-              echo "$CHANGES"
-              echo
-              echo "## Install on macOS (unsigned build)"
-              echo
-              echo "If macOS blocks opening the app, right-click the app and choose Open."
-              echo "If needed, open System Settings > Privacy & Security and allow the app to run."
-            } > release_notes.md
-          fi
-
-          echo "Release notes for ${VERSION}:"
-          cat release_notes.md
-
-      - name: Create or update GitHub release
+      - name: Attach to the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          ZIP_ASSET_PATH: ${{ steps.archive.outputs.zip_asset_path }}
+          DMG_ASSET_PATH: ${{ steps.archive.outputs.dmg_asset_path }}
         shell: bash
         run: |
           set -euo pipefail
+          ASSETS=("$ZIP_ASSET_PATH")
+          [[ -z "$DMG_ASSET_PATH" || ! -f "$DMG_ASSET_PATH" ]] || ASSETS+=("$DMG_ASSET_PATH")
+          gh release upload "$VERSION" "${ASSETS[@]}" --clobber
 
-          VERSION="${{ steps.version.outputs.version }}"
-          ZIP_ASSET_PATH="${{ steps.archive.outputs.zip_asset_path }}"
-          DMG_ASSET_PATH="${{ steps.archive.outputs.dmg_asset_path }}"
-          ASSET_ARGS=("$ZIP_ASSET_PATH")
+          notes="$(gh release view "$VERSION" --json body -q .body)"
+          if [[ "$notes" != *"Install on macOS"* ]]; then
+            gh release edit "$VERSION" --notes "$notes
 
-          if [[ -n "$DMG_ASSET_PATH" && -f "$DMG_ASSET_PATH" ]]; then
-            ASSET_ARGS+=("$DMG_ASSET_PATH")
-          fi
+          ## Install on macOS (unsigned build)
 
-          if gh release view "$VERSION" >/dev/null 2>&1; then
-            echo "Release ${VERSION} already exists, uploading asset with clobber."
-            gh release upload "$VERSION" "${ASSET_ARGS[@]}" --clobber
-          else
-            gh release create "$VERSION" "${ASSET_ARGS[@]}" \
-              --title "$VERSION" \
-              --notes-file release_notes.md \
-              --latest
+          If macOS blocks opening the app, right-click it and choose Open, or allow it in System Settings > Privacy & Security."
           fi

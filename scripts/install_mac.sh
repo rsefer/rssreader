@@ -63,6 +63,13 @@ if ! command -v xcodebuild >/dev/null 2>&1; then
   exit 1
 fi
 
+# sdc-update (SeferDesign/app-utils) does the install itself, so the apps share one way of doing it.
+HELPER="$HOME/.sdc-update/bin/sdc-update"
+if ! grep -q ' replace ' <<<"$("$HELPER" 2>/dev/null || true)"; then
+  echo "Installing needs a current sdc-update: run 'make install TEAM=<team id>' in app-utils." >&2
+  exit 1
+fi
+
 cd "$REPO_ROOT"
 
 if [[ -z "$PROJECT_PATH" ]]; then
@@ -128,27 +135,8 @@ fi
 APP_BASENAME="$(basename "$SOURCE_APP")"
 DEST_APP="$DESTINATION_DIR/$APP_BASENAME"
 
-# A running copy keeps the old binary open; quit it first so the new one launches. It is asked to quit, not killed,
-# so if it stays running the install stops here and the old copy is left alone.
-"$SCRIPT_DIR/quit_mac.sh"
-
+# Asks the installed copy to quit, replaces it, records this checkout as the one that updates it (not from a worktree) and opens it.
 echo "Installing $APP_BASENAME to $DESTINATION_DIR"
-if [[ -w "$DESTINATION_DIR" ]]; then
-  rm -rf "$DEST_APP"
-  ditto "$SOURCE_APP" "$DEST_APP"
-else
-  sudo rm -rf "$DEST_APP"
-  sudo ditto "$SOURCE_APP" "$DEST_APP"
-fi
-
-echo "Installed: $DEST_APP"
-
-# sdc-update builds what "Update available" asks for from the checkout registered here. A worktree is left out.
-helper="$HOME/.sdc-update/bin/sdc-update"
-if [[ -x "$helper" && -d "$REPO_ROOT/.git" ]]; then
-  "$helper" register "$(defaults read "$DEST_APP/Contents/Info" CFBundleIdentifier)" "$REPO_ROOT" || true
-fi
-
-if [[ "${OPEN:-1}" == "1" ]]; then
-  open "$DEST_APP"
-fi
+OPENING=()
+[[ "${OPEN:-1}" == "1" ]] || OPENING=(--no-open)
+"$HELPER" replace "$SOURCE_APP" "$DEST_APP" --repo "$REPO_ROOT" ${OPENING[@]+"${OPENING[@]}"}

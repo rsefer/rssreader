@@ -124,32 +124,36 @@ struct FreshRSSAPIClientTests {
         #expect(transport.requests.first?.url?.path.hasSuffix("/reader/api/0/unread-count") == true)
     }
 
-    @Test func unreadStreamExcludesReadItems() async throws {
-        let transport = FakeTransport { _ in (200, Data(#"{"items":[],"continuation":"next"}"#)) }
+    @Test func unreadIDsExcludeReadItems() async throws {
+        let transport = FakeTransport { _ in (200, Data(#"{"itemRefs":[{"id":"26"}],"continuation":"next"}"#)) }
 
         let page = try await FreshRSSAPIClient.test(transport)
-            .fetchStreamPage(authToken: "tok", mode: .new, continuation: "c1", todayCutoff: .now)
+            .fetchItemIDs(authToken: "tok", stream: "user/-/label/C++", unreadOnly: true, continuation: "c1")
 
         #expect(page.continuation == "next")
-        let query = try #require(transport.requests.first?.url?.query)
-        #expect(query.contains("n=100"))
+        #expect(page.itemRefs.map(\.id).map(GReaderItemIDsResponse.itemID(forRef:)) == ["tag:google.com,2005:reader/item/000000000000001a"])
+        let query = try #require(transport.requests.first?.url?.query(percentEncoded: true))
+        #expect(query.contains("s=user/-/label/C%2B%2B"))
         #expect(query.contains("xt=user/-/state/com.google/read"))
         #expect(query.contains("c=c1"))
     }
 
-    @Test func todayStreamSendsTheCutoffTimestamp() async throws {
+    @Test func todaysIDsSendTheCutoffTimestamp() async throws {
+        let transport = FakeTransport { _ in (200, Data(#"{"itemRefs":[]}"#)) }
+
+        _ = try await FreshRSSAPIClient.test(transport).fetchItemIDs(authToken: "tok", since: Date(timeIntervalSince1970: 1_700_000_000))
+
+        #expect(transport.requests.first?.url?.query?.contains("ot=1700000000") == true)
+    }
+
+    @Test func contentsAreAskedForByID() async throws {
         let transport = FakeTransport { _ in (200, Data(#"{"items":[]}"#)) }
 
-        _ = try await FreshRSSAPIClient.test(transport).fetchStreamPage(
-            authToken: "tok",
-            mode: .today,
-            continuation: nil,
-            todayCutoff: Date(timeIntervalSince1970: 1_700_000_000)
-        )
+        _ = try await FreshRSSAPIClient.test(transport).fetchItems(authToken: "tok", ids: ["1", "2"])
 
-        let query = try #require(transport.requests.first?.url?.query)
-        #expect(query.contains("ot=1700000000"))
-        #expect(query.contains("n=250"))
+        let request = try #require(transport.requests.first)
+        #expect(request.url?.path.hasSuffix("/reader/api/0/stream/items/contents") == true)
+        #expect(request.httpBody.map { String(decoding: $0, as: UTF8.self) } == "i=1&i=2")
     }
 
     @Test func readStateUpdatesAreSentInBatches() async {
@@ -183,7 +187,7 @@ struct FreshRSSAPIClientTests {
 
         do {
             _ = try await FreshRSSAPIClient.test(transport)
-                .fetchStreamPage(authToken: "tok", mode: .archive, continuation: nil, todayCutoff: .now)
+                .fetchItemIDs(authToken: "tok")
             Issue.record("Expected a server error")
         } catch {
             #expect(error.localizedDescription == FreshRSSError.serverError(500).localizedDescription)
@@ -196,13 +200,13 @@ struct FreshRSSAPIClientTests {
     @Test func transientStatusesAreRetriedWithBackoff() async throws {
         let counter = CallCounter()
         let transport = FakeTransport { _ in
-            counter.next() < 3 ? (503, Data()) : (200, Data(#"{"items":[]}"#))
+            counter.next() < 3 ? (503, Data()) : (200, Data(#"{"itemRefs":[]}"#))
         }
 
         let page = try await FreshRSSAPIClient.test(transport)
-            .fetchStreamPage(authToken: "tok", mode: .new, continuation: nil, todayCutoff: .now)
+            .fetchItemIDs(authToken: "tok")
 
-        #expect(page.items.isEmpty)
+        #expect(page.itemRefs.isEmpty)
         #expect(transport.requests.count == 3)
     }
 

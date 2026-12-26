@@ -153,6 +153,9 @@ final class FreshRSSService: ObservableObject {
     private var itemsRevision = 0
     private var cacheSaveTask: Task<Void, Never>?
     private var unreadCountsTask: Task<Void, Never>?
+    // Feeds and folders rarely change, so they are asked for daily and when the person refreshes.
+    private var subscriptionsFetchedAt: Date?
+    static let subscriptionsMaxAge: TimeInterval = 24 * 60 * 60
     // Read and unread updates run one after another, so a tap made during an update is applied afterwards, not dropped.
     private var readActionTail: Task<Void, Never>?
     private var queuedReadActions = 0
@@ -250,6 +253,7 @@ final class FreshRSSService: ObservableObject {
         subscriptions = []
         unreadCounts = [:]
         hasUnreadCounts = false
+        subscriptionsFetchedAt = nil
         selectedSubscriptionID = nil
         readUndo = nil
         lastSyncDate = nil
@@ -586,7 +590,10 @@ final class FreshRSSService: ObservableObject {
     // MARK: - Fetch items
 
     /// Syncs the list for the chosen mode, asking the server for the chosen feed or category alone.
-    func syncCurrentMode(ignoringSelection: Bool = false) async {
+    func syncCurrentMode(ignoringSelection: Bool = false, refreshingSubscriptions: Bool = false) async {
+        if refreshingSubscriptions {
+            subscriptionsFetchedAt = nil
+        }
         scheduleSkippedItemsSync(for: skippedAccount)
         let mode = sidebarMode
         let scope = ignoringSelection ? nil : selectedSubscriptionID
@@ -615,7 +622,7 @@ final class FreshRSSService: ObservableObject {
     /// A refresh the person asked for, held long enough to read as one when the server answers at once.
     func refreshCurrentMode(minimumDuration: Duration = .milliseconds(800)) async {
         let started = ContinuousClock.now
-        await syncCurrentMode()
+        await syncCurrentMode(refreshingSubscriptions: true)
         let remaining = minimumDuration - (ContinuousClock.now - started)
         if remaining > .zero {
             try? await Task.sleep(for: remaining)
@@ -626,6 +633,7 @@ final class FreshRSSService: ObservableObject {
         guard let token = authToken else { return }
         do {
             subscriptions = try await client.fetchSubscriptions(authToken: token)
+            subscriptionsFetchedAt = Date()
         } catch {
             // The filter menu keeps the previous list; reading is unaffected.
             Log.network.error("Could not load subscriptions: \(error.localizedDescription, privacy: .public)")
@@ -643,6 +651,16 @@ final class FreshRSSService: ObservableObject {
             Log.network.error("Could not load unread counts: \(error.localizedDescription, privacy: .public)")
         }
         await saveSubscriptionCache()
+    }
+
+    /// What follows a sync: the counts every time, the feed list when it is old or the counts name a feed it lacks.
+    private func refreshFeedsAfterSync() async {
+        if let subscriptionsFetchedAt, Date().timeIntervalSince(subscriptionsFetchedAt) < Self.subscriptionsMaxAge {
+            await refreshUnreadCounts()
+            let known = Set(subscriptions.map(\.id))
+            guard unreadCounts.keys.contains(where: { $0.hasPrefix("feed/") && !known.contains($0) }) else { return }
+        }
+        await fetchSubscriptions()
     }
 
     /// Reading changes the counts; ask for them again once the taps have settled.
@@ -716,8 +734,6 @@ final class FreshRSSService: ObservableObject {
 
     private func fetchItems(for mode: SidebarMode, scope: String?, allowReauthentication: Bool = true) async {
         let archiveLimit = 1_000
-        // A server that keeps handing back a continuation would otherwise page forever.
-        let maxPages = 100
         let account = skippedAccount
         fetchGeneration += 1
         let generation = fetchGeneration
@@ -743,37 +759,38 @@ final class FreshRSSService: ObservableObject {
         }
 
         do {
-            var fetchedItems: [GReaderItem] = []
-            var continuation: String?
-            var pageCount = 0
             let todayCutoff = mapper.todayModeCutoffDate()
+            let refs = try await fetchItemIDs(
+                token: token, stream: scope, unreadOnly: mode == .new, since: mode == .today ? todayCutoff : nil,
+                limit: mode == .archive ? archiveLimit : nil)
+            // New is unread by definition; the other lists ask which of theirs are.
+            var unreadIDs: Set<String>?
+            if mode != .new {
+                let unread = try await fetchItemIDs(token: token, stream: scope, unreadOnly: true, since: mode == .today ? todayCutoff : nil)
+                unreadIDs = Set(unread.map(GReaderItemIDsResponse.itemID(forRef:)))
+            }
+            let ids = refs.map(GReaderItemIDsResponse.itemID(forRef:))
+            let known = await knownItems(for: ids, mode: mode, account: account)
 
-            repeat {
-                let response = try await client.fetchStreamPage(
-                    authToken: token,
-                    mode: mode,
-                    stream: scope,
-                    continuation: continuation,
-                    todayCutoff: todayCutoff
-                )
-                fetchedItems.append(contentsOf: response.items)
-                pageCount += 1
-                let previousContinuation = continuation
-                continuation = response.continuation
+            var fetchedItems: [GReaderItem] = []
+            let missing = zip(refs, ids).filter { known[$0.1] == nil }.map(\.0)
+            for start in stride(from: 0, to: missing.count, by: 100) {
+                let batch = Array(missing[start..<min(start + 100, missing.count)])
+                fetchedItems += try await client.fetchItems(authToken: token, ids: batch)
+            }
 
-                if mode == .archive, fetchedItems.count >= archiveLimit {
-                    continuation = nil
-                }
-                if pageCount >= maxPages || continuation == previousContinuation || response.items.isEmpty {
-                    continuation = nil
-                }
-            } while continuation != nil
+            // The server's read state wins over the copy already held.
+            let keptItems = ids.compactMap { id -> FeedItem? in
+                guard var item = known[id] else { return nil }
+                item.isRead = unreadIDs.map { !$0.contains(id) } ?? false
+                return item
+            }
 
             // Mapping runs a handful of regular expressions over every article's HTML; keep that off the main actor.
             let mapper = mapper
             let rawItems = fetchedItems
             let deduplicatedItems = await Task.detached(priority: .userInitiated) {
-                var mapped = rawItems.compactMap(mapper.makeFeedItem(from:))
+                var mapped = keptItems + rawItems.compactMap(mapper.makeFeedItem(from:))
                 if mode == .today {
                     mapped = mapped.filter { $0.publishedDate >= todayCutoff }
                 }
@@ -802,7 +819,7 @@ final class FreshRSSService: ObservableObject {
                 await saveItemCache(syncedItems, mode: mode, account: account)
             }
             // The menu's counts and feeds move with every sync; a failure here leaves the list as synced.
-            await fetchSubscriptions()
+            await refreshFeedsAfterSync()
 
         } catch {
             guard generation == fetchGeneration, !Task.isCancelled, !error.isCancellation else { return }
@@ -819,6 +836,45 @@ final class FreshRSSService: ObservableObject {
             errorMessage = message
             syncErrorMessage = message
         }
+    }
+
+    /// Every article ID the server lists, newest first, up to `limit`.
+    private func fetchItemIDs(token: String, stream: String?, unreadOnly: Bool, since: Date?, limit: Int? = nil) async throws -> [String] {
+        // A server that keeps handing back a continuation would otherwise page forever.
+        let maxPages = 100
+        var ids: [String] = []
+        var continuation: String?
+        var pageCount = 0
+        repeat {
+            let response = try await client.fetchItemIDs(
+                authToken: token, stream: stream, unreadOnly: unreadOnly, since: since, continuation: continuation)
+            ids += response.itemRefs.map(\.id)
+            pageCount += 1
+            let previous = continuation
+            continuation = response.continuation
+            if let limit, ids.count >= limit {
+                break
+            }
+            if pageCount >= maxPages || continuation == previous || response.itemRefs.isEmpty {
+                continuation = nil
+            }
+        } while continuation != nil
+
+        var seen = Set<String>()
+        let unique = ids.filter { seen.insert($0).inserted }
+        return limit.map { Array(unique.prefix($0)) } ?? unique
+    }
+
+    /// Articles already held, so their content isn't downloaded again: what is on screen, then the saved copy of this list.
+    private func knownItems(for ids: [String], mode: SidebarMode, account: String) async -> [String: FeedItem] {
+        var known = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let cache = store.cache
+        guard cache.isEnabled, ids.contains(where: { known[$0] == nil }) else { return known }
+        let cached = await Task.detached(priority: .userInitiated) { cache.loadItems(mode: mode, account: account) }.value
+        for item in cached ?? [] where known[item.id] == nil {
+            known[item.id] = item
+        }
+        return known
     }
 
     // MARK: - Mark as read

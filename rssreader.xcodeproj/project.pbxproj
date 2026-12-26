@@ -11,6 +11,7 @@
 		265585474405583F81862BF4 /* SeferBrand in Frameworks */ = {isa = PBXBuildFile; productRef = BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */; };
 		FAD8959CD21C7B78810C5802 /* SeferUI in Frameworks */ = {isa = PBXBuildFile; productRef = 23706D2CBEB72027983E4B76 /* SeferUI */; };
 		5DC000000000000000000001 /* SDCUpdate in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = 5DC000000000000000000002 /* SDCUpdate */; };
+		5DC000000000000000000004 /* SDCPower in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC000000000000000000005 /* SDCPower */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +57,7 @@
 				A3A26E622FAE182B000CE14E /* Kingfisher in Frameworks */,
 				265585474405583F81862BF4 /* SeferBrand in Frameworks */,
 				5DC000000000000000000001 /* SDCUpdate in Frameworks */,
+				5DC000000000000000000004 /* SDCPower in Frameworks */,
 				FAD8959CD21C7B78810C5802 /* SeferUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -104,6 +106,7 @@
 				A3A26E612FAE182B000CE14E /* Kingfisher */,
 				BAC1CAF1E2A90B6DE01DFE9A /* SeferBrand */,
 				5DC000000000000000000002 /* SDCUpdate */,
+				5DC000000000000000000005 /* SDCPower */,
 				23706D2CBEB72027983E4B76 /* SeferUI */,
 			);
 			productName = rssreader;
@@ -581,7 +584,7 @@
 			repositoryURL = "https://github.com/SeferDesign/app-utils.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2026.12.4;
+				minimumVersion = 2026.12.8;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -606,6 +609,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5DC000000000000000000003 /* XCRemoteSwiftPackageReference "app-utils" */;
 			productName = SDCUpdate;
+		};
+		5DC000000000000000000005 /* SDCPower */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5DC000000000000000000003 /* XCRemoteSwiftPackageReference "app-utils" */;
+			productName = SDCPower;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

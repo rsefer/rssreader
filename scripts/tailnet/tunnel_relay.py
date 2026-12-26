@@ -13,6 +13,10 @@ If the phone's counter has run past the window (after a long time away, say),
 the first attempt fails, the log shows the new port, the window moves, and the
 next attempt connects. install_iphone.sh retries once for that reason.
 
+A port the phone refuses is retried by remotepairingd without pause, so after
+the first failure each further one is answered more slowly, and only changes
+of state are logged.
+
     tunnel_relay.py   # settings from $IPHONE_TAILNET_CONF or ~/.config/iphone-tailnet/device.env
 """
 
@@ -20,6 +24,7 @@ import asyncio
 import os
 import re
 import shlex
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -28,6 +33,26 @@ CONF = Path(os.environ.get("IPHONE_TAILNET_CONF", Path.home() / ".config/iphone-
 STATE = CONF.with_name("last-tunnel-port")
 WINDOW = 160
 LOW, HIGH = 49152, 65535          # the phone's dynamic port range: the counter wraps from HIGH to LOW
+MAX_BACKOFF = 15                  # seconds; short enough for an install that is waiting on the phone
+LOG_CAP = 1_000_000               # bytes
+
+
+def cap_log(fd=1):
+    """Empty the log once it is too big. launchd writes it, so this truncates the open file in place."""
+    info = os.fstat(fd)
+    if stat.S_ISREG(info.st_mode) and info.st_size > LOG_CAP:
+        os.ftruncate(fd, 0)
+        os.lseek(fd, 0, os.SEEK_SET)
+
+
+def log(message):
+    cap_log()
+    print(message, flush=True)
+
+
+def backoff(failures):
+    """How long to sit on a connection that could not be carried: not at all the first time, then 1, 2, 4... seconds."""
+    return 0 if failures <= 1 else min(2 ** min(failures - 2, 10), MAX_BACKOFF)
 
 
 def settings():
@@ -71,6 +96,8 @@ class Relay:
     def __init__(self, local, phone):
         self.local, self.phone = local, phone
         self.servers = {}          # port -> asyncio.Server
+        self.failures = {}         # port -> failures in a row
+        self.unlistenable = set()  # ports already reported as in use
 
     async def pipe(self, reader, writer):
         try:
@@ -90,10 +117,16 @@ class Relay:
             try:
                 r2, w2 = await asyncio.wait_for(asyncio.open_connection(self.phone, port), 15)
             except (OSError, asyncio.TimeoutError) as e:
-                print(f"port {port}: phone unreachable ({e})", flush=True)
+                failures = self.failures.get(port, 0) + 1
+                self.failures[port] = failures
+                if failures == 1:
+                    log(f"port {port}: phone unreachable ({e})")
+                await asyncio.sleep(backoff(failures))
                 w1.close()
                 return
-            print(f"port {port}: connected", flush=True)
+            if self.failures.get(port) != 0:
+                log(f"port {port}: connected")
+            self.failures[port] = 0
             await asyncio.gather(self.pipe(r1, w2), self.pipe(r2, w1))
         return handle
 
@@ -103,7 +136,9 @@ class Relay:
         try:
             self.servers[port] = await asyncio.start_server(self.handler(port), self.local, port, reuse_address=True)
         except OSError as e:          # in use on this Mac: skip it
-            print(f"port {port}: can't listen ({e.strerror})", flush=True)
+            if port not in self.unlistenable:
+                self.unlistenable.add(port)
+                log(f"port {port}: can't listen ({e.strerror})")
 
     async def keep(self, ports):
         """Listen on exactly `ports` (plus any connection still open on an old one)."""
@@ -117,18 +152,21 @@ class Relay:
 
 async def follow_log(relay, fixed, start):
     await relay.keep(fixed + [start] + after(start, WINDOW))
-    print(f"listening on {relay.local}: {', '.join(map(str, fixed))} and {start}+{WINDOW}", flush=True)
+    log(f"listening on {relay.local}: {', '.join(map(str, fixed))} and {start}+{WINDOW}")
     proc = await asyncio.create_subprocess_exec(
         "/usr/bin/log", "stream", "--style", "compact", "--predicate",
         'process == "remotepairingd" AND eventMessage CONTAINS "Got tunnel endpoint"',
         stdout=asyncio.subprocess.PIPE)
     seen = re.compile(r"Got tunnel endpoint: '[^']*:(\d+)'")
+    last = None
     async for line in proc.stdout:
         m = seen.search(line.decode(errors="replace"))
         if m:
             port = int(m.group(1))
-            STATE.write_text(str(port))
-            print(f"tunnel asked for {port}", flush=True)
+            if port != last:
+                last = port
+                STATE.write_text(str(port))
+                log(f"tunnel asked for {port}")
             # keep this one open too: it's the connection being made right now
             await relay.keep(fixed + [port] + after(port, WINDOW))
     sys.exit("log stream ended")

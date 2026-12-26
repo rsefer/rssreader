@@ -28,4 +28,12 @@ import Testing
         logic.selectNext(in: items)
         #expect(logic.selectedItemIDs == ["b"])
     }
+
+    @Test func theNextSyncIsDueAnIntervalAfterTheLastAndLaterInLowPowerMode() {
+        let now = Date()
+        let last = now.addingTimeInterval(-600)
+        #expect(ContentLogic.autoSyncDelay(lastSync: last, interval: 900, lowPower: false, now: now) == 300)
+        #expect(ContentLogic.autoSyncDelay(lastSync: last, interval: 900, lowPower: true, now: now) == 1200)
+        #expect(ContentLogic.autoSyncDelay(lastSync: last, interval: 60, lowPower: false, now: now) == 0)
+    }
 }

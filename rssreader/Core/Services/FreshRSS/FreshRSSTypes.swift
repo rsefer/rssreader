@@ -8,6 +8,22 @@ nonisolated struct GReaderStreamResponse: Codable, Sendable {
     let continuation: String?
 }
 
+nonisolated struct GReaderItemIDsResponse: Codable, Sendable {
+    struct Ref: Codable, Sendable {
+        let id: String
+    }
+
+    let itemRefs: [Ref]
+    let continuation: String?
+
+    /// The ID an article carries, from the one a list of IDs gives: the server lists them in decimal and names articles in hex.
+    static func itemID(forRef ref: String) -> String {
+        guard let number = UInt64(ref) else { return ref }
+        let hex = String(number, radix: 16)
+        return "tag:google.com,2005:reader/item/" + String(repeating: "0", count: max(0, 16 - hex.count)) + hex
+    }
+}
+
 nonisolated struct GReaderItem: Codable, Sendable {
     let id: String
     let title: String?

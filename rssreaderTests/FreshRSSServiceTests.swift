@@ -34,6 +34,7 @@ private struct Fixture {
         loginStatus: Int = 200,
         streamStatus: @escaping @Sendable () -> Int = { 200 },
         streamBody: String = Fixture.items,
+        unreadIDs: @escaping @Sendable () -> [String]? = { nil },
         cache: FeedCache = .disabled
     ) {
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -56,8 +57,16 @@ private struct Fixture {
                 )
             case let path where path.hasSuffix("/unread-count"):
                 return (200, Data(#"{"max":1000,"unreadcounts":[{"id":"feed/1","count":3},{"id":"feed/2","count":1},{"id":"user/-/label/Tech","count":3}]}"#))
-            case let path where path.contains("/stream/contents/"):
-                return (streamStatus(), Data(streamBody))
+            case let path where path.hasSuffix("/stream/items/ids"):
+                // `unreadIDs` answers the question of what is unread; `nil` leaves it at everything.
+                if request.url?.query?.contains("xt=") == true, let unread = unreadIDs()
+                {
+                    let refs = unread.map { GReaderItemIDsResponse.Ref(id: $0) }
+                    return (200, try! JSONEncoder().encode(GReaderItemIDsResponse(itemRefs: refs, continuation: nil)))
+                }
+                return (streamStatus(), Fixture.ids(in: streamBody, request: request))
+            case let path where path.hasSuffix("/stream/items/contents"):
+                return (200, Fixture.contents(of: streamBody, request: request))
             case let path where path.hasSuffix("/api/0/token"):
                 return (200, Data("action-token"))
             case let path where path.hasSuffix("/edit-tag"):
@@ -73,6 +82,28 @@ private struct Fixture {
             passwordStore: passwords,
             skippedItemsSync: NoOpSkippedItemsSync()
         )
+    }
+
+    private nonisolated static func ids(in body: String, request: URLRequest) -> Data {
+        let stream = try! JSONDecoder().decode(GReaderStreamResponse.self, from: Data(body))
+        let refs = stream.items.map { GReaderItemIDsResponse.Ref(id: $0.id) }
+        return try! JSONEncoder().encode(GReaderItemIDsResponse(itemRefs: refs, continuation: stream.continuation))
+    }
+
+    private nonisolated static func contents(of body: String, request: URLRequest) -> Data {
+        let stream = try! JSONDecoder().decode(GReaderStreamResponse.self, from: Data(body))
+        let asked = Set(String(decoding: request.httpBody ?? Data(), as: UTF8.self).split(separator: "&").map { String($0.dropFirst(2)) })
+        return try! JSONEncoder().encode(GReaderStreamResponse(items: stream.items.filter { asked.contains($0.id) }, continuation: nil))
+    }
+
+    func requests(to suffix: String) -> [URLRequest] {
+        transport.requests.filter { $0.url?.path.hasSuffix(suffix) == true }
+    }
+
+    /// The stream (feed, folder or everything) the last list of IDs was asked for.
+    var lastStream: String? {
+        requests(to: "/stream/items/ids").last
+            .flatMap { URLComponents(url: $0.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "s" }?.value }
     }
 
     /// A second service over the same storage, as after relaunching the app.
@@ -153,7 +184,7 @@ struct FreshRSSServiceTests {
         let fixture = Fixture()
         defer { fixture.tearDown() }
         await fixture.service.authenticate()
-        let streamRequests = { fixture.transport.requests.filter { $0.url?.path.contains("/stream/contents/") == true }.count }
+        let streamRequests = { fixture.requests(to: "/stream/items/ids").count }
         let before = streamRequests()
 
         async let first: Void = fixture.service.syncCurrentMode()
@@ -171,10 +202,52 @@ struct FreshRSSServiceTests {
 
         await fixture.service.authenticate()
 
-        let streamRequests = fixture.transport.requests.filter { $0.url?.path.contains("/stream/contents/") == true }
-        #expect(streamRequests.count == 2)
+        #expect(fixture.requests(to: "/stream/items/ids").count == 2)
         #expect(fixture.service.items.map(\.id) == ["item-1"])
         #expect(!fixture.service.isLoading)
+    }
+
+    @Test func aSecondSyncDownloadsOnlyNewArticles() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+
+        await fixture.service.syncCurrentMode()
+
+        #expect(fixture.requests(to: "/stream/items/ids").count == 2)
+        #expect(fixture.requests(to: "/stream/items/contents").count == 1)
+        #expect(fixture.service.items.map(\.id) == ["item-1", "item-2"])
+    }
+
+    @Test func theServersReadStateAppliesToArticlesAlreadyHeld() async {
+        let calls = CallCounter()
+        // Signing in lists unread; then Archive lists everything and then what is unread: here, only the second article.
+        let fixture = Fixture(unreadIDs: { calls.next() == 2 ? ["item-2"] : nil })
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        fixture.service.sidebarMode = .archive
+
+        await fixture.service.syncCurrentMode()
+
+        #expect(fixture.service.items.map(\.isRead) == [true, false])
+        #expect(fixture.requests(to: "/stream/items/contents").count == 1)
+
+        fixture.service.sidebarMode = .new
+        await fixture.service.syncCurrentMode()
+        #expect(fixture.service.items.map(\.isRead) == [false, false])
+    }
+
+    @Test func theFeedListIsAskedForOnlyWhenRefreshedByHand() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+
+        await fixture.service.syncCurrentMode()
+        #expect(fixture.requests(to: "/subscription/list").count == 1)
+        #expect(fixture.requests(to: "/unread-count").count == 3)
+
+        await fixture.service.syncCurrentMode(refreshingSubscriptions: true)
+        #expect(fixture.requests(to: "/subscription/list").count == 2)
     }
 
     // MARK: Read state
@@ -409,13 +482,11 @@ struct FreshRSSServiceTests {
         fixture.service.selectedSubscriptionID = "feed/2"
         await fixture.service.syncCurrentMode()
 
-        let path = fixture.transport.requests.last { $0.url?.path.contains("/stream/contents/") == true }?.url?.path
-        #expect(path?.hasSuffix("/stream/contents/feed/2") == true)
+        #expect(fixture.lastStream == "feed/2")
 
         fixture.service.selectedSubscriptionID = "user/-/label/Tech"
         await fixture.service.syncCurrentMode()
-        let categoryPath = fixture.transport.requests.last { $0.url?.path.contains("/stream/contents/") == true }?.url?.path
-        #expect(categoryPath?.hasSuffix("/stream/contents/user/-/label/Tech") == true)
+        #expect(fixture.lastStream == "user/-/label/Tech")
     }
 
     @Test func aBackgroundRefreshSyncsEverythingEvenWithAFeedChosen() async {
@@ -426,8 +497,7 @@ struct FreshRSSServiceTests {
 
         await fixture.service.refreshInBackground()
 
-        let path = fixture.transport.requests.last { $0.url?.path.contains("/stream/contents/") == true }?.url?.path
-        #expect(path?.hasSuffix("/stream/contents/reading-list") == true)
+        #expect(fixture.lastStream == "user/-/state/com.google/reading-list")
     }
 
     // MARK: Offline cache

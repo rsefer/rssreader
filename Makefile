@@ -140,7 +140,7 @@ test-ios:
 			-destination "platform=iOS Simulator,id=$$SIMULATOR_ID" -derivedDataPath build/ios-simulator CODE_SIGNING_ALLOWED=NO
 
 test-dev:
-	python3 -m unittest discover -s tests -p 'DevSimulatorChecks.py'
+	python3 -m unittest discover -s tests -p '*Checks.py'
 
 test-feed: $(CHECKS_DIR)/feed-scroll-checks
 	./$(CHECKS_DIR)/feed-scroll-checks

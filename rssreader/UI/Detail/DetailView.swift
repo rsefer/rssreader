@@ -1,3 +1,4 @@
+import SDCPower
 import SeferBrand
 import SeferUI
 import SwiftUI
@@ -21,6 +22,7 @@ struct DetailView: View {
     @State private var webReloadToken = 0
     @State private var openArticleInApp = false
     @State private var isAISummaryAvailable = ArticleSummaryController.isAvailable
+    @State private var isWindowVisible = true
     @StateObject private var summaryController = ArticleSummaryController()
     @FocusState private var isURLFieldFocused: Bool
 
@@ -59,6 +61,15 @@ struct DetailView: View {
         #endif
     }
 
+    /// One web view at a time: the page is there for Web, and under Summary only until its text has been read.
+    private var showsWebPane: Bool {
+        activeTab == .web || (activeTab == .aiSummary && summaryController.needsPage)
+    }
+
+    private var canBeSeen: Bool {
+        isWindowVisible && scenePhase != .background
+    }
+
     private struct URLBarAnimationState: Equatable {
         let isVisible: Bool
         let errorMessage: String?
@@ -90,10 +101,12 @@ struct DetailView: View {
             }
             // ── Content area ─────────────────────────────────────────────────
             ZStack {
-                webPane
-                    .opacity(activeTab == .web ? 1 : 0)
-                    .allowsHitTesting(activeTab == .web)
-                    .accessibilityHidden(activeTab != .web)
+                if showsWebPane {
+                    webPane
+                        .opacity(activeTab == .web ? 1 : 0)
+                        .allowsHitTesting(activeTab == .web)
+                        .accessibilityHidden(activeTab != .web)
+                }
 
                 switch activeTab {
                 case .web:
@@ -107,7 +120,8 @@ struct DetailView: View {
                         controller: summaryController,
                         usesExternalBrowser: usesExternalBrowser,
                         openInApp: { openArticleInApp = true },
-                        retry: { summaryController.requestSummary(for: webPageID) }
+                        // The page has been let go; waiting brings it back to be read again.
+                        retry: { summaryController.reset() }
                     )
                     .transition(.opacity)
                 }
@@ -117,6 +131,8 @@ struct DetailView: View {
         }
         .softAnimation(.viewTransition, value: headerAnimationState)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onWindowVisibilityChange { isWindowVisible = $0 }
+        .onChange(of: webPageID) { _, pageID in summaryController.reset(unlessShowing: pageID) }
         // Reset to the web tab when a different item is selected.
         .onChange(of: item.id, initial: false) { _, _ in
             lastAutoOpenedItemID = nil
@@ -129,7 +145,8 @@ struct DetailView: View {
             isURLBarVisible = false
         }
         .onChange(of: activeTab, initial: false) { _, tab in
-            if tab == .aiSummary && !usesExternalBrowser {
+            // A finished summary stands; its page may be gone by now.
+            if tab == .aiSummary && !usesExternalBrowser && !summaryController.isReady {
                 summaryController.requestSummary(for: webPageID)
             }
         }
@@ -306,7 +323,9 @@ struct DetailView: View {
             if usesExternalBrowser {
                 externalBrowserPane(url: url)
             } else {
-                WebView(source: .url(url), itemID: webPageID, summaryController: summaryController)
+                WebView(
+                    source: .url(url), itemID: webPageID, summaryController: summaryController,
+                    isMediaSuspended: !canBeSeen || activeTab != .web)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -469,7 +488,8 @@ struct DetailView: View {
             ReaderWebView(
                 url: url,
                 itemID: item.id + "-reader",
-                fallbackHTML: item.content.isEmpty ? nil : item.content
+                fallbackHTML: item.content.isEmpty ? nil : item.content,
+                isMediaSuspended: !canBeSeen
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

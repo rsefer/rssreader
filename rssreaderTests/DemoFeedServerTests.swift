@@ -15,6 +15,12 @@ import Testing
         FreshRSSAPIClient(serverURL: "https://reader.example.com", transport: server, makeFreshTransport: { server }, sleep: { _ in })
     }
 
+    /// What a sync does: the IDs, then the articles behind them.
+    private func items(_ client: FreshRSSAPIClient, _ token: String, stream: String? = nil, unreadOnly: Bool = false) async throws -> [GReaderItem] {
+        let refs = try await client.fetchItemIDs(authToken: token, stream: stream, unreadOnly: unreadOnly).itemRefs
+        return refs.isEmpty ? [] : try await client.fetchItems(authToken: token, ids: refs.map(\.id))
+    }
+
     @Test func servesSubscriptionsAndItemsNewestFirstWithThumbnails() async throws {
         let client = makeClient(DemoFeedServer(snapshot: snapshot, latency: .zero))
         let token = try await client.login(username: "demo", password: "demo")
@@ -22,8 +28,7 @@ import Testing
         let subscriptions = try await client.fetchSubscriptions(authToken: token)
         #expect(subscriptions.map(\.title) == ["A"])
 
-        let page = try await client.fetchStreamPage(authToken: token, mode: .new, continuation: nil, todayCutoff: .now)
-        let items = page.items.compactMap(FeedItemMapper().makeFeedItem(from:))
+        let items = try await items(client, token, unreadOnly: true).compactMap(FeedItemMapper().makeFeedItem(from:))
         #expect(items.map(\.title) == ["Newest", "Older"])
         #expect(items.first?.articleThumbnailURL?.absoluteString == "https://a.example/1.jpg")
         #expect(items.first?.publication == "A")
@@ -34,26 +39,23 @@ import Testing
         let client = makeClient(DemoFeedServer(snapshot: snapshot, now: now, latency: .zero))
         let token = try await client.login(username: "demo", password: "demo")
 
-        let page = try await client.fetchStreamPage(authToken: token, mode: .new, continuation: nil, todayCutoff: .now)
-        #expect(page.items.map(\.id) == ["item1", "item2"])
-        #expect(page.items.first?.published == 1_700_000_000 - 240)
-        #expect(page.items.last?.published == 1_700_000_000 - 240 - 6 * 60)
+        let page = try await items(client, token, unreadOnly: true)
+        #expect(page.map(\.id) == ["item1", "item2"])
+        #expect(page.first?.published == 1_700_000_000 - 240)
+        #expect(page.last?.published == 1_700_000_000 - 240 - 6 * 60)
     }
 
     @Test func streamsCanBeAskedForOneFeedOrFolder() async throws {
         let client = makeClient(DemoFeedServer(snapshot: snapshot, latency: .zero))
         let token = try await client.login(username: "demo", password: "demo")
 
-        let feed = try await client.fetchStreamPage(
-            authToken: token, mode: .archive, stream: "feed/https://a.example/rss", continuation: nil, todayCutoff: .now)
-        let other = try await client.fetchStreamPage(
-            authToken: token, mode: .archive, stream: "feed/https://b.example/rss", continuation: nil, todayCutoff: .now)
-        let folder = try await client.fetchStreamPage(
-            authToken: token, mode: .archive, stream: "user/-/label/News", continuation: nil, todayCutoff: .now)
+        let feed = try await items(client, token, stream: "feed/https://a.example/rss")
+        let other = try await items(client, token, stream: "feed/https://b.example/rss")
+        let folder = try await items(client, token, stream: "user/-/label/News")
 
-        #expect(feed.items.count == 2)
-        #expect(other.items.isEmpty)
-        #expect(folder.items.count == 2)
+        #expect(feed.count == 2)
+        #expect(other.isEmpty)
+        #expect(folder.count == 2)
     }
 
     @Test func readStateRoundTripsThroughEditTag() async throws {
@@ -64,7 +66,7 @@ import Testing
         let outcome = await client.setReadState(itemID: "item1", isRead: true, authToken: token, actionToken: actionToken)
         #expect(outcome == .succeeded)
 
-        let unread = try await client.fetchStreamPage(authToken: token, mode: .new, continuation: nil, todayCutoff: .now)
-        #expect(unread.items.map(\.id) == ["item2"])
+        let unread = try await items(client, token, unreadOnly: true)
+        #expect(unread.map(\.id) == ["item2"])
     }
 }

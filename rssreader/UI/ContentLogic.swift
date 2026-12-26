@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import SDCPower
 
 @MainActor
 final class ContentLogic: ObservableObject {
@@ -7,6 +8,7 @@ final class ContentLogic: ObservableObject {
     @Published var showSettings = false
 
     private var autoSyncTask: Task<Void, Never>?
+    private var autoSyncSettings: AnyCancellable?
 
     init(initialSelectedItemIDs: Set<String> = []) {
         selectedItemIDs = initialSelectedItemIDs
@@ -88,26 +90,45 @@ final class ContentLogic: ObservableObject {
     }
 
     func stopAutoSyncLoop() {
+        autoSyncSettings = nil
         autoSyncTask?.cancel()
         autoSyncTask = nil
     }
 
     private func startAutoSyncLoop(using service: FreshRSSService) {
-        guard autoSyncTask == nil else { return }
+        guard autoSyncSettings == nil else { return }
 
-        autoSyncTask = Task { [weak self] in
-            guard let self else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
-                if Task.isCancelled { return }
-                await self.syncIfIntervalElapsed(using: service)
+        // A new interval, or a sync made some other way, moves the moment the next one is due.
+        autoSyncSettings = service.$autoRefreshIntervalMinutes.map { _ in () }
+            .merge(with: service.$autoRefreshEnabled.map { _ in () }, service.$lastSyncDate.map { _ in () })
+            .sink { [weak self, weak service] in
+                guard let self, let service else { return }
+                self.scheduleAutoSync(using: service)
+            }
+    }
+
+    private func scheduleAutoSync(using service: FreshRSSService) {
+        autoSyncTask?.cancel()
+        // The task starts after the change that called this has landed.
+        autoSyncTask = Task { [weak service] in
+            guard let service else { return }
+            let remaining = Self.autoSyncDelay(
+                lastSync: service.lastSyncDate, interval: service.autoRefreshInterval, lowPower: Power.shared.isLowPower, now: .now)
+            guard (try? await Task.sleep(for: .seconds(remaining), tolerance: .seconds(remaining / 10))) != nil else { return }
+            // On the Mac the app keeps running behind other windows, so this goes on there at the same rate.
+            let interval = Duration.seconds(service.autoRefreshInterval)
+            await Power.shared.every(Pace(onScreen: interval, hidden: interval)) {
+                guard !Task.isCancelled, service.shouldAutoSync() else { return }
+                await service.syncCurrentMode()
             }
         }
     }
 
-    private func syncIfIntervalElapsed(using service: FreshRSSService) async {
-        guard service.shouldAutoSync() else { return }
-        await service.syncCurrentMode()
+    /// How long until the next sync is due; twice the interval in Low Power Mode.
+    static func autoSyncDelay(lastSync: Date?, interval: TimeInterval, lowPower: Bool, now: Date) -> TimeInterval {
+        // Never synced: the sign-in that is under way does the first one.
+        guard let lastSync else { return interval }
+        return max(0, lastSync.addingTimeInterval(lowPower ? interval * 2 : interval).timeIntervalSince(now))
     }
 
     private func syncIfStaleOnForeground(using service: FreshRSSService) async {

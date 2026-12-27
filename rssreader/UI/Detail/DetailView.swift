@@ -301,9 +301,8 @@ struct DetailView: View {
                 Hairline()
             }
 
-            // Pages run under the bottom bar only: under the top one, a light page washes out dark mode's buttons.
+            // Pages stay between the bars: a light page under one washes out dark mode's buttons.
             webContent
-                .ignoresSafeArea(.container, edges: .bottom)
         }
     }
 

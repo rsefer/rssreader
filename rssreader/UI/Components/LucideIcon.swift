@@ -10,7 +10,6 @@ enum LucideIcon: String, CaseIterable {
     case archive
     case bookOpen = "book-open"
     case bookmark
-    case check
     case checkCheck = "check-check"
     case chevronDown = "chevron-down"
     case chevronLeft = "chevron-left"
@@ -23,7 +22,6 @@ enum LucideIcon: String, CaseIterable {
     case compass
     case ellipsis
     case fileSearch = "file-search"
-    case funnel
     case globe
     case inbox
     case info

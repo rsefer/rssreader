@@ -79,6 +79,8 @@ func platformFeedEmptyState(
     isLoading: Bool,
     isRefreshing: Bool,
     errorMessage: String?,
+    message: String,
+    isNoMatch: Bool,
     retry: @escaping () -> Void,
     sync: @escaping () async -> Void
 ) -> some View {
@@ -89,6 +91,8 @@ func platformFeedEmptyState(
                 isLoading: isLoading,
                 isRefreshing: isRefreshing,
                 errorMessage: errorMessage,
+                message: message,
+                isNoMatch: isNoMatch,
                 retry: retry
             )
             .frame(maxWidth: .infinity)
@@ -103,6 +107,8 @@ func platformFeedEmptyState(
         isLoading: isLoading,
         isRefreshing: isRefreshing,
         errorMessage: errorMessage,
+        message: message,
+        isNoMatch: isNoMatch,
         retry: retry
     )
     #endif

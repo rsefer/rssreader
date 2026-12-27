@@ -1,6 +1,40 @@
 import Combine
 import Foundation
 
+/// Where the Karakeep API key lives: on this device, as the server address does.
+protocol APIKeyStoring {
+    func loadLocal() throws -> String?
+    /// The iCloud Keychain copy that earlier builds saved. It is only read: other devices may still depend on it.
+    func loadShared() throws -> String?
+    func saveLocal(_ key: String) throws
+    func deleteLocal() throws
+}
+
+struct KeychainAPIKeyStore: APIKeyStoring {
+    private static let account = "rssreader_karakeep_api_key"
+
+    func loadLocal() throws -> String? { try KeychainHelper.retrieveLocal(key: Self.account) }
+    func loadShared() throws -> String? { try KeychainHelper.retrieve(key: Self.account) }
+    func saveLocal(_ key: String) throws { try KeychainHelper.saveLocal(key: Self.account, value: key) }
+    func deleteLocal() throws { try KeychainHelper.deleteLocal(key: Self.account) }
+}
+
+/// For previews, demo mode and tests.
+final class InMemoryAPIKeyStore: APIKeyStoring {
+    var local: String?
+    var shared: String?
+
+    init(local: String? = nil, shared: String? = nil) {
+        self.local = local
+        self.shared = shared
+    }
+
+    func loadLocal() throws -> String? { local }
+    func loadShared() throws -> String? { shared }
+    func saveLocal(_ key: String) throws { local = key }
+    func deleteLocal() throws { local = nil }
+}
+
 @MainActor
 final class KarakeepService: ObservableObject {
     struct SaveFeedback {
@@ -11,7 +45,8 @@ final class KarakeepService: ObservableObject {
     }
 
     private static let serverKey = "rssreader_karakeep_server"
-    private static let apiKeyKey = "rssreader_karakeep_api_key"
+    private let defaults: UserDefaults
+    private let keys: any APIKeyStoring
 
     @Published private(set) var serverURL: String
     @Published private(set) var isSaving = false
@@ -19,26 +54,33 @@ final class KarakeepService: ObservableObject {
 
     var isConfigured: Bool { !serverURL.isEmpty }
 
-    init() {
-        serverURL = UserDefaults.standard.string(forKey: Self.serverKey) ?? ""
+    init(defaults: UserDefaults, keys: any APIKeyStoring) {
+        self.defaults = defaults
+        self.keys = keys
+        serverURL = defaults.string(forKey: Self.serverKey) ?? ""
+        // Takes this device's copy now, before another device can remove the shared one.
+        if isConfigured { _ = try? loadAPIKey() }
     }
 
     func loadAPIKey() throws -> String {
-        try KeychainHelper.retrieve(key: Self.apiKeyKey) ?? ""
+        if let key = try keys.loadLocal() { return key }
+        guard isConfigured, let shared = try keys.loadShared() else { return "" }
+        try? keys.saveLocal(shared)
+        return shared
     }
 
     func configure(server: String, apiKey: String) throws {
         let normalizedURL = try KarakeepClient.serverURL(from: server).absoluteString
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw KarakeepClient.APIError.missingAPIKey }
-        try KeychainHelper.save(key: Self.apiKeyKey, value: trimmedKey)
-        UserDefaults.standard.set(normalizedURL, forKey: Self.serverKey)
+        try keys.saveLocal(trimmedKey)
+        defaults.set(normalizedURL, forKey: Self.serverKey)
         serverURL = normalizedURL
     }
 
     func disconnect() throws {
-        try KeychainHelper.delete(key: Self.apiKeyKey)
-        UserDefaults.standard.removeObject(forKey: Self.serverKey)
+        try keys.deleteLocal()
+        defaults.removeObject(forKey: Self.serverKey)
         serverURL = ""
     }
 

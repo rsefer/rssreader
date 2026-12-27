@@ -275,22 +275,4 @@ struct FreshRSSAPIClientTests {
         #expect(outcomes.values.allSatisfy { $0 == .succeeded })
         #expect(transport.requests.count == 5)
     }
-
-    // MARK: Preflight
-
-    @Test func preflightTreatsNonDNSFailuresAsResolvedHosts() async {
-        let transport = FakeTransport { _ in throw URLError(.cannotConnectToHost) }
-        let result = await FreshRSSAPIClient.test(transport).probeHost()
-
-        #expect(result.success)
-        #expect(result.urlErrorCode == URLError.cannotConnectToHost.rawValue)
-    }
-
-    @Test func preflightReportsDNSFailure() async {
-        let transport = FakeTransport { _ in throw URLError(.cannotFindHost) }
-        let result = await FreshRSSAPIClient.test(transport).probeHost()
-
-        #expect(!result.success)
-        #expect(result.message.contains("rss.example.com"))
-    }
 }

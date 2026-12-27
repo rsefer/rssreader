@@ -1,7 +1,7 @@
 import SeferUI
 import SwiftUI
 
-/// The window's toast: the offer to take back "Mark All as Read", and how saving to Karakeep went. The newest one shows.
+/// The window's toast: the offer to take back "Mark All", and how saving to Karakeep went. The newest one shows.
 struct AppToasts: ViewModifier {
     @ObservedObject var service: FreshRSSService
     @ObservedObject var karakeep: KarakeepService
@@ -15,6 +15,12 @@ struct AppToasts: ViewModifier {
             .toast($toast)
             .onChange(of: service.readUndo?.id) { showReadUndo() }
             .onChange(of: karakeep.saveFeedback?.id) { showSaveFeedback() }
+            #if os(iOS)
+        // The Mac has these in the sync status, and an empty list shows its own.
+        .onChange(of: service.errorMessage) { _, message in
+            if let message, !service.items.isEmpty { toast = Toast(.failure, message) }
+        }
+            #endif
             // Expires with its toast, or on time if another toast has taken its place.
             .task(id: service.readUndo?.id) {
                 guard service.readUndo != nil, (try? await Task.sleep(for: Self.undoWindow)) != nil else { return }
@@ -28,8 +34,8 @@ struct AppToasts: ViewModifier {
             return
         }
         let shown = Toast(
-            .success, "\(undo.itemIDs.count) marked as read",
-            action: ("Undo", { Task { await service.undoMarkAllAsRead() } }))
+            .success, "\(undo.itemIDs.count) marked as \(undo.markedRead ? "read" : "unread")",
+            action: ("Undo", { Task { await service.undoMarkAll() } }))
         undoToastID = shown.id
         toast = shown
     }

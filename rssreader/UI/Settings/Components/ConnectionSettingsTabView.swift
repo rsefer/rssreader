@@ -10,11 +10,8 @@ struct ConnectionSettingsTabView: View {
     @Binding var username: String
     @Binding var password: String
     @Binding var isTesting: Bool
-    @Binding var isRunningDNSCheck: Bool
     @Binding var testResult: SettingsView.TestResult?
-    @Binding var dnsResult: SettingsView.TestResult?
 
-    let runDNSCheck: () async -> Void
     let testConnection: () async -> Void
     let saveAndDismiss: () -> Void
     let resultLabel: (SettingsView.TestResult) -> AnyView
@@ -34,7 +31,6 @@ struct ConnectionSettingsTabView: View {
         VStack(alignment: .leading, spacing: 14) {
             iCloudStatusSection
             connectionSection
-            diagnosticsSection
 
             Text("The Google Reader-compatible API must be enabled in your FreshRSS instance under Administration -> Authentication.")
                 .font(BrandFont.tiny)
@@ -44,7 +40,6 @@ struct ConnectionSettingsTabView: View {
         Form {
             iCloudStatusSection
             connectionSection
-            diagnosticsSection
         }
         .themedForm()
         #endif
@@ -113,22 +108,6 @@ struct ConnectionSettingsTabView: View {
     }
 
     @ViewBuilder
-    private var diagnosticsSection: some View {
-        #if os(macOS)
-        SettingsCard(
-            title: "Diagnostics",
-            subtitle: "Use these tools to validate connectivity"
-        ) {
-            diagnosticsContent
-        }
-        #else
-        Section("Diagnostics") {
-            diagnosticsContent
-        }
-        #endif
-    }
-
-    @ViewBuilder
     private var credentialsContent: some View {
         connectionFieldRow("Server URL") {
             TextField(serverURLPlaceholder, text: $url)
@@ -157,7 +136,18 @@ struct ConnectionSettingsTabView: View {
 
         settingsDivider
 
-        HStack {
+        HStack(spacing: 10) {
+            Button(isTesting ? "Testing..." : "Test Connection") {
+                Task { await testConnection() }
+            }
+            .buttonStyle(.bordered)
+            .disabled(isTesting || url.isEmpty || username.isEmpty || password.isEmpty)
+
+            if isTesting {
+                ProgressView()
+                    .controlSize(.small)
+            }
+
             Spacer()
 
             Button("Save", action: saveAndDismiss)
@@ -167,6 +157,10 @@ struct ConnectionSettingsTabView: View {
                 #endif
                 .disabled(url.isEmpty || username.isEmpty || password.isEmpty)
                 .keyboardShortcut(.return, modifiers: .command)
+        }
+
+        if let testResult {
+            resultLabel(testResult)
         }
     }
 
@@ -182,85 +176,9 @@ struct ConnectionSettingsTabView: View {
     }
 
     @ViewBuilder
-    private var diagnosticsContent: some View {
-        HStack(spacing: 10) {
-            Button(isTesting ? "Testing..." : "Test Connection") {
-                Task { await testConnection() }
-            }
-            #if os(macOS)
-            .buttonStyle(.bordered)
-            #endif
-            .disabled(isTesting || url.isEmpty || username.isEmpty || password.isEmpty)
-
-            if isTesting {
-                diagnosticsProgress
-            }
-
-            if let testResult {
-                resultLabel(testResult)
-            }
-        }
-
-        settingsDivider
-
-        connectionFieldRow("Normalized URL") {
-            Text(service.normalizedServerURL.isEmpty ? "-" : service.normalizedServerURL)
-                .font(BrandFont.tiny)
-                .textSelection(.enabled)
-        }
-
-        settingsDivider
-
-        connectionFieldRow("Resolved Host") {
-            Text(service.lastResolvedHost.isEmpty ? "-" : service.lastResolvedHost)
-                .font(BrandFont.tiny)
-                .textSelection(.enabled)
-        }
-
-        settingsDivider
-
-        connectionFieldRow("Last URL Error") {
-            Text(service.lastURLErrorCode.map(String.init) ?? "none")
-                .font(BrandFont.tiny)
-                .textSelection(.enabled)
-        }
-
-        settingsDivider
-
-        HStack(spacing: 10) {
-            Button(isRunningDNSCheck ? "Checking DNS..." : "Run DNS Check") {
-                Task { await runDNSCheck() }
-            }
-            #if os(macOS)
-            .buttonStyle(.bordered)
-            #endif
-            .disabled(isRunningDNSCheck || url.isEmpty)
-
-            if isRunningDNSCheck {
-                diagnosticsProgress
-            }
-
-            if let dnsResult {
-                resultLabel(dnsResult)
-            }
-        }
-    }
-
-    @ViewBuilder
     private var settingsDivider: some View {
         #if os(macOS)
         Hairline()
-        #endif
-    }
-
-    @ViewBuilder
-    private var diagnosticsProgress: some View {
-        #if os(macOS)
-        ProgressView()
-            .controlSize(.small)
-        #else
-        ProgressView()
-            .scaleEffect(0.7)
         #endif
     }
 

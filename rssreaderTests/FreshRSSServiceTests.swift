@@ -366,7 +366,7 @@ struct FreshRSSServiceTests {
         await fixture.service.markAllAsRead()
         #expect(fixture.service.readUndo != nil)
 
-        await fixture.service.undoMarkAllAsRead()
+        await fixture.service.undoMarkAll()
 
         let bodies = fixture.transport.requests
             .filter { $0.url?.path.hasSuffix("/edit-tag") == true }
@@ -571,5 +571,119 @@ struct FreshRSSServiceTests {
 
         #expect(fixture.passwords.password == "rotated")
         #expect(fixture.service.errorMessage == nil)
+    }
+}
+
+/// Changes what the fake server does part way through a test.
+private nonisolated final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Bool
+
+    init(_ value: Bool) { self.value = value }
+
+    var isOn: Bool {
+        get { lock.withLock { value } }
+        set { lock.withLock { value = newValue } }
+    }
+}
+
+/// Read state and saved credentials must survive syncs, failures and a closing Settings window.
+@MainActor
+struct FreshRSSSyncReconciliationTests {
+    @Test func aReadMadeOfflineIsSentByTheNextSync() async throws {
+        let isOffline = Flag(true)
+        let fixture = Fixture(editTagStatus: { isOffline.isOn ? 503 : 200 })
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let item = try #require(fixture.service.items.first)
+        await fixture.service.markAsRead(item)
+        #expect(fixture.service.pendingReadChanges == [item.id: true])
+        let attempts = fixture.requests(to: "/edit-tag").count
+
+        isOffline.isOn = false
+        await fixture.service.syncCurrentMode()
+
+        #expect(fixture.requests(to: "/edit-tag").count == attempts + 1)
+        #expect(fixture.service.pendingReadChanges.isEmpty)
+    }
+
+    @Test func aSyncKeepsTheSelectedArticleTheServerNoLongerLists() async throws {
+        let onlySecondIsUnread = Flag(false)
+        let fixture = Fixture(unreadIDs: { onlySecondIsUnread.isOn ? ["item-2"] : nil })
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let first = try #require(fixture.service.items.first)
+        fixture.service.retainedItemIDs = [first.id]
+        await fixture.service.markAsRead(first)
+
+        onlySecondIsUnread.isOn = true
+        await fixture.service.syncCurrentMode()
+
+        #expect(fixture.service.items.map(\.id) == ["item-1", "item-2"])
+        #expect(fixture.service.isMarkedRead(try #require(fixture.service.items.first)))
+
+        fixture.service.retainedItemIDs = []
+        await fixture.service.syncCurrentMode()
+
+        #expect(fixture.service.items.map(\.id) == ["item-2"])
+    }
+
+    @Test func anArticleReadDuringASyncStaysRead() async throws {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        let item = try #require(fixture.service.items.first)
+
+        let isHeld = Flag(false)
+        let release = Flag(false)
+        fixture.transport.hold = { request in
+            guard request.url?.path.hasSuffix("/stream/items/ids") == true else { return }
+            isHeld.isOn = true
+            while !release.isOn { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+        let sync = Task { await fixture.service.syncCurrentMode() }
+        while !isHeld.isOn { try await Task.sleep(for: .milliseconds(10)) }
+
+        await fixture.service.markAsRead(item)
+        #expect(fixture.service.pendingReadChanges.isEmpty)
+        release.isOn = true
+        await sync.value
+
+        let synced = try #require(fixture.service.items.first { $0.id == item.id })
+        #expect(fixture.service.isMarkedRead(synced))
+    }
+
+    @Test func markingAllAsUnreadCanBeUndone() async {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        await fixture.service.markAsRead(fixture.service.items)
+        await fixture.service.markAllAsUnread()
+        #expect(fixture.service.readUndo?.markedRead == false)
+
+        await fixture.service.undoMarkAll()
+
+        #expect(fixture.requests(to: "/edit-tag").count == 3)
+        #expect(fixture.service.pendingReadChanges.isEmpty)
+    }
+
+    @Test func anEmptyOrUnchangedPasswordIsNeverSaved() {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+
+        fixture.passwords.password = "stored elsewhere"
+        fixture.service.password = "secret"
+        fixture.service.password = ""
+
+        #expect(fixture.passwords.password == "stored elsewhere")
+    }
+
+    @Test func aServerErrorAtSignInIsNotAWrongPassword() async {
+        let fixture = Fixture(loginStatus: 503)
+        defer { fixture.tearDown() }
+
+        await fixture.service.authenticate()
+
+        #expect(fixture.service.errorMessage == FreshRSSError.serverError(503).errorDescription)
     }
 }

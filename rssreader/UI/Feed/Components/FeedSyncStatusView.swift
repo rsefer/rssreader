@@ -67,7 +67,7 @@ struct FeedSyncStatusView: View {
                     icon: "rotate-cw",
                     tone: .attention
                 ) {
-                    Task { await service.retryPendingReadChanges() }
+                    Task { await service.syncCurrentMode() }
                 }
                 .disabled(service.isLoading || service.isUpdatingReadStatus)
                 .help("Retry updates")

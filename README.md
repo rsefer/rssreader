@@ -19,7 +19,7 @@ two-pane reading view, works from the last sync when the server is out of reach,
   so Archive reaches its older articles (up to 1,000 per feed). In New, feeds with nothing unread are hidden.
 - Feeds are grouped by their FreshRSS category; "All in <folder>" reads a whole folder.
 - Search the loaded articles by title, feed and author.
-- Mark read or unread by opening, swipe (iPhone), context menu, or Mark All as Read (scoped to what the list shows, with undo).
+- Mark read or unread by opening, swipe (iPhone), context menu, or Mark All as Read or Unread (scoped to what the list shows, with undo).
 - **Skipped** articles: unread articles you scroll past get a grey ring instead of the unread dot. They stay unread until opened or
   marked read. The rings sync between your devices through the app's private CloudKit database and are reconciled later when iCloud is
   unavailable.
@@ -53,7 +53,7 @@ two-pane reading view, works from the last sync when the server is out of reach,
 ## Karakeep
 
 In Settings > Karakeep, enter your server's base URL and an API key created in Karakeep Settings > API Keys, then select Save. The API
-key is stored in Keychain; the server URL is stored locally. Disconnect removes both.
+key is stored in this device's Keychain; the server URL is stored locally. Disconnect removes both from the device.
 
 Use Save to Karakeep in article actions (More Actions on iPhone) or an article's context menu to save its original URL and title. A
 toast shows progress and confirms new or existing bookmarks. Saving does not change the article's read status. Open in Karakeep opens

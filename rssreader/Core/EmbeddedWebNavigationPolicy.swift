@@ -21,6 +21,28 @@ enum EmbeddedWebNavigationPolicy {
     ]
     private static let tokenSeparators = CharacterSet.alphanumerics.inverted
 
+    enum LinkAction: Equatable {
+        case embed, openExternally, block
+    }
+
+    /// What tapping a link on `page` does. Pages and feeds are untrusted, so only web and mail links leave the app.
+    static func action(for url: URL, on page: URL?) -> LinkAction {
+        // A footnote or table-of-contents link.
+        if url.fragment != nil, let page, withoutFragment(url) == withoutFragment(page) {
+            return .embed
+        }
+        switch url.scheme?.lowercased() {
+        case "http", "https": return shouldStayEmbedded(url) ? .embed : .openExternally
+        case "mailto": return .openExternally
+        case "about", "blob", "data", "javascript": return .embed  // These stay inside the web view.
+        default: return .block
+        }
+    }
+
+    private static func withoutFragment(_ url: URL) -> String {
+        String(url.absoluteString.prefix { $0 != "#" })
+    }
+
     static func shouldStayEmbedded(_ url: URL) -> Bool {
         if let host = url.host?.lowercased() {
             if shouldKeepHostEmbedded(host) || containsAuthenticationToken(host) {

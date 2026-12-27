@@ -6,6 +6,8 @@ struct FeedEmptyStateView: View {
     /// A refresh is running while the list stays empty: the confirmation dims and settles back rather than vanishing.
     var isRefreshing = false
     let errorMessage: String?
+    let message: String
+    var isNoMatch = false
     let retry: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,10 +31,10 @@ struct FeedEmptyStateView: View {
                     .buttonStyle(.bordered)
             } else {
                 VStack(spacing: 10) {
-                    LucideIcon.circleCheck.view(size: 34)
+                    (isNoMatch ? LucideIcon.search : .circleCheck).view(size: 34)
                         .font(.largeTitle)
-                        .foregroundStyle(Brand.success)
-                    Text("No new items.")
+                        .foregroundStyle(isNoMatch ? Brand.mutedForeground : Brand.success)
+                    Text(message)
                         .font(BrandFont.heading)
                 }
                 .opacity(isRefreshing ? 0.4 : 1)

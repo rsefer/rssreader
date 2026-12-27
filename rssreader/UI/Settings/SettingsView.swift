@@ -9,9 +9,9 @@ struct SettingsView: View {
     @State private var username = ""
     @State private var password = ""
     @State private var isTesting = false
-    @State private var isRunningDNSCheck = false
+    /// The connection fields as last loaded or saved, to tell whether closing on iPhone or iPad has something to save.
+    @State private var loadedConnection: [String] = []
     @State private var testResult: TestResult?
-    @State private var dnsResult: TestResult?
     @AppStorage("settings.selectedTab") private var storedSelectedTabRawValue = SettingsTab.defaultTab.rawValue
     @State private var selectedTab: SettingsTab = SettingsTab.defaultTab
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -65,7 +65,7 @@ struct SettingsView: View {
             case .appearance:
                 return "App icon"
             case .connection:
-                return "FreshRSS account and diagnostics"
+                return "FreshRSS account"
             case .autoRefresh:
                 return "Background sync behavior"
             case .karakeep:
@@ -130,9 +130,15 @@ struct SettingsView: View {
             url = service.serverURL
             username = service.username
             password = service.password
+            loadedConnection = [url, username, password]
         }
         .onChange(of: selectedTab) { _, newValue in
             storedSelectedTabRawValue = newValue.rawValue
+        }
+        // Done and swiping the sheet away keep complete edits, as closing the window does on the Mac.
+        .onDisappear {
+            guard [url, username, password] != loadedConnection, !url.isEmpty, !username.isEmpty, !password.isEmpty else { return }
+            saveConnection()
         }
         #endif
     }
@@ -190,10 +196,7 @@ struct SettingsView: View {
                 username: $username,
                 password: $password,
                 isTesting: $isTesting,
-                isRunningDNSCheck: $isRunningDNSCheck,
                 testResult: $testResult,
-                dnsResult: $dnsResult,
-                runDNSCheck: runDNSCheck,
                 testConnection: testConnection,
                 saveAndDismiss: saveAndDismiss,
                 resultLabel: { AnyView(resultLabel($0)) }
@@ -227,10 +230,7 @@ struct SettingsView: View {
                     username: $username,
                     password: $password,
                     isTesting: $isTesting,
-                    isRunningDNSCheck: $isRunningDNSCheck,
                     testResult: $testResult,
-                    dnsResult: $dnsResult,
-                    runDNSCheck: runDNSCheck,
                     testConnection: testConnection,
                     saveAndDismiss: saveAndDismiss,
                     resultLabel: { AnyView(resultLabel($0)) }
@@ -264,8 +264,13 @@ struct SettingsView: View {
     // MARK: - Actions
 
     private func saveAndDismiss() {
-        applyToService()
+        saveConnection()
         dismiss()
+    }
+
+    private func saveConnection() {
+        loadedConnection = [url, username, password]
+        applyToService()
         Task { await service.authenticate() }
     }
 
@@ -282,16 +287,6 @@ struct SettingsView: View {
             testResult = .failure(service.errorMessage ?? "Connection failed.")
         }
         isTesting = false
-    }
-
-    private func runDNSCheck() async {
-        isRunningDNSCheck = true
-        dnsResult = nil
-        applyToService()
-
-        let result = await service.runDNSPreflight()
-        dnsResult = result.success ? .success(result.message) : .failure(result.message)
-        isRunningDNSCheck = false
     }
 
     private func applyToService() {

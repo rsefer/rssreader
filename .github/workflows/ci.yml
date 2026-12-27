@@ -1,8 +1,8 @@
 name: CI
 
 # Checks every pull request before it is merged (a merge to main publishes a release, see release.yml).
-# `scripts` is quick and runs on Linux. `build` compiles the app and its tests on the macOS 27 (Xcode 27) runner without signing.
-# It does not run the tests: `make test-unit` (and `make test-ios`) are run locally.
+# `scripts` is quick and runs on Linux. `build` compiles the app and runs its unit tests on the macOS 27 (Xcode 27) runner without signing.
+# `make test-ios` and the standalone checks are run locally.
 on:
   pull_request:
   workflow_dispatch:
@@ -35,7 +35,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build the app and the unit tests
-        run: |
-          xcodebuild build-for-testing -project rssreader.xcodeproj -scheme rssreader -configuration Debug \
-            -destination 'generic/platform=macOS' -derivedDataPath build/macos CODE_SIGNING_ALLOWED=NO
+      - name: Run the unit tests
+        run: make test-unit

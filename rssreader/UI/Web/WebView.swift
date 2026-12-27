@@ -29,54 +29,6 @@ enum ReaderContentExtractor {
         return normalized.trimmingCharacters(in: .whitespacesAndNewlines).count
     }
 
-    static let extractionScript = #"""
-        (() => {
-        const root = document.cloneNode(true);
-        root.querySelectorAll('script,style,noscript,iframe,header,footer,nav,aside,form').forEach(el => el.remove());
-
-        const preferred = [
-        root.querySelector('article'),
-        root.querySelector('main'),
-        root.querySelector('[role="main"]'),
-        root.querySelector('.post-content, .article-content, .entry-content, .story-body, .main-content')
-        ].filter(Boolean);
-
-        const score = (el) => {
-        const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
-        const pCount = el.querySelectorAll('p').length;
-        return text.length + pCount * 120;
-        };
-
-        let best = null;
-        let bestScore = -1;
-
-        for (const candidate of preferred) {
-        const s = score(candidate);
-        if (s > bestScore) {
-        best = candidate;
-        bestScore = s;
-        }
-        }
-
-        if (!best) {
-        const candidates = root.querySelectorAll('article, main, section, div');
-        for (const candidate of candidates) {
-        if (candidate.querySelectorAll('p').length < 2) continue;
-        const s = score(candidate);
-        if (s > bestScore) {
-        best = candidate;
-        bestScore = s;
-        }
-        }
-        }
-
-        if (!best) return '';
-
-        best.querySelectorAll('script,style,noscript,iframe,form,button,input,svg').forEach(el => el.remove());
-        return best.innerHTML || '';
-        })();
-        """#
-
     /// The Mozilla Readability.js source, bundled as an app resource.
     static let readabilitySource: String = {
         guard let url = Bundle.main.url(forResource: "Readability", withExtension: "js"),
@@ -205,22 +157,24 @@ enum ReaderContentExtractor {
     }
 }
 
-class ExternalLinkNavigationCoordinator: NSObject, WKNavigationDelegate {
+class ExternalLinkNavigationCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     private(set) var lastItemID = ""
 
     func updateLastItemID(_ itemID: String) {
         lastItemID = itemID
     }
 
-    func shouldHandleExternalLink(for navigationAction: WKNavigationAction) -> Bool {
-        guard navigationAction.navigationType == .linkActivated,
-            let url = navigationAction.request.url,
-            !EmbeddedWebNavigationPolicy.shouldStayEmbedded(url)
-        else {
+    /// Whether the app has dealt with a tapped link, so the web view should not follow it.
+    func handlesLink(_ navigationAction: WKNavigationAction, in webView: WKWebView) -> Bool {
+        guard navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url else {
             return false
         }
 
-        openExternalURL(url)
+        switch EmbeddedWebNavigationPolicy.action(for: url, on: webView.url) {
+        case .embed: return false
+        case .openExternally: openExternalURL(url)
+        case .block: break
+        }
         return true
     }
 }
@@ -282,19 +236,23 @@ struct WebView: PlatformViewRepresentable {
     let itemID: String
     var summaryController: ArticleSummaryController?
 
+    /// The article's text, found by the same Readability that draws Reader view, with its paragraph breaks kept.
     static var articleTextScript: String {
         """
         (() => {
-            const html = \(ReaderContentExtractor.extractionScript);
-            if (!html) return "";
-            const parsedDocument = new DOMParser().parseFromString(html, "text/html");
+            \(ReaderContentExtractor.readabilitySource)
+            const article = new Readability(document.cloneNode(true)).parse();
+            if (!article || !article.content) return "";
+            const parsedDocument = new DOMParser().parseFromString(article.content, "text/html");
             parsedDocument.body.querySelectorAll("br").forEach(element => element.replaceWith("\\n"));
             parsedDocument.body.querySelectorAll("h1, h2, h3, h4, p, li, div, section, blockquote, pre")
                 .forEach(element => element.append("\\n\\n"));
-            return (parsedDocument.body.textContent || "")
+            const text = (parsedDocument.body.textContent || "")
                 .replace(/[ \\t\\f\\r]+/g, " ")
                 .replace(/\\n(?:\\s*\\n)+/g, "\\n\\n")
                 .trim();
+            // Readability returns whatever it finds; a line or two is not an article.
+            return text.length >= 100 ? text : "";
         })()
         """
     }
@@ -321,10 +279,12 @@ struct WebView: PlatformViewRepresentable {
     }
     #endif
 
-    private func makeWebView(delegate: WKNavigationDelegate) -> WKWebView {
+    private func makeWebView(delegate: ExternalLinkNavigationCoordinator) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = delegate
+        webView.uiDelegate = delegate
         #if os(macOS)
         webView.allowsMagnification = true
         #endif
@@ -403,11 +363,26 @@ extension ExternalLinkNavigationCoordinator {
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
-        if shouldHandleExternalLink(for: navigationAction) {
+        if handlesLink(navigationAction, in: webView) {
             decisionHandler(.cancel)
             return
         }
         decisionHandler(.allow)
+    }
+
+    /// `target=_blank` and `window.open` have no window to go to, so they load in this one.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if navigationAction.targetFrame == nil, let scheme = navigationAction.request.url?.scheme?.lowercased(),
+            ["http", "https"].contains(scheme)
+        {
+            webView.load(navigationAction.request)
+        }
+        return nil
     }
 }
 
@@ -465,12 +440,14 @@ struct ReaderWebView: PlatformViewRepresentable {
         let config = WKWebViewConfiguration()
         // Shares the default website data store so authenticated sessions carry over.
         config.websiteDataStore = .default()
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.userContentController.add(
             WeakScriptMessageHandler(delegate: coordinator),
             name: Self.messageHandlerName
         )
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
         #if os(macOS)
         webView.allowsMagnification = true
         #endif
@@ -542,7 +519,7 @@ struct ReaderWebView: PlatformViewRepresentable {
                 title: body?["title"] as? String ?? "",
                 byline: body?["byline"] as? String ?? ""
             )
-            webView.loadHTMLString(readerHTML, baseURL: currentURL.deletingLastPathComponent())
+            webView.loadHTMLString(readerHTML, baseURL: currentURL)
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -572,7 +549,7 @@ struct ReaderWebView: PlatformViewRepresentable {
 
             didLoadReaderHTML = true
             let readerHTML = ReaderContentExtractor.readerHTML(body: body, sourceURL: currentURL)
-            webView.loadHTMLString(readerHTML, baseURL: currentURL.deletingLastPathComponent())
+            webView.loadHTMLString(readerHTML, baseURL: currentURL)
         }
     }
 }

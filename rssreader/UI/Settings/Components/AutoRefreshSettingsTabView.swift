@@ -19,9 +19,6 @@ struct AutoRefreshSettingsTabView: View {
             autoRefreshSection
         }
         .themedForm()
-        #if os(macOS)
-        .padding()
-        #endif
         #endif
     }
 

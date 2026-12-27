@@ -7,6 +7,7 @@ import SwiftUI
 struct DetailHeaderView: View {
     let item: FeedItem
     let thumbnailDisplayMode: ThumbnailDisplayMode
+    let loadImages: Bool
     let onURLTap: (URL) -> Void
 
     private var publishedText: String {
@@ -61,15 +62,17 @@ struct DetailHeaderView: View {
     /// The publication, with its icon and what kind of thing this is when it is not an article.
     private var source: some View {
         HStack(spacing: 6) {
-            RemoteThumbnailView(
-                primaryURL: item.googleFaviconURL,
-                fallbackURL: item.publicationIconURL,
-                loadImages: true,
-                width: 18,
-                height: 18,
-                cornerRadius: 4,
-                placeholderIcon: .newspaper
-            )
+            if loadImages {
+                RemoteThumbnailView(
+                    primaryURL: item.googleFaviconURL,
+                    fallbackURL: item.publicationIconURL,
+                    loadImages: true,
+                    width: 18,
+                    height: 18,
+                    cornerRadius: 4,
+                    placeholderIcon: .newspaper
+                )
+            }
             Text(item.publication)
                 .font(BrandFont.small.weight(.medium))
                 .foregroundStyle(Brand.mutedForeground)

@@ -17,9 +17,6 @@ struct ReadingSettingsTabView: View {
             articleOpeningSection
         }
         .themedForm()
-        #if os(macOS)
-        .padding()
-        #endif
         #endif
     }
 

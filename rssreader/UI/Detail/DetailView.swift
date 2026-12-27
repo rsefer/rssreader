@@ -125,6 +125,7 @@ struct DetailView: View {
         }
         .softAnimation(.viewTransition, value: headerAnimationState)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Brand.background)
         .onChange(of: webPageID) { _, pageID in summaryController.reset(unlessShowing: pageID) }
         // Reset to the web tab when a different item is selected.
         .onChange(of: item.id, initial: false) { _, _ in
@@ -300,14 +301,10 @@ struct DetailView: View {
                 Hairline()
             }
 
-            topAndBottomToolbarUnderlapWebContent
+            // Pages run under the bottom bar only: under the top one, a light page washes out dark mode's buttons.
+            webContent
+                .ignoresSafeArea(.container, edges: .bottom)
         }
-    }
-
-    @ViewBuilder
-    private var topAndBottomToolbarUnderlapWebContent: some View {
-        webContent
-            .ignoresSafeArea(.container, edges: [.top, .bottom])
     }
 
     @ViewBuilder

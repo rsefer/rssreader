@@ -94,7 +94,7 @@ struct FeedView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 FeedScopeMenu()
                     .environmentObject(service)
-                FeedCountsView(short: true)
+                FeedCountsView()
                     .environmentObject(service)
                 Spacer(minLength: 8)
             }
@@ -197,11 +197,14 @@ struct FeedView: View {
         VStack(spacing: 0) {
             pageTitle
             Group {
-                if service.items.isEmpty && !isShowingInitialLoad {
+                if service.displayedItems.isEmpty && !isShowingInitialLoad {
+                    let isNoMatch = !service.searchText.trimmingCharacters(in: .whitespaces).isEmpty && !service.items.isEmpty
                     platformFeedEmptyState(
                         isLoading: isShowingInitialLoad,
                         isRefreshing: service.isLoading,
-                        errorMessage: service.errorMessage,
+                        errorMessage: service.items.isEmpty ? service.errorMessage : nil,
+                        message: isNoMatch ? "No matches" : service.sidebarMode.emptyLabel,
+                        isNoMatch: isNoMatch,
                         retry: { Task { await service.authenticate() } },
                         sync: { await service.refreshCurrentMode() }
                     )

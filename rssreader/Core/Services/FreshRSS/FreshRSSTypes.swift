@@ -163,6 +163,17 @@ nonisolated enum SidebarMode: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    var emptyLabel: String {
+        switch self {
+        case .new:
+            return "No new items"
+        case .today:
+            return "No items today"
+        case .archive:
+            return "No archived items"
+        }
+    }
+
     var syncLabel: String {
         switch self {
         case .new:

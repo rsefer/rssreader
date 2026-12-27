@@ -8,13 +8,15 @@ import os
 struct ReadUndo: Identifiable {
     let id = UUID()
     let itemIDs: [String]
+    /// What the bulk change did; undoing does the opposite.
+    var markedRead = true
 }
 
 /// Observable state and orchestration for a FreshRSS account. Networking lives in
 /// `FreshRSSAPIClient`, persistence in `FreshRSSStore`, and feed parsing in `FeedItemMapper`.
 @MainActor
 final class FreshRSSService: ObservableObject {
-    let karakeep = KarakeepService()
+    let karakeep: KarakeepService
 
     private typealias StorageKeys = FreshRSSStore.Key
 
@@ -52,8 +54,6 @@ final class FreshRSSService: ObservableObject {
     @Published var searchText = ""
     /// The articles just marked read in bulk, kept so the person can undo it.
     @Published private(set) var readUndo: ReadUndo?
-    @Published private(set) var lastResolvedHost: String = ""
-    @Published private(set) var lastURLErrorCode: Int?
     @Published private(set) var lastSyncDate: Date? {
         didSet { store.saveLastSyncDate(lastSyncDate, account: accountStorageIdentifier) }
     }
@@ -63,6 +63,7 @@ final class FreshRSSService: ObservableObject {
     @Published var serverURL: String {
         didSet {
             if oldValue != serverURL {
+                cachedSkippedAccount = nil
                 resetAccountState()
             }
             persistSetting(serverURL, forKey: StorageKeys.serverURL)
@@ -71,6 +72,7 @@ final class FreshRSSService: ObservableObject {
     @Published var username: String {
         didSet {
             if oldValue != username {
+                cachedSkippedAccount = nil
                 resetAccountState()
             }
             persistSetting(username, forKey: StorageKeys.username)
@@ -78,7 +80,8 @@ final class FreshRSSService: ObservableObject {
     }
     @Published var password: String {
         didSet {
-            if !isLoadingStoredPassword {
+            // Never an empty or unchanged value: the field is empty when the Keychain could not be read.
+            if !isLoadingStoredPassword, password != oldValue, !password.isEmpty {
                 savePasswordToStore()
             }
             hasStoredPassword = !password.isEmpty
@@ -125,12 +128,18 @@ final class FreshRSSService: ObservableObject {
     }
     // MARK: Private state
 
-    private let store: FreshRSSStore
+    let store: FreshRSSStore
     private let transport: any HTTPTransport
     private let makeFreshTransport: @Sendable () -> any HTTPTransport
-    private let passwordStore: any PasswordStoring
+    let passwordStore: any PasswordStoring
     private let cloudKitSync: any SkippedItemsSyncing
     private let mapper = FeedItemMapper()
+
+    /// The selected articles stay listed through a sync, even once the server no longer lists them.
+    var retainedItemIDs: Set<String> = []
+    // Read changes a fetch in flight may not know about; they are applied over its result.
+    private var readChangesDuringFetch: [String: Bool] = [:]
+    private var cachedSkippedAccount: String?
 
     private var authToken: String?
     private var actionToken: String?
@@ -175,10 +184,12 @@ final class FreshRSSService: ObservableObject {
         transport: any HTTPTransport = FreshRSSNetwork.makeSession(),
         makeFreshTransport: @escaping @Sendable () -> any HTTPTransport = { FreshRSSNetwork.makeFreshSession() },
         passwordStore: (any PasswordStoring)? = nil,
-        skippedItemsSync: (any SkippedItemsSyncing)? = nil
+        skippedItemsSync: (any SkippedItemsSyncing)? = nil,
+        karakeepKeys: (any APIKeyStoring)? = nil
     ) {
         let store = store ?? .standard
         self.store = store
+        self.karakeep = KarakeepService(defaults: store.defaults, keys: karakeepKeys ?? KeychainAPIKeyStore())
         self.transport = transport
         self.makeFreshTransport = makeFreshTransport
         self.passwordStore = passwordStore ?? KeychainPasswordStore()
@@ -350,8 +361,12 @@ final class FreshRSSService: ObservableObject {
         return item.isRead || locallyReadItemIDs.contains(item.id)
     }
 
+    /// Asked for by every row on every render, so it is worked out once per account.
     private var skippedAccount: String {
-        SkippedItems.accountKey(serverURL: normalizedServerURL, username: username)
+        if let cachedSkippedAccount { return cachedSkippedAccount }
+        let account = SkippedItems.accountKey(serverURL: normalizedServerURL, username: username)
+        cachedSkippedAccount = account
+        return account
     }
 
     func isSkipped(_ item: FeedItem) -> Bool {
@@ -362,6 +377,8 @@ final class FreshRSSService: ObservableObject {
         guard !isMarkedRead(item), !isSkipped(item) else { return }
         let account = skippedAccount
         skippedItems.insert(item.id, account: account)
+        // A full list drops its oldest article at once.
+        guard skippedItems.contains(item.id, account: account) else { return }
         queueSkippedItemChanges([item.id], isSkipped: true, account: account)
     }
 
@@ -511,19 +528,6 @@ final class FreshRSSService: ObservableObject {
         await authenticate(syncAfterLogin: true, allowUserInteraction: true, reportErrors: true)
     }
 
-    func runDNSPreflight() async -> (success: Bool, message: String) {
-        guard let loginURL = client.gReaderURL(["accounts", "ClientLogin"]) else {
-            return (false, "Invalid server URL")
-        }
-
-        lastResolvedHost = loginURL.host ?? ""
-        lastURLErrorCode = nil
-
-        let result = await client.probeHost()
-        lastURLErrorCode = result.urlErrorCode
-        return (result.success, result.message)
-    }
-
     private func authenticate(syncAfterLogin: Bool, allowUserInteraction: Bool, reportErrors: Bool) async {
         if password.isEmpty {
             loadStoredPassword(allowUserInteraction: allowUserInteraction, reportErrors: reportErrors)
@@ -540,21 +544,15 @@ final class FreshRSSService: ObservableObject {
             errorMessage = nil
         }
 
-        lastResolvedHost = URL(string: normalizedServerURL)?.host ?? ""
-        lastURLErrorCode = nil
-
         guard let loginURL = client.gReaderURL(["accounts", "ClientLogin"]) else {
             if reportErrors {
                 errorMessage = FreshRSSError.invalidServerURL.errorDescription
             }
             return
         }
-        lastResolvedHost = loginURL.host ?? lastResolvedHost
-
         do {
             authToken = try await client.login(username: username, password: password)
             isAuthenticated = true
-            lastURLErrorCode = nil
             await fetchSubscriptions()
             if syncAfterLogin {
                 await syncCurrentMode()
@@ -562,7 +560,6 @@ final class FreshRSSService: ObservableObject {
         } catch {
             authToken = nil
             isAuthenticated = false
-            lastURLErrorCode = (error as? URLError)?.errorCode
             Log.network.error("Login failed: \(error.localizedDescription, privacy: .public)")
             if reportErrors {
                 errorMessage = Self.loginErrorMessage(for: error, host: loginURL.host)
@@ -762,6 +759,11 @@ final class FreshRSSService: ObservableObject {
             }
         }
 
+        // Send what is queued first, so the server's answer already has it.
+        let unsentCount = await sendPendingReadChanges()
+        guard generation == fetchGeneration, !Task.isCancelled else { return }
+        readChangesDuringFetch = pendingReadChanges
+
         do {
             let todayCutoff = mapper.todayModeCutoffDate()
             let refs = try await fetchItemIDs(
@@ -804,20 +806,25 @@ final class FreshRSSService: ObservableObject {
             // A newer sync (another mode, say) has taken over; its result is the one to show.
             guard generation == fetchGeneration, !Task.isCancelled else { return }
 
-            clearSkipped(deduplicatedItems.filter(\.isRead).map(\.id), account: account)
-            if mode == .archive {
-                items = Array(deduplicatedItems.prefix(archiveLimit))
-            } else {
-                items = deduplicatedItems
+            var syncedItems = mode == .archive ? Array(deduplicatedItems.prefix(archiveLimit)) : deduplicatedItems
+            for index in syncedItems.indices {
+                if let isRead = readChangesDuringFetch[syncedItems[index].id] {
+                    syncedItems[index].isRead = isRead
+                }
             }
+            clearSkipped(syncedItems.filter(\.isRead).map(\.id), account: account)
+            let listed = mode == itemsMode && scope == itemsScope ? keepingSelection(in: syncedItems, mode: mode) : syncedItems
+            items = listed
             itemsMode = mode
             itemsScope = scope
             itemsRevision += 1
-            let syncedItems = items
 
             scheduleTechmemeEnrichment(for: items)
             lastSyncDate = Date()
             locallyReadItemIDs.removeAll()
+            if unsentCount > 0 {
+                errorMessage = "\(unsentCount) read update(s) are waiting to sync."
+            }
 
             if scope == nil {
                 await saveItemCache(syncedItems, mode: mode, account: account)
@@ -840,6 +847,18 @@ final class FreshRSSService: ObservableObject {
             errorMessage = message
             syncErrorMessage = message
         }
+    }
+
+    /// A selected article the server no longer lists (in New, because opening it marked it read) stays in its place.
+    private func keepingSelection(in synced: [FeedItem], mode: SidebarMode) -> [FeedItem] {
+        var result = synced
+        let listed = Set(synced.map(\.id))
+        for var item in items where retainedItemIDs.contains(item.id) && !listed.contains(item.id) {
+            item.isRead = readChangesDuringFetch[item.id] ?? (mode == .new || isMarkedRead(item))
+            let index = result.firstIndex { $0.publishedDate < item.publishedDate } ?? result.endIndex
+            result.insert(item, at: index)
+        }
+        return result
     }
 
     /// Every article ID the server lists, newest first, up to `limit`.
@@ -904,7 +923,7 @@ final class FreshRSSService: ObservableObject {
 
             let failedCount = itemIDs.count - succeededIDs.count
             if failedCount > 0 {
-                self.errorMessage = "\(failedCount) read update(s) are waiting to sync. Retry from the sync status."
+                self.errorMessage = "\(failedCount) read update(s) are waiting to sync."
             }
         }
     }
@@ -919,53 +938,25 @@ final class FreshRSSService: ObservableObject {
         let itemIDs = readItems.map(\.id)
         applyLocalReadState(itemIDs, isRead: false)
 
-        await serializeReadAction {
-            guard await self.ensureAuthenticationToken() != nil else {
-                self.errorMessage = "Unread updates are waiting for a FreshRSS connection."
-                return
-            }
+        let succeededIDs = await sendReadChange(itemIDs, isRead: false)
+        guard let succeededIDs else { return }
 
-            let succeededIDs = await self.performReadActions(itemIDs, isRead: false)
-            self.settleReadChanges(succeededIDs, isRead: false)
-
-            if !succeededIDs.isEmpty && readItems.contains(where: { $0.isRead }) {
-                await self.syncCurrentMode()
-            }
-
-            let failedCount = itemIDs.count - succeededIDs.count
-            if failedCount > 0 {
-                self.errorMessage = "\(failedCount) unread update(s) are waiting to sync. Retry from the sync status."
-            }
+        // A sync never runs inside a queued update: it waits for the queue itself.
+        if !succeededIDs.isEmpty && readItems.contains(where: { $0.isRead }) {
+            await syncCurrentMode()
         }
+        reportWaiting(itemIDs.count - succeededIDs.count, "unread")
     }
 
     /// Marks what the list shows (the chosen feed, narrowed by search) as read, and offers to take it back.
     func markAllAsRead() async {
-        let scope = displayedItems.filter { !isMarkedRead($0) }
-        let itemIDs = scope.map(\.id)
+        let itemIDs = displayedItems.filter { !isMarkedRead($0) }.map(\.id)
         guard !itemIDs.isEmpty else {
             await syncCurrentMode()
             return
         }
-        applyLocalReadState(itemIDs, isRead: true)
         readUndo = ReadUndo(itemIDs: itemIDs)
-
-        await serializeReadAction {
-            guard await self.ensureAuthenticationToken() != nil else {
-                self.errorMessage = "Read updates are waiting for a FreshRSS connection."
-                return
-            }
-
-            let succeededIDs = await self.performReadActions(itemIDs, isRead: true)
-            self.settleReadChanges(succeededIDs, isRead: true)
-            self.locallyReadItemIDs.subtract(Set(itemIDs).subtracting(succeededIDs))
-
-            await self.syncCurrentMode()
-
-            if succeededIDs.count < itemIDs.count {
-                self.errorMessage = "\(itemIDs.count - succeededIDs.count) read update(s) are waiting to sync. Retry from the sync status."
-            }
-        }
+        await markInBulk(itemIDs, isRead: true)
     }
 
     func markAllAsUnread() async {
@@ -974,55 +965,63 @@ final class FreshRSSService: ObservableObject {
             await syncCurrentMode()
             return
         }
-        await markUnread(itemIDs)
+        readUndo = ReadUndo(itemIDs: itemIDs, markedRead: false)
+        await markInBulk(itemIDs, isRead: false)
     }
 
-    func undoMarkAllAsRead() async {
+    func undoMarkAll() async {
         guard let undo = readUndo else { return }
         readUndo = nil
-        await markUnread(undo.itemIDs)
+        await markInBulk(undo.itemIDs, isRead: !undo.markedRead)
     }
 
     func dismissReadUndo() {
         readUndo = nil
     }
 
-    private func markUnread(_ itemIDs: [String]) async {
-        applyLocalReadState(itemIDs, isRead: false)
-
-        await serializeReadAction {
-            guard await self.ensureAuthenticationToken() != nil else {
-                self.errorMessage = "Unread updates are waiting for a FreshRSS connection."
-                return
-            }
-
-            let succeededIDs = await self.performReadActions(itemIDs, isRead: false)
-            self.settleReadChanges(succeededIDs, isRead: false)
-
-            await self.syncCurrentMode()
-
-            if succeededIDs.count < itemIDs.count {
-                self.errorMessage = "\(itemIDs.count - succeededIDs.count) unread update(s) are waiting to sync. Retry from the sync status."
-            }
-        }
+    private func markInBulk(_ itemIDs: [String], isRead: Bool) async {
+        applyLocalReadState(itemIDs, isRead: isRead)
+        guard let succeededIDs = await sendReadChange(itemIDs, isRead: isRead) else { return }
+        await syncCurrentMode()
+        reportWaiting(itemIDs.count - succeededIDs.count, isRead ? "read" : "unread")
     }
 
-    func retryPendingReadChanges() async {
-        guard !pendingReadChanges.isEmpty else { return }
-
+    /// Queues the change behind earlier ones and sends it; `nil` when there is no connection to send it over.
+    private func sendReadChange(_ itemIDs: [String], isRead: Bool) async -> Set<String>? {
+        var result: Set<String>?
         await serializeReadAction {
             guard await self.ensureAuthenticationToken() != nil else {
-                self.errorMessage = "Read updates are waiting for a FreshRSS connection."
+                self.errorMessage = "\(isRead ? "Read" : "Unread") updates are waiting for a FreshRSS connection."
                 return
             }
+            let succeededIDs = await self.performReadActions(itemIDs, isRead: isRead)
+            self.settleReadChanges(succeededIDs, isRead: isRead)
+            if isRead {
+                self.locallyReadItemIDs.subtract(Set(itemIDs).subtracting(succeededIDs))
+            }
+            result = succeededIDs
+        }
+        return result
+    }
 
-            var didSucceed = false
+    private func reportWaiting(_ count: Int, _ kind: String) {
+        guard count > 0 else { return }
+        errorMessage = "\(count) \(kind) update(s) are waiting to sync."
+    }
+
+    /// Sends the changes made offline or refused earlier.
+    /// Returns how many the server did not accept.
+    private func sendPendingReadChanges() async -> Int {
+        guard !pendingReadChanges.isEmpty else { return 0 }
+        var failed = 0
+
+        await serializeReadAction {
             for isRead in [true, false] {
                 let itemIDs = self.pendingReadChanges.filter { $0.value == isRead }.map(\.key)
                 guard !itemIDs.isEmpty else { continue }
 
                 let succeededIDs = await self.performReadActions(itemIDs, isRead: isRead)
-                didSucceed = didSucceed || !succeededIDs.isEmpty
+                failed += itemIDs.count - succeededIDs.count
                 self.settleReadChanges(succeededIDs, isRead: isRead)
                 if isRead {
                     self.locallyReadItemIDs.formUnion(succeededIDs)
@@ -1030,14 +1029,8 @@ final class FreshRSSService: ObservableObject {
                     self.locallyReadItemIDs.subtract(succeededIDs)
                 }
             }
-
-            if didSucceed {
-                await self.syncCurrentMode()
-            }
-            if !self.pendingReadChanges.isEmpty {
-                self.errorMessage = "\(self.pendingReadChanges.count) read update(s) are still waiting to sync."
-            }
         }
+        return failed
     }
 
     /// Shows the change at once and records it so it survives a failed update or a relaunch.
@@ -1046,6 +1039,7 @@ final class FreshRSSService: ObservableObject {
         var changes = pendingReadChanges
         for itemID in itemIDs {
             changes[itemID] = isRead
+            readChangesDuringFetch[itemID] = isRead
         }
         pendingReadChanges = changes
 

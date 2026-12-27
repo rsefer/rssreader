@@ -8,6 +8,13 @@ nonisolated final class FakeTransport: HTTPTransport, @unchecked Sendable {
     private let lock = NSLock()
     private let handler: Handler
     private var recorded: [URLRequest] = []
+    private var holding: (@Sendable (URLRequest) async -> Void)?
+
+    /// Delays an answer already worked out, as a slow connection would.
+    var hold: (@Sendable (URLRequest) async -> Void)? {
+        get { lock.withLock { holding } }
+        set { lock.withLock { holding = newValue } }
+    }
 
     init(_ handler: @escaping Handler) {
         self.handler = handler
@@ -20,6 +27,7 @@ nonisolated final class FakeTransport: HTTPTransport, @unchecked Sendable {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         lock.withLock { recorded.append(request) }
         let result = try handler(request)
+        await hold?(request)
         let response = HTTPURLResponse(url: request.url!, statusCode: result.status, httpVersion: nil, headerFields: nil)!
         return (result.body, response)
     }

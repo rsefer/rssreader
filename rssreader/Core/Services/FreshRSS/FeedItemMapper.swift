@@ -42,8 +42,9 @@ nonisolated struct FeedItemMapper {
             title: normalizedTitle,
             publication: publication,
             author: author,
-            url: resolvedURL,
-            techmemeURL: techmemeURL,
+            // Feed links are untrusted, and these get opened outside the app.
+            url: resolvedURL.flatMap(webURL),
+            techmemeURL: techmemeURL.flatMap(webURL),
             techmemeSummary: summary,
             articleThumbnailURL: articleThumbnailURL,
             publicationIconURL: publicationIconURL,
@@ -53,6 +54,10 @@ nonisolated struct FeedItemMapper {
             isRead: categories.contains("user/-/state/com.google/read"),
             subscriptionID: gItem.origin?.streamId
         )
+    }
+
+    private func webURL(_ url: URL) -> URL? {
+        ["http", "https"].contains(url.scheme?.lowercased()) ? url : nil
     }
 
     func techmemeURL(for gItem: GReaderItem, html: String) -> URL? {

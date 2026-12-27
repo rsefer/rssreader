@@ -137,6 +137,8 @@ struct DetailView: View {
             editableURLText = item.url?.absoluteString ?? ""
             urlFieldError = nil
             isURLBarVisible = false
+            // The browser pane stays up between articles, so its `onAppear` does not fire again.
+            openInBrowserIfNeeded()
         }
         .onChange(of: activeTab, initial: false) { _, tab in
             // A finished summary stands; its page may be gone by now.
@@ -281,6 +283,7 @@ struct DetailView: View {
         DetailHeaderView(
             item: item,
             thumbnailDisplayMode: service.thumbnailDisplayMode,
+            loadImages: service.loadArticleImages,
             onURLTap: { url in
                 currentWebURL = url
                 editableURLText = url.absoluteString
@@ -409,7 +412,7 @@ struct DetailView: View {
     private func reloadCurrentWebPage() {
         guard currentWebURL != nil else { return }
 
-        if usesExternalBrowser {
+        if usesExternalBrowser && activeTab != .reader {
             lastAutoOpenedItemID = nil
             openInBrowser()
             return
@@ -474,7 +477,7 @@ struct DetailView: View {
         if let url = currentWebURL {
             ReaderWebView(
                 url: url,
-                itemID: item.id + "-reader",
+                itemID: item.id + "-reader-\(webReloadToken)",
                 fallbackHTML: item.content.isEmpty ? nil : item.content
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)

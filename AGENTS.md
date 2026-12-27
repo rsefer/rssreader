@@ -20,8 +20,9 @@ This document serves as a guide to leveraging agents for working within this rep
 - Use the simulator as the default destination for app changes, not the real
   iPhone or `/Applications` installation.
 - The local `.env` selects the development simulator through `SIMULATOR_ID`. After app
-  changes and focused checks, run `make install-simulator` so the user can try
-  the updated app immediately, and confirm the launched process stays running.
+  changes and focused checks, run `OPEN_SIMULATOR=0 make install-simulator` so the user can try
+  the updated app immediately, and confirm the launched process stays running. Never open Simulator
+  or other windows on the user's screen.
 - If `make dev` is already watching this checkout, let its serialized rebuild
   loop handle deployment rather than starting a competing simulator build.
 - A new git worktree has no `.env` (it is git-ignored). `scripts/worktree-setup.sh` links the main checkout's

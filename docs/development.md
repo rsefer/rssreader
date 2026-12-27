@@ -40,7 +40,7 @@ Command-line `SIMULATOR_ID` overrides it.
 You can then use `make install-simulator` without specifying a device.
 
 `install-simulator` builds for that simulator, boots it if necessary, installs the app, opens Simulator (or DeviceHub in newer Xcode
-installations), and launches the new build. Later runs keep the app's data and replace only Reader's running process. Build products
+installations; `OPEN_SIMULATOR=0` leaves it closed), and launches the new build. Later runs keep the app's data and replace only Reader's running process. Build products
 go into `build/ios-simulator`. Simulator installation is separate from `make install`, which targets macOS and the real iPhone.
 
 For the continuous development loop:
@@ -118,9 +118,8 @@ Test executables are cached in `build/checks` and rebuilt when their sources cha
 
 ### CI and releases
 
-Pull requests run `make check`, `make test-dev`, and a build of the app and unit tests in GitHub Actions (`.github/workflows/ci.yml`).
-Its macOS runners are older than the app's target, so they cannot run the tests: run `make test-unit` locally. A merge to `main`
-publishes an unsigned Apple silicon release (`release.yml`).
+Pull requests run `make check`, `make test-dev` and `make test-unit` in GitHub Actions (`.github/workflows/ci.yml`). A merge to `main`
+tags a release with notes and no download (`release.yml`); the Mac app's update line looks for that tag.
 
 ## Icons
 

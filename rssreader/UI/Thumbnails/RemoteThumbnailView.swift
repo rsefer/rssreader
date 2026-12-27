@@ -166,7 +166,9 @@ struct RemoteThumbnailView: View {
                 ProgressView()
                     .scaleEffect(0.6)
             }
-            .onFailure { _ in
+            .onFailure { error in
+                // Scrolled away mid-download; the picture is fine.
+                guard !error.isTaskCancelled else { return }
                 handleFailure(for: displayURL)
             }
             .cancelOnDisappear(true)

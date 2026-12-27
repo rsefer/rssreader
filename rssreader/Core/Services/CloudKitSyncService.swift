@@ -1,6 +1,7 @@
 import Foundation
 import CloudKit
 import CryptoKit
+import os
 
 /// Syncs the skipped-item labels through the app's private CloudKit database.
 ///
@@ -70,6 +71,7 @@ final class CloudKitSyncService {
             }
             return nil
         } catch {
+            Log.sync.error("Could not sync skipped articles: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }

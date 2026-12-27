@@ -1,6 +1,6 @@
 CHECKS_DIR := build/checks
 BRAND := npx --yes @seferdesign/brand@2026.12.6
-export DEVICE_ID SIMULATOR_ID
+export DEVICE_ID SIMULATOR_ID OPEN_SIMULATOR
 SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/UI/Detail/ArticleSummaryController.swift \
 	rssreader/UI/Web/WebView.swift \
@@ -20,7 +20,7 @@ help:
 		'make tailnet-capture PHONE=<name>  Record the phone pairing details (phone on this LAN)' \
 		'make tailnet-setup  Install the Tailscale relay LaunchAgent for remote iPhone installs' \
 		'make tailnet-start  Start the relay (tailnet-stop stops it, tailnet-status checks it)' \
-		'make install-simulator SIMULATOR_ID=<UDID>  Build, install, and launch in a slimmed Simulator (SLIM_SIMULATOR=0 skips slimming)' \
+		'make install-simulator SIMULATOR_ID=<UDID>  Build, install, and launch in a slimmed Simulator (SLIM_SIMULATOR=0 skips slimming, OPEN_SIMULATOR=0 stays off screen)' \
 		'make screenshots    Capture demo-mode screenshots (iPhone, Duo, Mac; light and dark). See scripts/screenshots.sh --help' \
 		'make simulators     List available simulators and their identifiers' \
 		'make devices        List available devices and their identifiers' \
@@ -154,5 +154,6 @@ $(CHECKS_DIR):
 $(CHECKS_DIR)/feed-scroll-checks: rssreader/UI/Feed/FeedSkipTracking.swift tests/FeedScrollChecks.swift | $(CHECKS_DIR)
 	swiftc -parse-as-library $^ -o "$@"
 
-$(CHECKS_DIR)/article-summary-checks: $(SUMMARY_SOURCES) | $(CHECKS_DIR)
-	swiftc -parse-as-library $^ -o "$@"
+$(CHECKS_DIR)/article-summary-checks: $(SUMMARY_SOURCES) rssreader/Resources/Readability.js | $(CHECKS_DIR)
+	cp rssreader/Resources/Readability.js $(CHECKS_DIR)/
+	swiftc -parse-as-library $(SUMMARY_SOURCES) -o "$@"

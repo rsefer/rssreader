@@ -40,19 +40,19 @@ struct ContentView: View {
     }
 
     private var canGoPrevious: Bool {
-        logic.canGoPrevious(in: service.items)
+        logic.canGoPrevious(in: service.displayedItems)
     }
 
     private var canGoNext: Bool {
-        logic.canGoNext(in: service.items)
+        logic.canGoNext(in: service.displayedItems)
     }
 
     private func selectPrevious() {
-        logic.selectPrevious(in: service.items)
+        logic.selectPrevious(in: service.displayedItems)
     }
 
     private func selectNext() {
-        logic.selectNext(in: service.items)
+        logic.selectNext(in: service.displayedItems)
     }
 
     private var useSplitLayout: Bool {
@@ -200,7 +200,8 @@ struct ContentView: View {
             .environmentObject(service)
         }
             #endif
-            .onChange(of: logic.selectedItemIDs, initial: false) { _, _ in
+            .onChange(of: logic.selectedItemIDs, initial: false) { _, ids in
+                service.retainedItemIDs = ids
                 logic.markSelectionAsReadIfNeeded(using: service, items: service.items)
             }
             .onChange(of: service.items, initial: false) { _, newItems in

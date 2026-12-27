@@ -23,11 +23,18 @@ enum AppBootstrap {
         if isDemoMode, let service = makeDemoService() {
             return service
         }
-        if isRunningTests {
-            // An unsigned test host has no CloudKit or Keychain entitlements.
-            return FreshRSSService(store: .ephemeral(), passwordStore: InMemoryPasswordStore(), skippedItemsSync: NoOpSkippedItemsSync())
+        // An unsigned test host has no CloudKit or Keychain entitlements, and a preview must not touch the real ones.
+        if isRunningTests || PlatformCapabilities.isRunningPreview {
+            return makeInertService()
         }
         return FreshRSSService()
+    }
+
+    /// Throwaway settings, password and keys, and no iCloud.
+    private static func makeInertService() -> FreshRSSService {
+        FreshRSSService(
+            store: .ephemeral(), passwordStore: InMemoryPasswordStore(), skippedItemsSync: NoOpSkippedItemsSync(),
+            karakeepKeys: InMemoryAPIKeyStore())
     }
 
     /// Isolated from the user's saved settings, Keychain, and iCloud; nothing is written back.
@@ -39,7 +46,8 @@ enum AppBootstrap {
             transport: server,
             makeFreshTransport: { server },
             passwordStore: InMemoryPasswordStore(password: "demo"),
-            skippedItemsSync: NoOpSkippedItemsSync()
+            skippedItemsSync: NoOpSkippedItemsSync(),
+            karakeepKeys: InMemoryAPIKeyStore()
         )
         service.serverURL = "https://reader.example.com"
         service.username = "demo"
@@ -47,13 +55,8 @@ enum AppBootstrap {
     }
 
     static func makePreviewService(itemCount: Int = 10) -> FreshRSSService {
-        let service = FreshRSSService()
-
-        // Clear credentials so isConfigured returns false and no real network
-        // calls are made when the preview canvas initialises the view hierarchy.
-        service.serverURL = ""
-        service.username = ""
-        service.password = ""
+        // Unconfigured, so no network calls are made when the canvas builds the view hierarchy.
+        let service = makeInertService()
 
         service.subscriptions = PreviewSampleData.subscriptions
         service.items = PreviewSampleData.items(count: itemCount)

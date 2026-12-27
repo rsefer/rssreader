@@ -1,6 +1,9 @@
 import Foundation
 
 struct SkippedItems {
+    /// One CloudKit record holds an account's IDs and is capped at 1 MB. This matches the most unread articles a sync lists.
+    static let limit = 10_000
+
     private var idsByAccount: [String: Set<String>]
 
     var accounts: [String: [String]] {
@@ -34,7 +37,12 @@ struct SkippedItems {
                 ids.remove(id)
             }
         }
-        return ids
+        return capped(ids)
+    }
+
+    /// The newest `limit`: FreshRSS IDs are fixed-width hex timestamps, so the lowest are the oldest.
+    private static func capped(_ ids: Set<String>) -> Set<String> {
+        ids.count <= limit ? ids : Set(ids.sorted().suffix(limit))
     }
 
     func contains(_ id: String, account: String) -> Bool {
@@ -43,6 +51,9 @@ struct SkippedItems {
 
     mutating func insert(_ id: String, account: String) {
         idsByAccount[account, default: []].insert(id)
+        if let count = idsByAccount[account]?.count, count > Self.limit, let oldest = idsByAccount[account]?.min() {
+            idsByAccount[account]?.remove(oldest)
+        }
     }
 
     mutating func replace(_ ids: Set<String>, account: String) {

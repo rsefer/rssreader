@@ -136,7 +136,7 @@ private struct ContentViewPreviewContainer: View {
 }
 
 private struct SettingsPreviewHost: View {
-    @StateObject private var service = AppBootstrap.makeService()
+    @StateObject private var service = AppBootstrap.makePreviewService()
 
     var body: some View {
         SettingsView()

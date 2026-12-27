@@ -25,7 +25,7 @@ struct FeedItemRow: View {
 
     /// With favicons as the row's picture there is no need to repeat the icon in the source line.
     private var showsSourceIcon: Bool {
-        !(thumbnailDisplayMode == .favicon && loadImages)
+        loadImages && thumbnailDisplayMode != .favicon
     }
 
     var body: some View {
@@ -71,7 +71,7 @@ struct FeedItemRow: View {
                 RemoteThumbnailView(
                     primaryURL: item.googleFaviconURL,
                     fallbackURL: nil as URL?,
-                    loadImages: true,
+                    loadImages: loadImages,
                     width: 14,
                     height: 14,
                     cornerRadius: 3,

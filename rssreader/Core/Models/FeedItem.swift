@@ -48,12 +48,4 @@ nonisolated struct FeedItem: Identifiable, Hashable, Codable, Sendable {
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: publishedDate, relativeTo: Date())
     }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
-
-    static func == (lhs: FeedItem, rhs: FeedItem) -> Bool {
-        lhs.id == rhs.id
-    }
 }

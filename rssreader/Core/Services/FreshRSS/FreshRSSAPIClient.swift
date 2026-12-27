@@ -156,12 +156,6 @@ nonisolated enum ReadActionOutcome: Sendable, Equatable {
     case failed
 }
 
-nonisolated struct PreflightResult: Sendable, Equatable {
-    let success: Bool
-    let message: String
-    let urlErrorCode: Int?
-}
-
 /// Stateless client for the FreshRSS Google Reader-compatible API. Tokens are passed in by the
 /// caller; nothing here touches UI or persistence state, so it is safe to use from any context.
 nonisolated struct FreshRSSAPIClient: Sendable {
@@ -277,7 +271,7 @@ nonisolated struct FreshRSSAPIClient: Sendable {
             do {
                 let (data, response) = try await session.send(request)
                 if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-                    throw FreshRSSError.authenticationFailed
+                    throw [401, 403].contains(http.statusCode) ? FreshRSSError.authenticationFailed : .serverError(http.statusCode)
                 }
                 let text = String(data: data, encoding: .utf8) ?? ""
                 guard let line = text.components(separatedBy: "\n").first(where: { $0.hasPrefix("Auth=") }) else {
@@ -292,49 +286,6 @@ nonisolated struct FreshRSSAPIClient: Sendable {
             }
         }
         throw FreshRSSError.networkError("Could not reach the server.")
-    }
-
-    /// Checks whether the host resolves, retrying DNS failures once on a fresh session.
-    func probeHost() async -> PreflightResult {
-        guard let loginURL = gReaderURL(["accounts", "ClientLogin"]) else {
-            return PreflightResult(success: false, message: "Invalid server URL", urlErrorCode: nil)
-        }
-        guard let host = loginURL.host, !host.isEmpty else {
-            return PreflightResult(success: false, message: "Missing host in server URL", urlErrorCode: nil)
-        }
-
-        var request = URLRequest(url: loginURL)
-        request.httpMethod = "HEAD"
-        request.timeoutInterval = 8
-
-        func isDNSFailure(_ error: URLError) -> Bool {
-            error.code == .cannotFindHost || error.code == .dnsLookupFailed
-        }
-
-        do {
-            _ = try await transport.send(request)
-            return PreflightResult(success: true, message: "DNS resolved for \(host)", urlErrorCode: nil)
-        } catch let error as URLError {
-            guard isDNSFailure(error) else {
-                // Any non-DNS URL error means hostname resolution succeeded.
-                return PreflightResult(success: true, message: "Host resolved; request failed with URL error \(error.errorCode)", urlErrorCode: error.errorCode)
-            }
-            let freshSession = makeFreshTransport()
-            defer { freshSession.finish() }
-            do {
-                _ = try await freshSession.send(request)
-                return PreflightResult(success: true, message: "DNS resolved for \(host) after refresh", urlErrorCode: nil)
-            } catch let refreshedError as URLError {
-                if isDNSFailure(refreshedError) {
-                    return PreflightResult(success: false, message: "DNS lookup failed for \(host)", urlErrorCode: refreshedError.errorCode)
-                }
-                return PreflightResult(success: true, message: "Host resolved; request failed with URL error \(refreshedError.errorCode)", urlErrorCode: refreshedError.errorCode)
-            } catch {
-                return PreflightResult(success: false, message: "DNS preflight failed: \(error.localizedDescription)", urlErrorCode: error.urlErrorCode)
-            }
-        } catch {
-            return PreflightResult(success: false, message: "DNS preflight failed: \(error.localizedDescription)", urlErrorCode: nil)
-        }
     }
 
     // MARK: Reading
@@ -522,11 +473,5 @@ nonisolated struct FreshRSSAPIClient: Sendable {
             Log.network.error("Read-state update failed: \(error.localizedDescription, privacy: .public)")
             return .failed
         }
-    }
-}
-
-nonisolated private extension Error {
-    var urlErrorCode: Int? {
-        (self as? URLError)?.errorCode
     }
 }

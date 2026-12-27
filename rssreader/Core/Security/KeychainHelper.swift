@@ -34,14 +34,18 @@ public struct KeychainHelper {
             throw KeychainError.encodingFailed
         }
 
-        // Remove any existing items (both synchronizable and local) before saving.
-        let deleteQuery: [String: Any] = [
+        // Update what is there: deleting first would lose it if the add then failed.
+        var updatedAttributes = accessibilityAttributes
+        updatedAttributes[kSecValueData as String] = data
+        let existingQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
             kSecAttrAccount as String: key,
             kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
         ]
-        SecItemDelete(deleteQuery as CFDictionary)
+        if SecItemUpdate(existingQuery as CFDictionary, updatedAttributes as CFDictionary) == errSecSuccess {
+            return
+        }
 
         // Prefer iCloud-synced keychain; fall back to local-only when unavailable
         // (e.g. macOS without iCloud Keychain entitlement or iCloud disabled).
@@ -149,15 +153,41 @@ public struct KeychainHelper {
         return value
     }
 
-    public static func delete(key: String) throws {
-        let query: [String: Any] = [
+    /// The `Local` calls reach only the item that stays on this device, never an iCloud Keychain one.
+    private static func localQuery(key: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
             kSecAttrAccount as String: key,
-            kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+            kSecAttrSynchronizable as String: false,
         ]
+    }
 
-        let status = SecItemDelete(query as CFDictionary)
+    public static func saveLocal(key: String, value: String) throws {
+        var attributes = accessibilityAttributes
+        attributes[kSecValueData as String] = Data(value.utf8)
+        var status = SecItemUpdate(localQuery(key: key) as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(localQuery(key: key).merging(attributes) { _, new in new } as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else { throw KeychainError.saveFailed(status) }
+    }
+
+    public static func retrieveLocal(key: String) throws -> String? {
+        var query = localQuery(key: key)
+        query[kSecReturnData as String] = true
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status != errSecItemNotFound else { return nil }
+        guard status == errSecSuccess else { throw KeychainError.retrieveFailed(status) }
+        guard let data = result as? Data, let value = String(data: data, encoding: .utf8) else {
+            throw KeychainError.decodingFailed
+        }
+        return value
+    }
+
+    public static func deleteLocal(key: String) throws {
+        let status = SecItemDelete(localQuery(key: key) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError.deleteFailed(status)
         }

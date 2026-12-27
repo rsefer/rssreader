@@ -7,6 +7,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DERIVED_DATA="$REPO_ROOT/build/ios-simulator"
 SIMULATOR_ID="${SIMULATOR_ID:-}"
 SLIM_SIMULATOR="${SLIM_SIMULATOR:-1}"
+# 0 boots, installs and launches without opening Simulator on screen.
+OPEN_SIMULATOR="${OPEN_SIMULATOR:-1}"
 CONFIG_PATH="$REPO_ROOT/.env"
 
 if [[ $# -gt 0 ]]; then
@@ -46,7 +48,7 @@ for candidate in \
     break
   fi
 done
-if [[ -z "$FRONTEND_APP" ]]; then
+if [[ "$OPEN_SIMULATOR" != 0 && -z "$FRONTEND_APP" ]]; then
   echo "Neither Simulator.app nor DeviceHub.app was found in the selected Xcode." >&2
   exit 1
 fi
@@ -72,11 +74,13 @@ if [[ ! -d "$APP_PATH" ]]; then
   exit 1
 fi
 
-echo "Opening simulator frontend..."
-if [[ "$FRONTEND_APP" == */Simulator.app ]]; then
-  open -a "$FRONTEND_APP" --args -CurrentDeviceUDID "$SIMULATOR_ID"
-else
-  open -a "$FRONTEND_APP"
+if [[ "$OPEN_SIMULATOR" != 0 ]]; then
+  echo "Opening simulator frontend..."
+  if [[ "$FRONTEND_APP" == */Simulator.app ]]; then
+    open -a "$FRONTEND_APP" --args -CurrentDeviceUDID "$SIMULATOR_ID"
+  else
+    open -a "$FRONTEND_APP"
+  fi
 fi
 
 echo "Booting simulator..."

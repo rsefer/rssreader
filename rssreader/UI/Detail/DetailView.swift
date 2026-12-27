@@ -63,13 +63,18 @@ struct DetailView: View {
         #endif
     }
 
-    /// On a phone the page runs on to the bottom edge, under the previous and next buttons; its scroll still ends above them.
+    /// The Duo's side toolbar holds previous and next; an ordinary phone floats them over the article.
+    private var floatsItemNavigation: Bool {
+        usesCompactDetailToolbar && !PlatformCapabilities.isPhoneWithSquareScreen
+    }
+
+    /// On a phone the page runs on to the bottom edge, under any floating buttons; its scroll still ends above them.
     private var pageBottomEdge: Edge.Set {
         usesCompactDetailToolbar && horizontalSizeClass == .compact ? .bottom : []
     }
 
     private var pageBottomClearance: CGFloat {
-        pageBottomEdge.isEmpty ? 0 : FloatingItemNavigation.clearance
+        floatsItemNavigation && !pageBottomEdge.isEmpty ? FloatingItemNavigation.clearance : 0
     }
 
     /// One web view at a time: the page is there for Web, and under Summary only until its text has been read.
@@ -139,8 +144,9 @@ struct DetailView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .softAnimation(.viewTransition, value: activeTab)
             #if os(iOS)
-            .safeAreaBar(edge: .bottom) {
-                if usesCompactDetailToolbar {
+            // Not `safeAreaBar`, which blurs the page behind it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if floatsItemNavigation {
                     FloatingItemNavigation()
                 }
             }
@@ -226,6 +232,15 @@ struct DetailView: View {
             if currentWebURL != nil {
                 ToolbarItem(placement: .primaryAction) {
                     DetailTabSwitcher(activeTab: $activeTab, isAISummaryAvailable: isAISummaryAvailable)
+                }
+            }
+
+            if PlatformCapabilities.isPhoneWithSquareScreen {
+                ToolbarItem(placement: .bottomBar) {
+                    PreviousItemButton()
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    NextItemButton()
                 }
             }
 

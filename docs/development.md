@@ -156,6 +156,10 @@ simulator is untouched. The Mac capture needs Screen Recording permission for yo
 briefly floats the app window above everything else. If the Mac capture reports "No window appeared", the app launched without coming to the front: bring it to the front while the
 script runs (for example with System Events `set frontmost`).
 
+To check the look without opening anything on your screen, `TEST_RUNNER_READER_SNAPSHOTS=/some/dir make test-unit` (or
+`make test-ios`) also draws the main window with a made-up feed, light and dark, into that folder (`SnapshotTests`). On the
+Mac the tests run without a window of the app's own.
+
 In demo mode the app also accepts `-demo-screen feed|web`, `-demo-item <n|host>`, and
 `-demo-appearance light|dark` (see `DemoScreenshotConfig.swift`) to open a specific screen.
 Web captures load the live article, so they change as the publisher's page does. They open the

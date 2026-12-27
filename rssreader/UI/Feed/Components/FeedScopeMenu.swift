@@ -6,6 +6,7 @@ import SwiftUI
 /// in the window needs the room, so the choice stays a click away without a sidebar of its own.
 struct FeedScopeMenu: View {
     @EnvironmentObject private var service: FreshRSSService
+    var font = BrandFont.toolbarTitle
 
     private func icon(for mode: SidebarMode) -> LucideIcon {
         switch mode {
@@ -54,13 +55,15 @@ struct FeedScopeMenu: View {
     }
 
     private func feedToggle(_ subscription: FeedSubscription) -> some View {
-        Toggle(subscription.title, isOn: isShowing(selection: subscription.id))
+        Toggle(isOn: isShowing(selection: subscription.id)) {
+            Label(subscription.title, lucide: .newspaper)
+        }
     }
 
     private var label: some View {
         HStack(spacing: 6) {
             Text(currentTitle)
-                .font(BrandFont.listTitle)
+                .font(font)
                 .foregroundStyle(Brand.foreground)
                 .lineLimit(1)
             LucideIcon.chevronDown.view(size: 12)
@@ -83,7 +86,9 @@ struct FeedScopeMenu: View {
                 Menu(category.label) {
                     MenuGroups {
                         MenuGroup {
-                            Toggle("All in \(category.label)", isOn: isShowing(selection: category.id))
+                            Toggle(isOn: isShowing(selection: category.id)) {
+                                Label("All in \(category.label)", lucide: .inbox)
+                            }
                         }
                         MenuGroup {
                             ForEach(category.feeds) { feedToggle($0) }

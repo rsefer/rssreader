@@ -11,7 +11,7 @@ struct DetailHeaderView: View {
     let onURLTap: (URL) -> Void
 
     private var publishedText: String {
-        "\(item.publishedDate.formatted(date: .abbreviated, time: .shortened)) · \(item.timeAgo)"
+        "\(item.publishedDate.formatted(date: .abbreviated, time: .shortened)), \(item.timeAgo)"
     }
 
     var body: some View {
@@ -25,22 +25,17 @@ struct DetailHeaderView: View {
                 .textSelection(.enabled)
                 .accessibilityAddTraits(.isHeader)
 
-            FlowLayout(spacing: 14, lineSpacing: 6) {
+            Properties {
                 // Many feeds name themselves as the author; the source line above already says so.
                 if let author = item.author, !author.isEmpty, author.caseInsensitiveCompare(item.publication) != .orderedSame {
-                    fact(author, lucide: .user)
+                    Property("Author", author)
                 }
-                fact(publishedText, lucide: .clock)
-            }
-
-            if item.url != nil || item.techmemeURL != nil {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let url = item.url {
-                        linkRow("Article", url: url, lucide: .link, tint: Brand.primary)
-                    }
-                    if let techmemeURL = item.techmemeURL {
-                        linkRow("Discussion", url: techmemeURL, lucide: .messagesSquare, tint: Brand.info)
-                    }
+                Property("Published", publishedText)
+                if let url = item.url {
+                    Property("Article") { link(url, tint: Brand.primary, label: "Article") }
+                }
+                if let techmemeURL = item.techmemeURL {
+                    Property("Discussion") { link(techmemeURL, tint: Brand.info, label: "Discussion") }
                 }
             }
 
@@ -78,43 +73,22 @@ struct DetailHeaderView: View {
                 .foregroundStyle(Brand.mutedForeground)
                 .lineLimit(1)
             if item.format != "Article" {
-                Chip(item.format)
+                MetaText(item.format)
             }
         }
     }
 
-    private func fact(_ text: String, lucide icon: LucideIcon) -> some View {
-        Label {
-            Text(text).lineLimit(1)
-        } icon: {
-            icon.view(size: 13 * BrandFont.scale).foregroundStyle(Brand.subtleForeground)
-        }
-        .labelStyle(.titleAndIcon)
-        .font(BrandFont.small)
-        .foregroundStyle(Brand.mutedForeground)
-    }
-
-    /// "Article  example.com/story": the label says what it is, the address (shortened in the middle) says where.
-    private func linkRow(_ label: String, url: URL, lucide icon: LucideIcon, tint: Color) -> some View {
+    /// The address, shortened in the middle.
+    private func link(_ url: URL, tint: Color, label: String) -> some View {
         Button {
             onURLTap(url)
         } label: {
-            HStack(spacing: 8) {
-                icon.view(size: 12 * BrandFont.scale)
-                    .foregroundStyle(tint)
-                    .frame(width: 16)
-                Text(label)
-                    .font(BrandFont.small.weight(.medium))
-                    .foregroundStyle(Brand.foreground)
-                Text(Self.displayAddress(url))
-                    .font(BrandFont.small)
-                    .foregroundStyle(tint)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: 28)
-            .contentShape(Rectangle())
+            Text(Self.displayAddress(url))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(url.absoluteString)

@@ -1,4 +1,5 @@
 import SeferBrand
+import SeferUI
 import SwiftUI
 
 struct DetailTabSwitcher: View {
@@ -11,16 +12,7 @@ struct DetailTabSwitcher: View {
 
     var body: some View {
         #if os(macOS)
-        Picker("Mode", selection: $activeTab) {
-            ForEach(tabs, id: \.self) { tab in
-                tab.icon.image
-                    .help(tab.rawValue)
-                    .accessibilityLabel(tab.rawValue)
-                    .tag(tab)
-            }
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
+        CalmSegments(selection: $activeTab, options: tabs.map { ($0, $0.rawValue) })
         #else
         HStack(spacing: 8) {
             ForEach(tabs, id: \.self) { tab in

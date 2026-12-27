@@ -31,6 +31,7 @@ enum LucideIcon: String, CaseIterable {
     case messagesSquare = "messages-square"
     case network
     case newspaper
+    case panelLeft = "panel-left"
     case panelTop = "panel-top"
     case refreshCw = "refresh-cw"
     case rotateCw = "rotate-cw"

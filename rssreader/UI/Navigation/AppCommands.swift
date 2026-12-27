@@ -7,6 +7,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .sidebar) { SidebarCommand() }
 
         CommandMenu("Feeds") {
             MenuGroups {
@@ -22,10 +23,7 @@ struct AppCommands: Commands {
                     PreviousNextItemButtons()
                 }
                 MenuGroup {
-                    Button("Search Articles", lucide: .search) {
-                        NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
-                    }
-                    .keyboardShortcut("k", modifiers: .command)
+                    SearchArticlesCommand()
                 }
                 MenuGroup {
                     Button("New", lucide: .inbox) {
@@ -45,6 +43,33 @@ struct AppCommands: Commands {
                 }
             }
         }
+    }
+}
+
+/// View → Hide Sidebar, ⌘B.
+private struct SidebarCommand: View {
+    @AppStorage(MacSidebar.hiddenKey) private var hidden = false
+
+    var body: some View {
+        Button(hidden ? "Show Sidebar" : "Hide Sidebar", lucide: .panelLeft) { hidden.toggle() }
+            .keyboardShortcut("b", modifiers: .command)
+    }
+}
+
+/// ⌘K: the search field is in the list, so a collapsed list comes back first.
+private struct SearchArticlesCommand: View {
+    @AppStorage(MacSidebar.hiddenKey) private var hidden = false
+
+    var body: some View {
+        Button("Search Articles", lucide: .search) {
+            let wasHidden = hidden
+            hidden = false
+            Task { @MainActor in
+                if wasHidden { try? await Task.sleep(for: .milliseconds(100)) }
+                NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
+            }
+        }
+        .keyboardShortcut("k", modifiers: .command)
     }
 }
 #endif

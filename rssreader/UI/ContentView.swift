@@ -6,6 +6,7 @@
 //
 
 import SeferBrand
+import SeferUI
 import SwiftUI
 
 struct ContentView: View {
@@ -19,7 +20,10 @@ struct ContentView: View {
     @EnvironmentObject var service: FreshRSSService
     @StateObject private var logic: ContentLogic
     @State private var splitColumnVisibility: NavigationSplitViewVisibility = .all
-    @State private var macSplitColumnVisibility: NavigationSplitViewVisibility = .all
+    #if os(macOS)
+    @AppStorage(MacSidebar.hiddenKey) private var sidebarHidden = false
+    @AppStorage(MacSidebar.widthKey) private var listWidth = MacSidebar.defaultWidth
+    #endif
     @State private var didApplyDemoScreen = false
 
     init(initialSelectedItemIDs: Set<String> = []) {
@@ -68,7 +72,8 @@ struct ContentView: View {
             FeedView(
                 selectedItemIDs: $logic.selectedItemIDs,
                 openSettings: { presentSettings() },
-                isSidebarVisible: false
+                isSidebarVisible: false,
+                hasLargeTitle: true
             )
             .navigationDestination(isPresented: isDetailPresented) {
                 detailContent(isSidebarVisible: false)
@@ -87,43 +92,70 @@ struct ContentView: View {
             )
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
         } detail: {
-            DetailColumnSidebarAwareContent(
-                isSidebarVisibleBySplitState: splitColumnVisibility != .detailOnly,
-                content: detailContent
-            )
+            ContentSheet {
+                DetailColumnSidebarAwareContent(
+                    isSidebarVisibleBySplitState: splitColumnVisibility != .detailOnly,
+                    content: detailContent
+                )
+                #if os(iOS)
+                .startsInsideSheet()
+                #endif
+            }
         }
         .navigationSplitViewStyle(.balanced)
+        .background {
+            // The Mac has this in the View menu.
+            Button("Toggle Sidebar") {
+                splitColumnVisibility = splitColumnVisibility == .detailOnly ? .all : .detailOnly
+            }
+            .keyboardShortcut("b", modifiers: .command)
+            .hidden()
+        }
     }
 
+    #if os(macOS)
+    /// The list on the window's chrome and the article in the sheet inset in it, with no line between them and no system toolbar
+    /// (see `WindowButtons`). The list stays alive while collapsed, so it keeps its place and keeps following the chosen feed.
     private var macNavigation: some View {
-        NavigationSplitView(columnVisibility: $macSplitColumnVisibility) {
+        HStack(spacing: 0) {
             FeedView(
                 selectedItemIDs: $logic.selectedItemIDs,
                 openSettings: { presentSettings() },
                 isSidebarVisible: true
             )
-            .navigationSplitViewColumnWidth(min: 320, ideal: 400, max: 560)
-        } detail: {
-            detailContent(isSidebarVisible: true)
-        }
-        // Sync, Mark All as Read and Settings sit in the window's toolbar, not in the list's header.
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                GlobalActionsButtons(openSettings: { presentSettings() })
-                    .environmentObject(service)
+            // Under the window's buttons.
+            .padding(.top, 49)
+            .frame(width: listWidth)
+            .background(Brand.chrome)
+            .overlay(alignment: .trailing) { SidebarResizeHandle(width: $listWidth) }
+            .frame(width: sidebarHidden ? 0 : listWidth, alignment: .trailing)
+            .clipped()
+            .opacity(sidebarHidden ? 0 : 1)
+            .disabled(sidebarHidden)
+            .accessibilityHidden(sidebarHidden)
+
+            ContentSheet {
+                detailContent(isSidebarVisible: !sidebarHidden)
             }
+            .environment(\.brandSheetLeading, sidebarHidden ? BrandLayout.sheetInset : 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Brand.background)
-        #if os(macOS)
+        .ignoresSafeArea(edges: .top)
+        .frame(
+            minWidth: (sidebarHidden ? 0 : listWidth) + 480, maxWidth: .infinity, minHeight: 480, maxHeight: .infinity,
+            alignment: .topLeading
+        )
+        .background(Brand.chrome.ignoresSafeArea())
+        .background(WindowButtons(drop: sidebarHidden ? BrandLayout.sheetInset : 0))
         .background(ClearsInitialFocus())
-        #endif
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle("")
         .platformMainKeyboardHandlers(
             selectPrevious: selectPrevious,
             selectNext: selectNext
         )
     }
+    #endif
 
     @ViewBuilder
     private var platformNavigation: some View {
@@ -148,11 +180,20 @@ struct ContentView: View {
                     .environmentObject(service)
                     .transition(.opacity)
             } else {
-                EmptyDetailPlaceholderView(
-                    isConfigured: service.isConfigured,
-                    openSettings: { presentSettings() }
-                )
-                .environmentObject(service)
+                VStack(spacing: 0) {
+                    #if os(macOS)
+                    MacHeader(openSettings: { presentSettings() }) {
+                    } centre: {
+                    } trailing: {
+                    }
+                    .environmentObject(service)
+                    #endif
+                    EmptyDetailPlaceholderView(
+                        isConfigured: service.isConfigured,
+                        openSettings: { presentSettings() }
+                    )
+                    .environmentObject(service)
+                }
                 .transition(.opacity)
             }
         }
@@ -169,6 +210,7 @@ struct ContentView: View {
 
     var body: some View {
         platformNavigation
+            .calmLook()
             .modifier(AppToasts(service: service, karakeep: service.karakeep))
             .environment(
                 \.itemNavigation,
@@ -239,3 +281,23 @@ private struct DetailColumnSidebarAwareContent<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+#if os(iOS)
+/// On the iPad `ContentSheet` cuts only its bottom corners, so an article's own background (or web page) would paint the margin
+/// above the sheet. This starts the page inside the sheet and cuts all four corners (a web view keeps only the innermost cut).
+private struct StartsInsideSheet: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        let inset = sizeClass == .compact ? 0 : BrandLayout.sheetInset
+        let radius = sizeClass == .compact ? 0 : BrandLayout.radiusSheet
+        content
+            .clipShape(RoundedRectangle(cornerRadius: radius))
+            .padding(.top, inset)
+    }
+}
+
+extension View {
+    fileprivate func startsInsideSheet() -> some View { modifier(StartsInsideSheet()) }
+}
+#endif

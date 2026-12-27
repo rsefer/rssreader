@@ -54,12 +54,11 @@ extension View {
         }
     }
 
-    /// The iPhone and iPad feed list: plain rows on the canvas, split by hairlines. (The Mac draws its own rows, see `FeedView`.)
-    func platformFeedListStyle() -> some View {
+    /// The iPhone and iPad feed list: plain rows. (The Mac draws its own rows, see `FeedView`.)
+    func platformFeedListStyle(background: Color) -> some View {
         self.listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .listRowSeparatorTint(Brand.divider)
-            .background(Brand.background)
+            .background(background)
     }
 }
 

@@ -23,9 +23,9 @@ struct FeedItemRow: View {
         item.publicationIconURL
     }
 
-    /// With favicons as the row's picture there is no need to repeat the icon in the source line.
+    /// With favicons as the row's picture there is no need to repeat the icon. With images off it is a plain Lucide one.
     private var showsSourceIcon: Bool {
-        loadImages && thumbnailDisplayMode != .favicon
+        !loadImages || thumbnailDisplayMode != .favicon
     }
 
     var body: some View {
@@ -33,13 +33,26 @@ struct FeedItemRow: View {
             FeedReadStatusIndicator(isRead: isRead, isSkipped: isSkipped)
                 .padding(.top, 5)
 
-            VStack(alignment: .leading, spacing: 4) {
-                sourceLine
+            if showsSourceIcon {
+                RemoteThumbnailView(
+                    primaryURL: item.googleFaviconURL,
+                    fallbackURL: nil as URL?,
+                    loadImages: loadImages,
+                    width: 16,
+                    height: 16,
+                    cornerRadius: 4,
+                    placeholderIcon: .newspaper
+                )
+                .padding(.top, 1)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .font(BrandFont.rowTitle)
                     .foregroundStyle(isRead ? Brand.mutedForeground : Brand.foreground)
-                    .lineLimit(3)
+                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
+                sourceLine
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -55,7 +68,7 @@ struct FeedItemRow: View {
             }
         }
         #if os(macOS)
-        .padding(.vertical, 8)
+        .padding(.vertical, 3)
         #endif
         .opacity(isRead ? 0.7 : 1)
         .softAnimation(.softFade, value: isRead)
@@ -64,29 +77,16 @@ struct FeedItemRow: View {
         .accessibilityValue(isRead ? "Read" : isSkipped ? "Skipped" : "Unread")
     }
 
-    /// Where it is from and how long ago: "The Verge · 48m ago".
+    /// Where it is from and how long ago.
     private var sourceLine: some View {
-        HStack(spacing: 5) {
-            if showsSourceIcon {
-                RemoteThumbnailView(
-                    primaryURL: item.googleFaviconURL,
-                    fallbackURL: nil as URL?,
-                    loadImages: loadImages,
-                    width: 14,
-                    height: 14,
-                    cornerRadius: 3,
-                    placeholderIcon: .newspaper
-                )
-            }
+        HStack(spacing: 10) {
             Text(item.publication)
                 .lineLimit(1)
-            Text("·")
-                .accessibilityHidden(true)
             Text(item.timeAgo)
                 .lineLimit(1)
                 .fixedSize()
         }
-        .font(BrandFont.tiny)
+        .font(BrandFont.detail)
         .foregroundStyle(Brand.mutedForeground)
     }
 }

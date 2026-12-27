@@ -11,7 +11,23 @@ import SDCUpdate
 import SeferBrand
 import SwiftUI
 
+/// Starts Reader, or on the Mac only an empty application when it is there to host unit tests: no window or Dock icon on your
+/// screen, and nothing that takes the keyboard.
 @main
+enum ReaderMain {
+    static func main() {
+        #if os(macOS)
+        if AppBootstrap.isRunningTests {
+            Brand.use(.reader)
+            NSApplication.shared.setActivationPolicy(.accessory)
+            NSApplication.shared.run()
+            return
+        }
+        #endif
+        rssreaderApp.main()
+    }
+}
+
 struct rssreaderApp: App {
 
     #if os(macOS)

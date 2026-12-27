@@ -235,6 +235,8 @@ struct WebView: PlatformViewRepresentable {
     /// A unique identifier so updates only reload when the source actually changes.
     let itemID: String
     var summaryController: ArticleSummaryController?
+    /// Room to scroll the end of the page clear of controls floating over it.
+    var bottomClearance: CGFloat = 0
 
     /// The article's text, found by the same Readability that draws Reader view, with its paragraph breaks kept.
     static var articleTextScript: String {
@@ -275,6 +277,7 @@ struct WebView: PlatformViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        webView.scrollView.contentInset.bottom = bottomClearance
         loadSourceIfNeeded(on: webView, coordinator: context.coordinator)
     }
     #endif
@@ -411,6 +414,7 @@ struct ReaderWebView: PlatformViewRepresentable {
     let url: URL
     let itemID: String
     let fallbackHTML: String?
+    var bottomClearance: CGFloat = 0
 
     func makeCoordinator() -> ReaderCoordinator {
         let coordinator = ReaderCoordinator()
@@ -432,6 +436,7 @@ struct ReaderWebView: PlatformViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        webView.scrollView.contentInset.bottom = bottomClearance
         update(webView: webView, coordinator: context.coordinator)
     }
     #endif

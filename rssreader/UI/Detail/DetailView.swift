@@ -23,6 +23,10 @@ struct DetailView: View {
     @State private var isAISummaryAvailable = ArticleSummaryController.isAvailable
     @StateObject private var summaryController = ArticleSummaryController()
     @FocusState private var isURLFieldFocused: Bool
+    #if os(macOS)
+    /// Too narrow for every button in the header: the article's actions go in its menu.
+    @State private var isNarrow = false
+    #endif
 
     init(item: FeedItem, openSettings: @escaping () -> Void = {}, isSidebarVisible: Bool = false) {
         self.item = item
@@ -59,6 +63,15 @@ struct DetailView: View {
         #endif
     }
 
+    /// On a phone the page runs on to the bottom edge, under the previous and next buttons; its scroll still ends above them.
+    private var pageBottomEdge: Edge.Set {
+        usesCompactDetailToolbar && horizontalSizeClass == .compact ? .bottom : []
+    }
+
+    private var pageBottomClearance: CGFloat {
+        pageBottomEdge.isEmpty ? 0 : FloatingItemNavigation.clearance
+    }
+
     /// One web view at a time: the page is there for Web, and under Summary only until its text has been read.
     private var showsWebPane: Bool {
         activeTab == .web || (activeTab == .aiSummary && summaryController.needsPage)
@@ -83,11 +96,13 @@ struct DetailView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            #if os(macOS)
+            macHeader
+            #endif
             // ── Header ──────────────────────────────────────────────────────────
             if isHeaderVisible {
                 header
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Brand.raised)
                     .transition(.move(edge: .top).combined(with: .opacity))
 
                 Hairline()
@@ -107,6 +122,7 @@ struct DetailView: View {
                     EmptyView()
                 case .reader:
                     readerPane
+                        .ignoresSafeArea(.container, edges: pageBottomEdge)
                         .transition(.opacity)
                         .id(DetailTab.reader)
                 case .aiSummary:
@@ -122,6 +138,13 @@ struct DetailView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .softAnimation(.viewTransition, value: activeTab)
+            #if os(iOS)
+            .safeAreaBar(edge: .bottom) {
+                if usesCompactDetailToolbar {
+                    FloatingItemNavigation()
+                }
+            }
+            #endif
         }
         .softAnimation(.viewTransition, value: headerAnimationState)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -179,6 +202,9 @@ struct DetailView: View {
             urlFieldError = nil
         }
         .navigationTitle("")
+        #if os(macOS)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 700 } action: { isNarrow = $0 }
+        #else
         .toolbar {
 
             if !usesCompactDetailToolbar && horizontalSizeClass != .compact && !isSidebarVisible {
@@ -197,10 +223,6 @@ struct DetailView: View {
             }
 
             // The article's own buttons: the reading mode and actions sit at the trailing edge, apart from the header toggle.
-            #if os(macOS)
-            ToolbarSpacer(.flexible, placement: .primaryAction)
-            #endif
-
             if currentWebURL != nil {
                 ToolbarItem(placement: .primaryAction) {
                     DetailTabSwitcher(activeTab: $activeTab, isAISummaryAvailable: isAISummaryAvailable)
@@ -208,14 +230,6 @@ struct DetailView: View {
             }
 
             if usesCompactDetailToolbar {
-                #if os(iOS)
-                ToolbarItem(placement: .bottomBar) {
-                    PreviousItemButton()
-                }
-                ToolbarItem(placement: .bottomBar) {
-                    NextItemButton()
-                }
-                #endif
                 ToolbarItem(placement: .primaryAction) {
                     Menu("More Actions", lucide: .ellipsis) {
                         MenuGroups {
@@ -258,7 +272,40 @@ struct DetailView: View {
                 }
             }
         }
+        #endif
     }
+
+    #if os(macOS)
+    private var macHeader: some View {
+        MacHeader(openSettings: openSettings) {
+            ToggleDetailHeader(isHeaderVisible: $isHeaderVisible)
+        } centre: {
+            if currentWebURL != nil {
+                DetailTabSwitcher(activeTab: $activeTab, isAISummaryAvailable: isAISummaryAvailable)
+            }
+        } trailing: {
+            if !isNarrow {
+                ItemActionsButtons(item: item, isHeaderVisible: $isHeaderVisible)
+                    .environmentObject(service)
+            }
+            PreviousNextItemButtons()
+            HeaderMenu(icon: "ellipsis", label: "More") {
+                MenuGroups {
+                    if isNarrow {
+                        MenuGroup {
+                            ItemActionsButtons(item: item, isHeaderVisible: $isHeaderVisible)
+                                .environmentObject(service)
+                        }
+                    }
+                    MenuGroup {
+                        webOptions
+                    }
+                }
+            }
+        }
+        .environmentObject(service)
+    }
+    #endif
 
     @ViewBuilder
     private var webOptions: some View {
@@ -304,8 +351,9 @@ struct DetailView: View {
                 Hairline()
             }
 
-            // Pages stay between the bars: a light page under one washes out dark mode's buttons.
+            // Pages stay under the top bar: a light page behind it washes out dark mode's buttons.
             webContent
+                .ignoresSafeArea(.container, edges: pageBottomEdge)
         }
     }
 
@@ -315,7 +363,7 @@ struct DetailView: View {
             if usesExternalBrowser {
                 externalBrowserPane(url: url)
             } else {
-                WebView(source: .url(url), itemID: webPageID, summaryController: summaryController)
+                WebView(source: .url(url), itemID: webPageID, summaryController: summaryController, bottomClearance: pageBottomClearance)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -478,7 +526,8 @@ struct DetailView: View {
             ReaderWebView(
                 url: url,
                 itemID: item.id + "-reader-\(webReloadToken)",
-                fallbackHTML: item.content.isEmpty ? nil : item.content
+                fallbackHTML: item.content.isEmpty ? nil : item.content,
+                bottomClearance: pageBottomClearance
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

@@ -628,6 +628,31 @@ struct FreshRSSSyncReconciliationTests {
         #expect(fixture.service.items.map(\.id) == ["item-2"])
     }
 
+    @Test func aBackgroundRefreshKeepsTheSelectedArticleWithAFeedChosen() async throws {
+        let onlySecondIsUnread = Flag(false)
+        let fixture = Fixture(streamBody: Fixture.twoFeeds, unreadIDs: { onlySecondIsUnread.isOn ? ["item-2"] : nil })
+        defer { fixture.tearDown() }
+        await fixture.service.authenticate()
+        fixture.service.selectedSubscriptionID = "feed/1"
+        await fixture.service.syncCurrentMode()
+        let first = try #require(fixture.service.items.first { $0.id == "item-1" })
+        fixture.service.retainedItemIDs = [first.id]
+        await fixture.service.markAsRead(first)
+
+        onlySecondIsUnread.isOn = true
+        await fixture.service.refreshInBackground()
+        #expect(fixture.service.items.map(\.id) == ["item-1", "item-2"])
+
+        // Back in the app, the next sync narrows to the chosen feed again.
+        await fixture.service.syncCurrentMode()
+        #expect(fixture.service.items.contains { $0.id == first.id })
+
+        // Another feed's list does not take it along.
+        fixture.service.selectedSubscriptionID = "feed/2"
+        await fixture.service.syncCurrentMode()
+        #expect(!fixture.service.items.contains { $0.id == first.id })
+    }
+
     @Test func anArticleReadDuringASyncStaysRead() async throws {
         let fixture = Fixture()
         defer { fixture.tearDown() }

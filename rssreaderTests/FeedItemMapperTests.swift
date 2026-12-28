@@ -117,6 +117,13 @@ struct FeedItemMapperTests {
 
     // MARK: HTML helpers
 
+    @Test func techmemeMetadataKeepsOnlyWebLinks() throws {
+        let item = try #require(mapper.makeFeedItem(from: decodeItem(#"{"id":"1","title":"T","canonical":[{"href":"https://news.example/1"}]}"#)))
+        let metadata = TechmemeMetadata(articleURL: URL(string: "file:///etc/hosts"), author: nil, thumbnailURL: nil, publication: nil, summary: nil)
+
+        #expect(mapper.applyingTechmemeMetadata(metadata, to: item).url == item.url)
+    }
+
     @Test func stripsTagsAndDecodesEntities() {
         let stripped = mapper.strippingHTMLTags(from: "<b>Hi</b>  there &amp; <i>you</i>")
         #expect(stripped == "Hi there &amp; you")

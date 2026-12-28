@@ -282,7 +282,7 @@ struct SettingsView: View {
         await service.authenticate()
 
         if service.isAuthenticated {
-            testResult = .success("Connected — \(service.items.count) unread item(s) found.")
+            testResult = .success("Connected — \(service.unreadCount) unread item(s) found.")
         } else {
             testResult = .failure(service.errorMessage ?? "Connection failed.")
         }

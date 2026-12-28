@@ -36,17 +36,6 @@ struct DetailView: View {
         _editableURLText = State(initialValue: item.url?.absoluteString ?? "")
     }
 
-    private var detailPrimaryThumbnailURL: URL? {
-        switch service.thumbnailDisplayMode {
-        case .articleThumbnail: return item.articleThumbnailURL
-        case .favicon: return item.googleFaviconURL
-        }
-    }
-
-    private var detailFallbackThumbnailURL: URL? {
-        item.publicationIconURL
-    }
-
     private var usesExternalBrowser: Bool {
         service.preferExternalBrowser && !openArticleInApp
     }

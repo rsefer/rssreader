@@ -1,7 +1,7 @@
 # Lucide icons (https://lucide.dev, ISC License) in Lucide.xcassets; `make assets` builds it. The app's own are the cases of LucideIcon.
 align-left archive book-open bookmark check-check chevron-down chevron-left chevron-right chevron-up
-circle-check circle-dashed circle-x clock compass ellipsis file-search globe inbox info link link-2
-lock-open messages-square network newspaper panel-left panel-top refresh-cw rotate-cw search settings share sparkles
+circle-check circle-dashed circle-x compass ellipsis file-search globe inbox info link link-2
+lock-open network newspaper panel-left panel-top refresh-cw rotate-cw search settings share sparkles
 square-arrow-out-up-right square-check-big sun triangle-alert user wifi-off
 
 # Drawn by the shared packages: toasts, the update line and the search field (search, triangle-alert and circle-check are above).

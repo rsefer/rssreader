@@ -18,7 +18,6 @@ enum LucideIcon: String, CaseIterable {
     case circleCheck = "circle-check"
     case circleDashed = "circle-dashed"
     case circleX = "circle-x"
-    case clock
     case compass
     case ellipsis
     case fileSearch = "file-search"
@@ -28,7 +27,6 @@ enum LucideIcon: String, CaseIterable {
     case link
     case link2 = "link-2"
     case lockOpen = "lock-open"
-    case messagesSquare = "messages-square"
     case network
     case newspaper
     case panelLeft = "panel-left"

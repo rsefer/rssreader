@@ -1,7 +1,7 @@
 import SeferUI
 import SwiftUI
 
-/// The window's toast: the offer to take back "Mark All", and how saving to Karakeep went. The newest one shows.
+/// The window's toast: the offer to take back "Mark All", and how saving to Karakeep went. The newest one shows, except that an error waits for Undo.
 struct AppToasts: ViewModifier {
     @ObservedObject var service: FreshRSSService
     @ObservedObject var karakeep: KarakeepService
@@ -15,12 +15,7 @@ struct AppToasts: ViewModifier {
             .toast($toast)
             .onChange(of: service.readUndo?.id) { showReadUndo() }
             .onChange(of: karakeep.saveFeedback?.id) { showSaveFeedback() }
-            #if os(iOS)
-        // The Mac has these in the sync status, and an empty list shows its own.
-        .onChange(of: service.errorMessage) { _, message in
-            if let message, !service.items.isEmpty { toast = Toast(.failure, message) }
-        }
-            #endif
+            .onChange(of: service.errorMessage) { showError() }
             // Expires with its toast, or on time if another toast has taken its place.
             .task(id: service.readUndo?.id) {
                 guard service.readUndo != nil, (try? await Task.sleep(for: Self.undoWindow)) != nil else { return }
@@ -31,6 +26,8 @@ struct AppToasts: ViewModifier {
     private func showReadUndo() {
         guard let undo = service.readUndo else {
             if toast?.id == undoToastID { toast = nil }
+            // An error that arrived while Undo was up.
+            showError()
             return
         }
         let shown = Toast(
@@ -38,6 +35,16 @@ struct AppToasts: ViewModifier {
             action: ("Undo", { Task { await service.undoMarkAll() } }))
         undoToastID = shown.id
         toast = shown
+    }
+
+    /// Waits while Undo is offered, so the error never takes its place.
+    private func showError() {
+        #if os(iOS)
+        // The Mac has these in the sync status, and an empty list shows its own.
+        if service.readUndo == nil, let message = service.errorMessage, !service.items.isEmpty {
+            toast = Toast(.failure, message)
+        }
+        #endif
     }
 
     private func showSaveFeedback() {

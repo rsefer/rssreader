@@ -111,7 +111,7 @@ nonisolated struct FeedItemMapper {
     }
 
     func applyingTechmemeMetadata(_ metadata: TechmemeMetadata, to item: FeedItem) -> FeedItem {
-        let resolvedURL = metadata.articleURL ?? item.url
+        let resolvedURL = metadata.articleURL.flatMap(webURL) ?? item.url
         let resolvedAuthor = cleanedAuthorString(metadata.author) ?? item.author
         let resolvedThumbnail = metadata.thumbnailURL ?? item.articleThumbnailURL ?? techmemeFallbackThumbnailURL(for: item.techmemeURL)
         let publication = resolvedPublicationLabel(existing: item.publication, endPublication: metadata.publication, author: resolvedAuthor)

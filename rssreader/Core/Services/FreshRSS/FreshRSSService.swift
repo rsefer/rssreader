@@ -322,9 +322,12 @@ final class FreshRSSService: ObservableObject {
 
     /// The feeds the list is narrowed to: one feed, every feed in a category, or `nil` for all.
     private var selectedFeedIDs: Set<String>? {
-        guard let selectedSubscriptionID else { return nil }
-        guard selectedSubscriptionID.hasPrefix(FeedSubscription.categoryPrefix) else { return [selectedSubscriptionID] }
-        return Set(subscriptions.filter { $0.categoryID == selectedSubscriptionID }.map(\.id))
+        selectedSubscriptionID.map(feedIDs(in:))
+    }
+
+    private func feedIDs(in scope: String) -> Set<String> {
+        guard scope.hasPrefix(FeedSubscription.categoryPrefix) else { return [scope] }
+        return Set(subscriptions.filter { $0.categoryID == scope }.map(\.id))
     }
 
     /// What the menu calls the selection: the feed's or the category's name.
@@ -813,7 +816,7 @@ final class FreshRSSService: ObservableObject {
                 }
             }
             clearSkipped(syncedItems.filter(\.isRead).map(\.id), account: account)
-            let listed = mode == itemsMode && scope == itemsScope ? keepingSelection(in: syncedItems, mode: mode) : syncedItems
+            let listed = mode == itemsMode ? keepingSelection(in: syncedItems, mode: mode, scope: scope) : syncedItems
             items = listed
             itemsMode = mode
             itemsScope = scope
@@ -850,10 +853,17 @@ final class FreshRSSService: ObservableObject {
     }
 
     /// A selected article the server no longer lists (in New, because opening it marked it read) stays in its place.
-    private func keepingSelection(in synced: [FeedItem], mode: SidebarMode) -> [FeedItem] {
+    /// A background refresh syncs the whole list while a feed stays chosen, so a change of `scope` alone drops nothing
+    /// that belongs to the list being synced.
+    private func keepingSelection(in synced: [FeedItem], mode: SidebarMode, scope: String?) -> [FeedItem] {
         var result = synced
         let listed = Set(synced.map(\.id))
-        for var item in items where retainedItemIDs.contains(item.id) && !listed.contains(item.id) {
+        let feedIDs = scope.map(feedIDs(in:))
+        func belongs(_ item: FeedItem) -> Bool {
+            guard scope != itemsScope, let feedIDs else { return true }
+            return item.subscriptionID.map(feedIDs.contains) ?? false
+        }
+        for var item in items where retainedItemIDs.contains(item.id) && !listed.contains(item.id) && belongs(item) {
             item.isRead = readChangesDuringFetch[item.id] ?? (mode == .new || isMarkedRead(item))
             let index = result.firstIndex { $0.publishedDate < item.publishedDate } ?? result.endIndex
             result.insert(item, at: index)

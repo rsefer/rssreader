@@ -74,6 +74,10 @@ final class ContentLogic: ObservableObject {
     }
 
     func handleScenePhase(_ phase: ScenePhase, service: FreshRSSService) {
+        service.isInForeground = phase != .background
+        if phase != .active {
+            service.flushSkippedItems()
+        }
         if phase == .active {
             startAutoSyncLoop(using: service)
             Task { await syncIfStaleOnForeground(using: service) }

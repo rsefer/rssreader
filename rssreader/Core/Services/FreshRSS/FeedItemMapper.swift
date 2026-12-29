@@ -1,7 +1,7 @@
 import Foundation
 
 /// Metadata scraped from a Techmeme page or inline feed HTML.
-nonisolated struct TechmemeMetadata: Sendable {
+nonisolated struct TechmemeMetadata: Codable, Sendable {
     let articleURL: URL?
     let author: String?
     let thumbnailURL: URL?

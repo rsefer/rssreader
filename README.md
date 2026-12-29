@@ -31,6 +31,8 @@ two-pane reading view, works from the last sync when the server is out of reach,
 - Reader refreshes on a timer while it is open (the Mac keeps going behind other windows) and when you switch back to it after more
   than five minutes, or the interval if shorter. On iPhone and iPad, iOS also wakes it now and then to sync in the background; how
   often is iOS's call, and Reader sets no badge and sends no notifications. Settings has the interval and an off switch.
+- Reader goes easy on the network: in Low Data Mode no thumbnails are downloaded, Techmeme pages are fetched only for articles on
+  screen (not on cellular, in Low Power Mode or in the background), and Reader view skips what it won't show while reading a page.
 - Server address and username sync through iCloud; the password lives in the Keychain (and iCloud Keychain, where available).
 
 **Save for later**

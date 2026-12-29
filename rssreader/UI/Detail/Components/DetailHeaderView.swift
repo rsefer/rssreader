@@ -59,7 +59,7 @@ struct DetailHeaderView: View {
         HStack(spacing: 6) {
             if loadImages {
                 RemoteThumbnailView(
-                    primaryURL: item.googleFaviconURL,
+                    primaryURL: item.smallFaviconURL,
                     fallbackURL: item.publicationIconURL,
                     loadImages: true,
                     width: 18,

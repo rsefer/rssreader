@@ -92,7 +92,8 @@ struct ContentView: View {
             )
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
         } detail: {
-            ContentSheet {
+            // The open Duo's page runs off the bottom edge, as on any phone.
+            ContentSheet(runsToBottom: PlatformCapabilities.isPhone) {
                 DetailColumnSidebarAwareContent(
                     isSidebarVisibleBySplitState: splitColumnVisibility != .detailOnly,
                     content: detailContent
@@ -282,8 +283,12 @@ private struct StartsInsideSheet: ViewModifier {
     func body(content: Content) -> some View {
         let inset = sizeClass == .compact ? 0 : BrandLayout.sheetInset
         let radius = sizeClass == .compact ? 0 : BrandLayout.radiusSheet
+        let bottomRadius = PlatformCapabilities.isPhone ? 0 : radius
         content
-            .clipShape(RoundedRectangle(cornerRadius: radius))
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: radius, bottomLeadingRadius: bottomRadius, bottomTrailingRadius: bottomRadius,
+                    topTrailingRadius: radius))
             .padding(.top, inset)
     }
 }

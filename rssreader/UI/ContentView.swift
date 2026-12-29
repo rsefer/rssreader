@@ -128,6 +128,8 @@ struct ContentView: View {
             ContentSheet {
                 detailContent(isSidebarVisible: !sidebarHidden)
             }
+        } rail: {
+            MacSidebarRail()
         }
         // Over the split rather than in the sidebar, so it also reaches up beside the window's buttons.
         .overlay(alignment: .leading) {
@@ -137,7 +139,7 @@ struct ContentView: View {
             }
         }
         .frame(
-            minWidth: (sidebarHidden ? 0 : listWidth) + 480, maxWidth: .infinity, minHeight: 480, maxHeight: .infinity,
+            minWidth: (sidebarHidden ? SidebarMetrics.railWidth : listWidth) + 480, maxWidth: .infinity, minHeight: 480, maxHeight: .infinity,
             alignment: .topLeading
         )
         .background(ClearsInitialFocus())

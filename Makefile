@@ -1,5 +1,5 @@
 CHECKS_DIR := build/checks
-BRAND := npx --yes @seferdesign/brand@2026.12.22
+BRAND := npx --yes @seferdesign/brand@2026.12.24
 export DEVICE_ID SIMULATOR_ID OPEN_SIMULATOR
 SUMMARY_SOURCES := rssreader/UI/Detail/ArticleSummaryText.swift \
 	rssreader/UI/Detail/ArticleSummaryController.swift \

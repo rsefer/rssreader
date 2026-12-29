@@ -2,19 +2,21 @@ import SeferBrand
 import SeferUI
 import SwiftUI
 
-/// The list's title, which is also where you change what the list shows: New, Today or Archive, or a single feed. Nothing else
-/// in the window needs the room, so the choice stays a click away without a sidebar of its own.
-struct FeedScopeMenu: View {
-    @EnvironmentObject private var service: FreshRSSService
-    var font = BrandFont.toolbarTitle
-
-    private func icon(for mode: SidebarMode) -> LucideIcon {
-        switch mode {
+extension SidebarMode {
+    var icon: LucideIcon {
+        switch self {
         case .new: return .inbox
         case .today: return .sun
         case .archive: return .archive
         }
     }
+}
+
+/// The list's title, which is also where you change what the list shows: New, Today or Archive, or a single feed. Nothing else
+/// in the window needs the room, so the choice stays a click away without a sidebar of its own.
+struct FeedScopeMenu: View {
+    @EnvironmentObject private var service: FreshRSSService
+    var font = BrandFont.toolbarTitle
 
     // A selection must not publish while a view is updating, so the writes are deferred (as the iOS picker's are).
     private func show(mode: SidebarMode) {
@@ -77,7 +79,7 @@ struct FeedScopeMenu: View {
             Section("Library") {
                 ForEach(SidebarMode.allCases) { mode in
                     Toggle(isOn: isShowing(mode)) {
-                        Label(mode.rawValue, lucide: icon(for: mode))
+                        Label(mode.rawValue, lucide: mode.icon)
                     }
                 }
             }

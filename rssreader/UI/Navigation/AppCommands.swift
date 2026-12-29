@@ -56,20 +56,11 @@ private struct SidebarCommand: View {
     }
 }
 
-/// ⌘K: the search field is in the list, so a collapsed list comes back first.
+/// ⌘K.
 private struct SearchArticlesCommand: View {
-    @AppStorage(MacSidebar.hiddenKey) private var hidden = false
-
     var body: some View {
-        Button("Search Articles", lucide: .search) {
-            let wasHidden = hidden
-            hidden = false
-            Task { @MainActor in
-                if wasHidden { try? await Task.sleep(for: .milliseconds(100)) }
-                NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
-            }
-        }
-        .keyboardShortcut("k", modifiers: .command)
+        Button("Search Articles", lucide: .search) { MacSidebar.searchArticles() }
+            .keyboardShortcut("k", modifiers: .command)
     }
 }
 #endif

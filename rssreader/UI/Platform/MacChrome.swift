@@ -8,10 +8,59 @@ enum MacSidebar {
     static let widthKey = "listWidth"
     static let widths = 320.0...560.0
     static let defaultWidth = 400.0
+
+    /// The search field is in the list, so a hidden list comes back first.
+    @MainActor static func searchArticles() {
+        let wasHidden = UserDefaults.standard.bool(forKey: hiddenKey)
+        UserDefaults.standard.set(false, forKey: hiddenKey)
+        Task { @MainActor in
+            if wasHidden { try? await Task.sleep(for: .milliseconds(100)) }
+            NotificationCenter.default.post(name: .focusFeedSearch, object: nil)
+        }
+    }
+}
+
+/// What the hidden list leaves behind (the brand's `SidebarRail`): search, New, Today and Archive as icons, and a warning when a
+/// sync needs attention. Each brings the list back, since that is where its result shows.
+struct MacSidebarRail: View {
+    @AppStorage(MacSidebar.hiddenKey) private var sidebarHidden = false
+    @EnvironmentObject private var service: FreshRSSService
+
+    var body: some View {
+        SidebarRail(showSidebar: { sidebarHidden = false }) {
+            SidebarRailButton("Search articles", icon: "search", help: "Search articles (⌘K)") { MacSidebar.searchArticles() }
+            SidebarRailGap()
+            ForEach(Array(SidebarMode.allCases.enumerated()), id: \.element) { index, mode in
+                SidebarRailButton(
+                    mode.rawValue, icon: mode.icon.rawValue, help: "\(mode.rawValue) (⌘\(index + 1))",
+                    isSelected: service.sidebarMode == mode && service.selectedSubscriptionID == nil
+                ) {
+                    service.selectedSubscriptionID = nil
+                    service.sidebarMode = mode
+                    sidebarHidden = false
+                }
+            }
+        } footer: {
+            warning
+        }
+    }
+
+    /// The sidebar's status lines, as one icon. A click syncs again.
+    @ViewBuilder
+    private var warning: some View {
+        let pending = service.pendingReadChanges.count
+        if let problem = service.errorMessage ?? service.syncErrorMessage ?? (pending > 0 ? "\(pending) read update(s) pending" : nil) {
+            SidebarRailButton(problem) {
+                Task { await service.refreshCurrentMode() }
+            } icon: {
+                Lucide("triangle-alert", size: 16).foregroundStyle(service.syncErrorMessage == nil ? Brand.warning : Brand.danger)
+            }
+        }
+    }
 }
 
 /// The brand's `PageHeader` at the top of the article's sheet, in place of the window's toolbar. With the list collapsed it also
-/// holds the button that brings it back and the list's own actions.
+/// holds the list's own actions (the rail brings the list back).
 struct MacHeader<Leading: View, Centre: View, Trailing: View>: View {
     let openSettings: () -> Void
     @ViewBuilder var leading: Leading
@@ -22,7 +71,7 @@ struct MacHeader<Leading: View, Centre: View, Trailing: View>: View {
     @EnvironmentObject private var service: FreshRSSService
 
     var body: some View {
-        PageHeader(showSidebar: sidebarHidden ? { sidebarHidden = false } : nil) {
+        PageHeader {
             if sidebarHidden {
                 HStack(spacing: 14) {
                     GlobalActionsButtons(openSettings: openSettings)

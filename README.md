@@ -47,7 +47,7 @@ two-pane reading view, works from the last sync when the server is out of reach,
 | Keys | Action |
 | --- | --- |
 | J / Down, K / Up | Next / previous article (when you are not typing in a field) |
-| ⌘B | Show or hide the article list (also iPad) |
+| ⌘B | Show or hide the article list (also iPad; on the Mac a hidden list leaves a strip of icons) |
 | ⌘K | Search articles |
 | ⌘1, ⌘2, ⌘3 | New, Today, Archive |
 | ⌘R | Sync now |

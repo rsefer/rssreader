@@ -203,6 +203,8 @@ struct FeedView: View {
         )
         .softReveal(id: item.id, order: index, tracker: revealTracker)
         .reportsFeedVisibility(id: item.id)
+        .onAppear { service.itemAppeared(item.id) }
+        .onDisappear { service.itemDisappeared(item.id) }
         .contextMenu {
             FeedItemContextMenu(
                 item: item,

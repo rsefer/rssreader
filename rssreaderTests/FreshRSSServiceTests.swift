@@ -244,7 +244,7 @@ struct FreshRSSServiceTests {
 
         await fixture.service.syncCurrentMode()
         #expect(fixture.requests(to: "/subscription/list").count == 1)
-        #expect(fixture.requests(to: "/unread-count").count == 3)
+        #expect(fixture.requests(to: "/unread-count").count == 2)
 
         #expect(fixture.requests(to: "/stream/items/contents").count == 1)
 

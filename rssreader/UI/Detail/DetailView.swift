@@ -19,6 +19,8 @@ struct DetailView: View {
     @State private var editableURLText: String
     @State private var urlFieldError: String?
     @State private var webReloadToken = 0
+    /// The last article Reader view extracted, so switching back to it loads nothing.
+    @State private var readerCache: (id: String, html: String)?
     @State private var openArticleInApp = false
     @State private var isAISummaryAvailable = ArticleSummaryController.isAvailable
     @StateObject private var summaryController = ArticleSummaryController()
@@ -527,11 +529,14 @@ struct DetailView: View {
     @ViewBuilder
     private var readerPane: some View {
         if let url = currentWebURL {
+            let pageID = item.id + "-reader-\(webReloadToken)-" + url.absoluteString
             ReaderWebView(
                 url: url,
-                itemID: item.id + "-reader-\(webReloadToken)",
+                itemID: pageID,
                 fallbackHTML: item.content.isEmpty ? nil : item.content,
-                bottomClearance: pageBottomClearance
+                bottomClearance: pageBottomClearance,
+                cachedHTML: readerCache?.id == pageID ? readerCache?.html : nil,
+                onExtract: { readerCache = (pageID, $0) }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

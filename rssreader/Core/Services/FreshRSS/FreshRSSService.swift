@@ -2,6 +2,10 @@ import Foundation
 import SwiftUI
 import Combine
 import os
+import SDCPower
+#if os(iOS)
+import UIKit
+#endif
 
 // MARK: - Service
 
@@ -83,6 +87,7 @@ final class FreshRSSService: ObservableObject {
             // Never an empty or unchanged value: the field is empty when the Keychain could not be read.
             if !isLoadingStoredPassword, password != oldValue, !password.isEmpty {
                 savePasswordToStore()
+                passwordStore.saveToken(nil)
             }
             hasStoredPassword = !password.isEmpty
         }
@@ -142,6 +147,9 @@ final class FreshRSSService: ObservableObject {
     private var cachedSkippedAccount: String?
 
     private var authToken: String?
+    // Signing in while a sign-in with the same credentials is under way joins it.
+    private var loginTask: Task<String, Error>?
+    private var loginCredentials: [String] = []
     private var actionToken: String?
     private var hasStoredPassword = false
     private var isLoadingStoredPassword = false
@@ -150,6 +158,18 @@ final class FreshRSSService: ObservableObject {
     private var isApplyingCloudSync = false
     private var techmemeMetadataCache: [String: TechmemeMetadata] = [:]
     private var techmemeEnrichmentTask: Task<Void, Never>?
+    // Only articles on screen have their Techmeme page fetched, once per sync.
+    private var visibleItemIDs: Set<String> = []
+    private var attemptedTechmemeIDs: Set<String> = []
+    /// Set from the scene phase; nothing extra is fetched in the background.
+    var isInForeground = true
+    static let techmemeCacheLimit = 500
+    // What each list's cache file holds, so an unchanged list isn't written again.
+    private var savedItems: [SidebarMode: [FeedItem]] = [:]
+    private var restoreTask: Task<Void, Never>?
+    /// Skipped labels change as the list scrolls, so they are sent together after this long.
+    var skippedSyncDelay: Duration = .seconds(15)
+    private var skippedSyncDelayTask: Task<Void, Never>?
     // A sync for one mode runs at a time: asking again joins it, and asking for another mode replaces it.
     private var fetchTask: Task<Void, Never>?
     private var fetchingMode: SidebarMode?
@@ -223,7 +243,7 @@ final class FreshRSSService: ObservableObject {
         loadStoredPassword(allowUserInteraction: true, reportErrors: true)
 
         Task { await synchronizeSkippedItems(for: skippedAccount) }
-        Task { await restoreCachedState() }
+        restoreTask = Task { await restoreCachedState() }
 
         if let cloud = store.cloud {
             ubiquitousStoreObserver = NotificationCenter.default.addObserver(
@@ -254,6 +274,11 @@ final class FreshRSSService: ObservableObject {
         fetchingMode = nil
         fetchGeneration += 1
         techmemeEnrichmentTask?.cancel()
+        techmemeEnrichmentTask = nil
+        techmemeMetadataCache = [:]
+        attemptedTechmemeIDs = []
+        savedItems = [:]
+        loginTask = nil
         cacheSaveTask?.cancel()
         unreadCountsTask?.cancel()
         authToken = nil
@@ -398,7 +423,42 @@ final class FreshRSSService: ObservableObject {
             changes[id] = isSkipped
         }
         pendingSkippedItemChanges[account] = changes
-        scheduleSkippedItemsSync(for: account)
+        scheduleDelayedSkippedItemsSync(for: account)
+    }
+
+    /// The first change starts the wait; later ones ride along.
+    private func scheduleDelayedSkippedItemsSync(for account: String) {
+        guard skippedSyncDelayTask == nil else { return }
+        let delay = skippedSyncDelay
+        skippedSyncDelayTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self else { return }
+            self.skippedSyncDelayTask = nil
+            self.scheduleSkippedItemsSync(for: account)
+        }
+    }
+
+    /// Sends waiting skipped labels now, as the app is about to be left.
+    func flushSkippedItems() {
+        guard skippedSyncDelayTask != nil else { return }
+        skippedSyncDelayTask?.cancel()
+        skippedSyncDelayTask = nil
+        scheduleSkippedItemsSync(for: skippedAccount)
+        #if os(iOS)
+        // Keeps the app running long enough for CloudKit to answer.
+        let sync = skippedItemsSyncTask
+        var background = UIBackgroundTaskIdentifier.invalid
+        background = UIApplication.shared.beginBackgroundTask {
+            UIApplication.shared.endBackgroundTask(background)
+            background = .invalid
+        }
+        Task {
+            await sync?.value
+            guard background != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(background)
+            background = .invalid
+        }
+        #endif
     }
 
     private func scheduleSkippedItemsSync(for account: String) {
@@ -523,11 +583,18 @@ final class FreshRSSService: ObservableObject {
 
     // MARK: - Authentication
 
+    /// Syncs with the saved session, signing in only when there is none.
     func authenticateSilently() async {
+        if restoreSession() {
+            await syncCurrentMode()
+            return
+        }
         await authenticate(syncAfterLogin: true, allowUserInteraction: false, reportErrors: false)
     }
 
+    /// A sign-in the person asked for: always a new session, and the feed list with it.
     func authenticate() async {
+        subscriptionsFetchedAt = nil
         await authenticate(syncAfterLogin: true, allowUserInteraction: true, reportErrors: true)
     }
 
@@ -553,14 +620,19 @@ final class FreshRSSService: ObservableObject {
             }
             return
         }
+        let account = skippedAccount
         do {
-            authToken = try await client.login(username: username, password: password)
+            let token = try await signIn()
+            // Another account was chosen while the server was answering.
+            guard account == skippedAccount else { return }
+            authToken = token
             isAuthenticated = true
-            await fetchSubscriptions()
+            passwordStore.saveToken("\(account)\n\(token)")
             if syncAfterLogin {
                 await syncCurrentMode()
             }
         } catch {
+            guard account == skippedAccount else { return }
             authToken = nil
             isAuthenticated = false
             Log.network.error("Login failed: \(error.localizedDescription, privacy: .public)")
@@ -568,6 +640,31 @@ final class FreshRSSService: ObservableObject {
                 errorMessage = Self.loginErrorMessage(for: error, host: loginURL.host)
             }
         }
+    }
+
+    private func signIn() async throws -> String {
+        let credentials = [skippedAccount, password]
+        if let loginTask, loginCredentials == credentials {
+            return try await loginTask.value
+        }
+        let client = client
+        let username = username
+        let password = password
+        let task = Task { try await client.login(username: username, password: password) }
+        loginTask = task
+        loginCredentials = credentials
+        defer { if loginTask == task { loginTask = nil } }
+        return try await task.value
+    }
+
+    /// Takes up the session in memory or the one saved by an earlier launch.
+    private func restoreSession() -> Bool {
+        if authToken != nil { return true }
+        let saved = passwordStore.loadToken()?.split(separator: "\n").map(String.init) ?? []
+        guard isConfigured, saved.count == 2, saved[0] == skippedAccount else { return false }
+        authToken = saved[1]
+        isAuthenticated = true
+        return true
     }
 
     static func loginErrorMessage(for error: Error, host: String?) -> String {
@@ -658,6 +755,8 @@ final class FreshRSSService: ObservableObject {
 
     /// What follows a sync: the counts every time, the feed list when it is old or the counts name a feed it lacks.
     private func refreshFeedsAfterSync() async {
+        // The saved feed list and its age are read first.
+        await restoreTask?.value
         if let subscriptionsFetchedAt, Date().timeIntervalSince(subscriptionsFetchedAt) < Self.subscriptionsMaxAge {
             await refreshUnreadCounts()
             let known = Set(subscriptions.map(\.id))
@@ -687,7 +786,10 @@ final class FreshRSSService: ObservableObject {
             subscriptions = snapshot.subscriptions
             unreadCounts = snapshot.unreadCounts
             hasUnreadCounts = true
+            subscriptionsFetchedAt = snapshot.subscriptionsFetchedAt
         }
+        let metadata = await Task.detached(priority: .utility) { cache.loadTechmemeMetadata(account: account) }.value
+        techmemeMetadataCache.merge(metadata ?? [:]) { current, _ in current }
         await showCachedItems(for: sidebarMode)
     }
 
@@ -699,6 +801,7 @@ final class FreshRSSService: ObservableObject {
         let account = skippedAccount
         let cached = await Task.detached(priority: .userInitiated) { cache.loadItems(mode: mode, account: account) }.value
         guard let cached, revision == itemsRevision, sidebarMode == mode, selectedSubscriptionID == nil else { return }
+        savedItems[mode] = cached
         items = cached
         itemsMode = mode
         itemsScope = nil
@@ -707,14 +810,16 @@ final class FreshRSSService: ObservableObject {
 
     private func saveItemCache(_ itemsToSave: [FeedItem], mode: SidebarMode, account: String) async {
         let cache = store.cache
-        guard cache.isEnabled else { return }
+        guard cache.isEnabled, savedItems[mode] != itemsToSave else { return }
+        savedItems[mode] = itemsToSave
         await Task.detached(priority: .utility) { cache.saveItems(itemsToSave, mode: mode, account: account) }.value
     }
 
     private func saveSubscriptionCache() async {
         let cache = store.cache
         guard cache.isEnabled, hasUnreadCounts || !subscriptions.isEmpty else { return }
-        let snapshot = SubscriptionSnapshot(subscriptions: subscriptions, unreadCounts: unreadCounts)
+        let snapshot = SubscriptionSnapshot(
+            subscriptions: subscriptions, unreadCounts: unreadCounts, subscriptionsFetchedAt: subscriptionsFetchedAt)
         let account = skippedAccount
         await Task.detached(priority: .utility) { cache.saveSubscriptions(snapshot, account: account) }.value
     }
@@ -741,7 +846,6 @@ final class FreshRSSService: ObservableObject {
         let account = skippedAccount
         fetchGeneration += 1
         let generation = fetchGeneration
-        techmemeEnrichmentTask?.cancel()
 
         guard let token = await ensureAuthenticationToken() else {
             guard generation == fetchGeneration else { return }
@@ -774,9 +878,17 @@ final class FreshRSSService: ObservableObject {
                 limit: mode == .archive ? archiveLimit : mode == .new ? unreadLimit : nil)
             // New is unread by definition; the other lists ask which of theirs are.
             var unreadIDs: Set<String>?
+            // Refs past a capped unread list's end: whether they are unread isn't known.
+            var unknownReadState: Set<String> = []
             if mode != .new {
-                let unread = try await fetchItemIDs(token: token, stream: scope, unreadOnly: true, since: mode == .today ? todayCutoff : nil)
+                let unreadCap = mode == .archive ? archiveLimit : nil
+                let unread = try await fetchItemIDs(
+                    token: token, stream: scope, unreadOnly: true, since: mode == .today ? todayCutoff : nil, limit: unreadCap)
                 unreadIDs = Set(unread.map(GReaderItemIDsResponse.itemID(forRef:)))
+                // Both lists are newest first, so the cap only matters if articles arrived between the two requests.
+                if let unreadCap, unread.count >= unreadCap, let last = unread.last, let end = refs.firstIndex(of: last) {
+                    unknownReadState = Set(refs[(end + 1)...].map(GReaderItemIDsResponse.itemID(forRef:)))
+                }
             }
             let ids = refs.map(GReaderItemIDsResponse.itemID(forRef:))
             let known = byHand ? [:] : await knownItems(for: ids, mode: mode, account: account)
@@ -791,7 +903,9 @@ final class FreshRSSService: ObservableObject {
             // The server's read state wins over the copy already held.
             let keptItems = ids.compactMap { id -> FeedItem? in
                 guard var item = known[id] else { return nil }
-                item.isRead = unreadIDs.map { !$0.contains(id) } ?? false
+                if !unknownReadState.contains(id) {
+                    item.isRead = unreadIDs.map { !$0.contains(id) } ?? false
+                }
                 return item
             }
 
@@ -810,6 +924,7 @@ final class FreshRSSService: ObservableObject {
             guard generation == fetchGeneration, !Task.isCancelled else { return }
 
             var syncedItems = mode == .archive ? Array(deduplicatedItems.prefix(archiveLimit)) : deduplicatedItems
+            syncedItems = syncedItems.map(applyingSavedTechmemeMetadata)
             for index in syncedItems.indices {
                 if let isRead = readChangesDuringFetch[syncedItems[index].id] {
                     syncedItems[index].isRead = isRead
@@ -817,14 +932,19 @@ final class FreshRSSService: ObservableObject {
             }
             clearSkipped(syncedItems.filter(\.isRead).map(\.id), account: account)
             let listed = mode == itemsMode ? keepingSelection(in: syncedItems, mode: mode, scope: scope) : syncedItems
-            items = listed
+            if items != listed {
+                items = listed
+            }
             itemsMode = mode
             itemsScope = scope
             itemsRevision += 1
 
-            scheduleTechmemeEnrichment(for: items)
+            attemptedTechmemeIDs = []
+            scheduleTechmemeEnrichment()
             lastSyncDate = Date()
-            locallyReadItemIDs.removeAll()
+            if !locallyReadItemIDs.isEmpty {
+                locallyReadItemIDs.removeAll()
+            }
             if unsentCount > 0 {
                 errorMessage = "\(unsentCount) read update(s) are waiting to sync."
             }
@@ -842,6 +962,7 @@ final class FreshRSSService: ObservableObject {
                 authToken = nil
                 actionToken = nil
                 isAuthenticated = false
+                passwordStore.saveToken(nil)
                 await fetchItems(for: mode, scope: scope, byHand: byHand, allowReauthentication: false)
                 return
             }
@@ -1134,7 +1255,7 @@ final class FreshRSSService: ObservableObject {
     }
 
     private func ensureAuthenticationToken() async -> String? {
-        if let authToken {
+        if restoreSession() {
             return authToken
         }
 
@@ -1144,57 +1265,68 @@ final class FreshRSSService: ObservableObject {
 
     // MARK: - Techmeme enrichment
 
-    private func scheduleTechmemeEnrichment(for sourceItems: [FeedItem]) {
-        techmemeEnrichmentTask?.cancel()
+    func itemAppeared(_ id: String) {
+        visibleItemIDs.insert(id)
+        scheduleTechmemeEnrichment()
+    }
 
-        let targetIDs: [String] = sourceItems.compactMap { item in
-            guard item.techmemeURL != nil else {
-                return nil
-            }
+    func itemDisappeared(_ id: String) {
+        visibleItemIDs.remove(id)
+    }
 
-            return mapper.needsTechmemeEnrichment(item) ? item.id : nil
-        }
-        guard !targetIDs.isEmpty else {
-            return
-        }
-
-        let idSet = Set(targetIDs)
-        techmemeEnrichmentTask = Task {
-            await enrichTechmemeItems(targetIDs: idSet)
+    private func nextTechmemeItem() -> FeedItem? {
+        items.first {
+            visibleItemIDs.contains($0.id) && $0.techmemeURL != nil && !attemptedTechmemeIDs.contains($0.id)
+                && mapper.needsTechmemeEnrichment($0)
         }
     }
 
-    private func enrichTechmemeItems(targetIDs: Set<String>) async {
-        let targets = items.filter { targetIDs.contains($0.id) && $0.techmemeURL != nil && mapper.needsTechmemeEnrichment($0) }
-        guard !targets.isEmpty else {
-            return
+    private func scheduleTechmemeEnrichment() {
+        guard techmemeEnrichmentTask == nil, nextTechmemeItem() != nil else { return }
+        techmemeEnrichmentTask = Task { [weak self] in
+            await self?.enrichVisibleTechmemeItems()
         }
+    }
 
-        var updates: [String: FeedItem] = [:]
+    private func enrichVisibleTechmemeItems() async {
+        var fetched = false
+        while !Task.isCancelled, let item = nextTechmemeItem() {
+            attemptedTechmemeIDs.insert(item.id)
+            let known = techmemeMetadataCache.count
+            let metadata = await resolveTechmemeMetadata(for: item.techmemeURL)
+            guard !Task.isCancelled else { return }
+            fetched = fetched || techmemeMetadataCache.count != known
 
-        for item in targets {
-            if Task.isCancelled {
-                return
+            guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
+            let updated = mapper.applyingTechmemeMetadata(metadata, to: items[index])
+            if mapper.hasDisplayChanges(original: items[index], updated: updated) {
+                items[index] = updated
+                scheduleItemCacheSave()
             }
-
-            guard let techmemeURL = item.techmemeURL else {
-                continue
-            }
-
-            let metadata = await resolveTechmemeMetadata(for: techmemeURL)
-            let updated = mapper.applyingTechmemeMetadata(metadata, to: item)
-            if mapper.hasDisplayChanges(original: item, updated: updated) {
-                updates[item.id] = updated
-            }
         }
-
-        if Task.isCancelled || updates.isEmpty {
-            return
+        guard !Task.isCancelled else { return }
+        techmemeEnrichmentTask = nil
+        if fetched {
+            await saveTechmemeMetadata()
         }
+    }
 
-        items = items.map { item in
-            updates[item.id] ?? item
+    private func applyingSavedTechmemeMetadata(to item: FeedItem) -> FeedItem {
+        guard let url = item.techmemeURL, let metadata = techmemeMetadataCache[url.absoluteString] else { return item }
+        let updated = mapper.applyingTechmemeMetadata(metadata, to: item)
+        return mapper.hasDisplayChanges(original: item, updated: updated) ? updated : item
+    }
+
+    private func saveTechmemeMetadata() async {
+        if techmemeMetadataCache.count > Self.techmemeCacheLimit {
+            let listed = Set(items.compactMap { $0.techmemeURL?.absoluteString })
+            techmemeMetadataCache = techmemeMetadataCache.filter { listed.contains($0.key) }
         }
+        let cache = store.cache
+        guard cache.isEnabled else { return }
+        let metadata = techmemeMetadataCache
+        let account = skippedAccount
+        await Task.detached(priority: .utility) { cache.saveTechmemeMetadata(metadata, account: account) }.value
     }
 
     private func resolveTechmemeMetadata(for url: URL?) async -> TechmemeMetadata {
@@ -1206,10 +1338,14 @@ final class FreshRSSService: ObservableObject {
         if let cached = techmemeMetadataCache[cacheKey] {
             return cached
         }
+        guard isInForeground, !Power.shared.isLowPower else { return .empty }
 
         var request = URLRequest(url: url)
         request.timeoutInterval = 8
         request.setValue("text/html", forHTTPHeaderField: "Accept")
+        // Extra detail isn't worth cellular data or a Low Data Mode network.
+        request.allowsExpensiveNetworkAccess = false
+        request.allowsConstrainedNetworkAccess = false
 
         do {
             let (data, response) = try await transport.send(request)

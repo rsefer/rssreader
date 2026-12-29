@@ -12,6 +12,8 @@ private final class ThumbnailRequestModifier: ImageDownloadRequestModifier {
     func modified(for request: URLRequest) -> URLRequest? {
         var modifiedRequest = request
         modifiedRequest.timeoutInterval = timeout
+        // Nothing is downloaded in Low Data Mode; pictures already cached still show.
+        modifiedRequest.allowsConstrainedNetworkAccess = false
         return modifiedRequest
     }
 }
@@ -84,12 +86,13 @@ struct RemoteThumbnailView: View {
     let placeholderIcon: LucideIcon
 
     @State private var activeURL: URL?
+    @State private var isHeldBack = false
 
     private let requestModifier = ThumbnailRequestModifier()
 
     var body: some View {
         Group {
-            if loadImages, let displayURL = displayURL {
+            if loadImages, !isHeldBack, let displayURL = displayURL {
                 remoteImage(for: displayURL)
             } else {
                 placeholder
@@ -99,9 +102,11 @@ struct RemoteThumbnailView: View {
         .background(Brand.hover)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .onAppear {
+            isHeldBack = false
             activeURL = initialURL()
         }
         .onChange(of: primaryURL?.absoluteString, initial: false) { _, _ in
+            isHeldBack = false
             activeURL = initialURL()
         }
         .onChange(of: fallbackURL?.absoluteString, initial: false) { _, _ in
@@ -169,6 +174,13 @@ struct RemoteThumbnailView: View {
             .onFailure { error in
                 // Scrolled away mid-download; the picture is fine.
                 guard !error.isTaskCancelled else { return }
+                // Low Data Mode, not a bad picture: don't remember it as failed.
+                if case .responseError(reason: .URLSessionError(let underlying)) = error,
+                    (underlying as? URLError)?.networkUnavailableReason == .constrained
+                {
+                    isHeldBack = true
+                    return
+                }
                 handleFailure(for: displayURL)
             }
             .cancelOnDisappear(true)

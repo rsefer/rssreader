@@ -32,14 +32,19 @@ nonisolated struct FeedItem: Identifiable, Hashable, Codable, Sendable {
         return "Article"
     }
 
+    /// The favicon at a size for small icons.
+    var smallFaviconURL: URL? { faviconURL(size: 64) }
+
     /// Best-quality favicon URL for the article's publication, using Google's favicon service
     /// with a direct /favicon.ico URL as the fallback stored on the item.
-    var googleFaviconURL: URL? {
+    var googleFaviconURL: URL? { faviconURL(size: 256) }
+
+    private func faviconURL(size: Int) -> URL? {
         // Prefer the publication icon's host (the feed's origin domain) over the article URL's
         // host so we always show the correct brand icon rather than a CDN or third-party host.
         let domain = publicationIconURL?.host ?? url?.host
         guard let domain, !domain.isEmpty else { return nil }
-        return URL(string: "https://www.google.com/s2/favicons?domain=\(domain)&sz=256")
+        return URL(string: "https://www.google.com/s2/favicons?domain=\(domain)&sz=\(size)")
     }
 
     /// Human-readable relative time (e.g. "3h ago")

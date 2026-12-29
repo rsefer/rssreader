@@ -35,7 +35,7 @@ struct FeedItemRow: View {
 
             if showsSourceIcon {
                 RemoteThumbnailView(
-                    primaryURL: item.googleFaviconURL,
+                    primaryURL: item.smallFaviconURL,
                     fallbackURL: nil as URL?,
                     loadImages: loadImages,
                     width: 16,

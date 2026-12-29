@@ -406,6 +406,31 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// What the page isn't allowed to download while its text is being read: none of it reaches Reader view from this load.
+enum ReaderContentBlocker {
+    static let rules = #"""
+        [
+            {"trigger": {"url-filter": ".*", "resource-type": ["image", "media", "font", "style-sheet"]},
+             "action": {"type": "block"}},
+            {"trigger": {"url-filter": ".*", "load-type": ["third-party"], "resource-type": ["script", "raw", "svg-document", "popup"]},
+             "action": {"type": "block"}},
+            {"trigger": {"url-filter": ".*", "load-type": ["third-party"], "load-context": ["child-frame"]},
+             "action": {"type": "block"}}
+        ]
+        """#
+
+    @MainActor
+    static func ruleList() async -> WKContentRuleList? {
+        do {
+            return try await WKContentRuleListStore.default()?.compileContentRuleList(
+                forIdentifier: "reader-extraction", encodedContentRuleList: rules)
+        } catch {
+            NSLog("Reader content rules failed to compile: %@", String(describing: error))
+            return nil
+        }
+    }
+}
+
 /// Loads a webpage in an authenticated web session, runs Mozilla Readability.js
 /// against the live DOM, and renders the parsed article as a clean reader view.
 struct ReaderWebView: PlatformViewRepresentable {
@@ -415,6 +440,9 @@ struct ReaderWebView: PlatformViewRepresentable {
     let itemID: String
     let fallbackHTML: String?
     var bottomClearance: CGFloat = 0
+    /// Reader HTML extracted earlier for this page, shown without loading it again.
+    var cachedHTML: String?
+    var onExtract: (String) -> Void = { _ in }
 
     func makeCoordinator() -> ReaderCoordinator {
         let coordinator = ReaderCoordinator()
@@ -461,17 +489,44 @@ struct ReaderWebView: PlatformViewRepresentable {
 
     private func update(webView: WKWebView, coordinator: ReaderCoordinator) {
         coordinator.updateContext(url: url, fallbackHTML: fallbackHTML)
+        coordinator.onExtract = onExtract
         guard coordinator.lastItemID != itemID else { return }
 
         coordinator.updateLastItemID(itemID)
-        coordinator.didLoadReaderHTML = false
-        webView.load(URLRequest(url: url))
+        coordinator.load(url, in: webView, cachedHTML: cachedHTML)
     }
 
     final class ReaderCoordinator: ExternalLinkNavigationCoordinator, WKScriptMessageHandler {
         private(set) var currentURL = URL(fileURLWithPath: "/")
         private(set) var fallbackHTML: String?
         var didLoadReaderHTML = false
+        var onExtract: (String) -> Void = { _ in }
+        private var isBlocking = false
+        private var loadTask: Task<Void, Never>?
+
+        func load(_ url: URL, in webView: WKWebView, cachedHTML: String?) {
+            loadTask?.cancel()
+            isBlocking = false
+            webView.stopLoading()
+            webView.configuration.userContentController.removeAllContentRuleLists()
+            if let cachedHTML {
+                didLoadReaderHTML = true
+                webView.loadHTMLString(cachedHTML, baseURL: url)
+                return
+            }
+            // Nothing still arriving from the last page is read as this one.
+            didLoadReaderHTML = true
+            loadTask = Task { [weak self, weak webView] in
+                let rules = await ReaderContentBlocker.ruleList()
+                guard !Task.isCancelled, let self, let webView else { return }
+                if let rules {
+                    webView.configuration.userContentController.add(rules)
+                    self.isBlocking = true
+                }
+                self.didLoadReaderHTML = false
+                webView.load(URLRequest(url: url))
+            }
+        }
 
         func updateContext(url: URL, fallbackHTML: String?) {
             guard currentURL != url || self.fallbackHTML != fallbackHTML else { return }
@@ -513,17 +568,27 @@ struct ReaderWebView: PlatformViewRepresentable {
             let extractedTextLength = ReaderContentExtractor.plainTextLength(fromHTML: content)
 
             guard extractedTextLength >= ReaderContentExtractor.minimumExtractedTextLength else {
-                loadFallbackHTML(in: webView)
+                // The page may need something that was blocked to write its text, so it gets one full load.
+                if isBlocking {
+                    isBlocking = false
+                    userContentController.removeAllContentRuleLists()
+                    webView.load(URLRequest(url: currentURL))
+                } else {
+                    loadFallbackHTML(in: webView)
+                }
                 return
             }
 
             didLoadReaderHTML = true
+            // Reader view loads its pictures.
+            userContentController.removeAllContentRuleLists()
             let readerHTML = ReaderContentExtractor.readerHTML(
                 body: content,
                 sourceURL: currentURL,
                 title: body?["title"] as? String ?? "",
                 byline: body?["byline"] as? String ?? ""
             )
+            onExtract(readerHTML)
             webView.loadHTMLString(readerHTML, baseURL: currentURL)
         }
 
@@ -553,6 +618,7 @@ struct ReaderWebView: PlatformViewRepresentable {
             }
 
             didLoadReaderHTML = true
+            webView.configuration.userContentController.removeAllContentRuleLists()
             let readerHTML = ReaderContentExtractor.readerHTML(body: body, sourceURL: currentURL)
             webView.loadHTMLString(readerHTML, baseURL: currentURL)
         }

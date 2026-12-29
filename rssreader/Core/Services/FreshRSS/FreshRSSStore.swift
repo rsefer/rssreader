@@ -1,11 +1,15 @@
 import Foundation
+import os
 
 // MARK: - Dependencies
 
-/// Where the FreshRSS password lives. The default is the Keychain; tests use an in-memory fake.
+/// Where the FreshRSS password and session token live. The default is the Keychain; tests use an in-memory fake.
 protocol PasswordStoring {
     func loadPassword(allowUserInteraction: Bool) throws -> String?
     func savePassword(_ password: String) throws
+    func loadToken() -> String?
+    /// `nil` forgets the token. A failure only means signing in again.
+    func saveToken(_ token: String?)
 }
 
 struct KeychainPasswordStore: PasswordStoring {
@@ -15,6 +19,22 @@ struct KeychainPasswordStore: PasswordStoring {
 
     func savePassword(_ password: String) throws {
         try KeychainHelper.save(key: FreshRSSStore.Key.password, value: password)
+    }
+
+    func loadToken() -> String? {
+        try? KeychainHelper.retrieveLocal(key: FreshRSSStore.Key.authToken)
+    }
+
+    func saveToken(_ token: String?) {
+        do {
+            if let token {
+                try KeychainHelper.saveLocal(key: FreshRSSStore.Key.authToken, value: token)
+            } else {
+                try KeychainHelper.deleteLocal(key: FreshRSSStore.Key.authToken)
+            }
+        } catch {
+            Log.storage.error("Could not update the saved session: \(error.localizedDescription, privacy: .public)")
+        }
     }
 }
 
@@ -35,6 +55,7 @@ extension CloudKitSyncService: SkippedItemsSyncing {}
 /// `saveError` to simulate Keychain failures.
 final class InMemoryPasswordStore: PasswordStoring {
     var password: String?
+    var token: String?
     var loadError: Error?
     var saveError: Error?
 
@@ -51,6 +72,9 @@ final class InMemoryPasswordStore: PasswordStoring {
         if let saveError { throw saveError }
         self.password = password
     }
+
+    func loadToken() -> String? { token }
+    func saveToken(_ token: String?) { self.token = token }
 }
 
 /// Behaves like an unavailable iCloud account: nothing syncs and local state stays queued.
@@ -67,6 +91,7 @@ struct FreshRSSStore {
         static let serverURL = "rssreader_url"
         static let username = "rssreader_username"
         static let password = "rssreader_password"
+        static let authToken = "rssreader_auth_token"
         static let preferExternalBrowser = "rssreader_prefer_external_browser"
         static let loadArticleImages = "rssreader_load_article_images"
         static let articleThumbnailSize = "rssreader_article_thumbnail_size"

@@ -6,6 +6,8 @@ import os
 nonisolated struct SubscriptionSnapshot: Codable, Sendable {
     var subscriptions: [FeedSubscription]
     var unreadCounts: [String: Int]
+    /// When the feed list was last asked for.
+    var subscriptionsFetchedAt: Date?
 }
 
 /// The last sync of each list, kept on disk so the app opens on something to read when the server is slow or out of reach.
@@ -46,6 +48,14 @@ nonisolated struct FeedCache: Sendable {
 
     func saveSubscriptions(_ snapshot: SubscriptionSnapshot, account: String) {
         save(snapshot, to: fileURL(account: account, name: "subscriptions"))
+    }
+
+    func loadTechmemeMetadata(account: String) -> [String: TechmemeMetadata]? {
+        load([String: TechmemeMetadata].self, from: fileURL(account: account, name: "techmeme"))
+    }
+
+    func saveTechmemeMetadata(_ metadata: [String: TechmemeMetadata], account: String) {
+        save(metadata, to: fileURL(account: account, name: "techmeme"))
     }
 
     // MARK: Files

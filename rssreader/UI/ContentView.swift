@@ -114,41 +114,32 @@ struct ContentView: View {
     }
 
     #if os(macOS)
-    /// The list on the window's chrome and the article in the sheet inset in it, with no line between them and no system toolbar
-    /// (see `WindowButtons`). The list stays alive while collapsed, so it keeps its place and keeps following the chosen feed.
+    /// The list on the window's chrome and the article in the sheet inset in it (see `SidebarSplit`). The list stays alive while
+    /// collapsed, so it keeps its place and keeps following the chosen feed.
     private var macNavigation: some View {
-        HStack(spacing: 0) {
+        SidebarSplit(isSidebarHidden: sidebarHidden, width: listWidth) {
             FeedView(
                 selectedItemIDs: $logic.selectedItemIDs,
                 openSettings: { presentSettings() },
                 isSidebarVisible: true
             )
-            // Under the window's buttons.
-            .padding(.top, 49)
-            .frame(width: listWidth)
-            .background(Brand.chrome)
-            .overlay(alignment: .trailing) { SidebarResizeHandle(width: $listWidth) }
-            .frame(width: sidebarHidden ? 0 : listWidth, alignment: .trailing)
-            .clipped()
-            .opacity(sidebarHidden ? 0 : 1)
-            .disabled(sidebarHidden)
-            .accessibilityHidden(sidebarHidden)
-
+        } page: {
             ContentSheet {
                 detailContent(isSidebarVisible: !sidebarHidden)
             }
-            .environment(\.brandSheetLeading, sidebarHidden ? BrandLayout.sheetInset : 0)
         }
-        .ignoresSafeArea(edges: .top)
+        // Over the split rather than in the sidebar, so it also reaches up beside the window's buttons.
+        .overlay(alignment: .leading) {
+            if !sidebarHidden {
+                SidebarResizeHandle(width: $listWidth)
+                    .offset(x: listWidth - SidebarResizeHandle.thickness)
+            }
+        }
         .frame(
             minWidth: (sidebarHidden ? 0 : listWidth) + 480, maxWidth: .infinity, minHeight: 480, maxHeight: .infinity,
             alignment: .topLeading
         )
-        .background(Brand.chrome.ignoresSafeArea())
-        .background(WindowButtons(drop: sidebarHidden ? BrandLayout.sheetInset : 0))
         .background(ClearsInitialFocus())
-        .toolbar(removing: .title)
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .navigationTitle("")
         .platformMainKeyboardHandlers(
             selectPrevious: selectPrevious,

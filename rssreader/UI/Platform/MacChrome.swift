@@ -63,6 +63,8 @@ extension View {
 
 /// The list's trailing edge: drag to make it wider or narrower.
 struct SidebarResizeHandle: View {
+    static let thickness = 8.0
+
     @Binding var width: Double
     @State private var dragStart: Double?
 
@@ -72,7 +74,7 @@ struct SidebarResizeHandle: View {
 
     var body: some View {
         Color.clear
-            .frame(width: 8)
+            .frame(width: Self.thickness)
             .contentShape(Rectangle())
             .pointerStyle(.columnResize)
             .gesture(

@@ -85,6 +85,8 @@ struct MacHeader<Leading: View, Centre: View, Trailing: View>: View {
         } trailing: {
             trailing.headerControls()
         }
+        // The article fills the sheet, so its header does too, rather than stopping at the page's column.
+        .environment(\.brandHeaderWidth, .infinity)
     }
 }
 

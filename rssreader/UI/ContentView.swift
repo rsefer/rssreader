@@ -204,7 +204,6 @@ struct ContentView: View {
 
     var body: some View {
         platformNavigation
-            .calmLook()
             .modifier(AppToasts(service: service, karakeep: service.karakeep))
             .environment(
                 \.itemNavigation,

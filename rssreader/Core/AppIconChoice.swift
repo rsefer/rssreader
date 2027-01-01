@@ -1,3 +1,4 @@
+import SeferBrand
 import SwiftUI
 
 #if os(macOS)
@@ -68,15 +69,16 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         // A Dock icon sits inside a transparent margin (824 pt of 1024), rounded like the system's, with a soft shadow beneath.
         let side: CGFloat = 1024
         let icon: CGFloat = 824
+        let shade = NSColor(Brand.shadow)
         let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
             let iconRect = rect.insetBy(dx: (side - icon) / 2, dy: (side - icon) / 2)
             let shadow = NSShadow()
-            shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
+            shadow.shadowColor = shade.withAlphaComponent(0.3)
             shadow.shadowBlurRadius = 24
             shadow.shadowOffset = NSSize(width: 0, height: -10)
             NSGraphicsContext.saveGraphicsState()
             shadow.set()
-            NSColor.black.setFill()
+            shade.setFill()
             NSBezierPath(roundedRect: iconRect, xRadius: icon * 0.2237, yRadius: icon * 0.2237).fill()
             NSGraphicsContext.restoreGraphicsState()
             NSGraphicsContext.saveGraphicsState()

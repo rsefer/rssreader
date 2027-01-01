@@ -1,4 +1,5 @@
 import SeferBrand
+import SeferUI
 import SwiftUI
 
 struct FeedEmptyStateView: View {
@@ -17,22 +18,13 @@ struct FeedEmptyStateView: View {
             if isLoading {
                 ProgressView("Loading…")
             } else if let errorMessage {
-                LucideIcon.wifiOff.view(size: 34)
-                    .font(.largeTitle)
-                    .foregroundStyle(Brand.mutedForeground)
-
-                Text(errorMessage)
-                    .font(BrandFont.tiny)
-                    .foregroundStyle(Brand.mutedForeground)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-
-                Button("Retry", action: retry)
-                    .buttonStyle(.bordered)
+                Empty(icon: "wifi-off", description: errorMessage) {
+                    Button("Retry", action: retry)
+                        .buttonStyle(.bordered)
+                }
             } else {
                 VStack(spacing: 10) {
                     (isNoMatch ? LucideIcon.search : .circleCheck).view(size: 34)
-                        .font(.largeTitle)
                         .foregroundStyle(isNoMatch ? Brand.mutedForeground : Brand.success)
                     Text(message)
                         .font(BrandFont.heading)

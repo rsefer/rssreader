@@ -8,7 +8,6 @@ struct ExternalBrowserPaneView: View {
     var body: some View {
         VStack(spacing: 14) {
             LucideIcon.compass.view(size: 34)
-                .font(.system(size: 40))
                 .foregroundStyle(Brand.mutedForeground)
 
             Text("Opening in your default browser")

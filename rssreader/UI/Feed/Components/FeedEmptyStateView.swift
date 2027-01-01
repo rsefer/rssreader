@@ -18,7 +18,6 @@ struct FeedEmptyStateView: View {
                 ProgressView("Loading…")
             } else if let errorMessage {
                 LucideIcon.wifiOff.view(size: 34)
-                    .font(.largeTitle)
                     .foregroundStyle(Brand.mutedForeground)
 
                 Text(errorMessage)
@@ -32,7 +31,6 @@ struct FeedEmptyStateView: View {
             } else {
                 VStack(spacing: 10) {
                     (isNoMatch ? LucideIcon.search : .circleCheck).view(size: 34)
-                        .font(.largeTitle)
                         .foregroundStyle(isNoMatch ? Brand.mutedForeground : Brand.success)
                     Text(message)
                         .font(BrandFont.heading)

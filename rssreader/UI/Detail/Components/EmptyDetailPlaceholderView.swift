@@ -8,7 +8,6 @@ struct EmptyDetailPlaceholderView: View {
     var body: some View {
         VStack(spacing: 12) {
             LucideIcon.newspaper.view(size: 34)
-                .font(.system(size: 48))
                 .foregroundStyle(Brand.subtleForeground)
 
             Text("Select an article to read")

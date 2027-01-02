@@ -160,6 +160,12 @@ struct DetailView: View {
             // The browser pane stays up between articles, so its `onAppear` does not fire again.
             openInBrowserIfNeeded()
         }
+        // Details that arrive late (a Techmeme article's own address) move the page, unless you have gone elsewhere.
+        .onChange(of: item.url, initial: false) { oldURL, url in
+            guard currentWebURL == oldURL else { return }
+            currentWebURL = url
+            editableURLText = url?.absoluteString ?? ""
+        }
         .onChange(of: activeTab, initial: false) { _, tab in
             // A finished summary stands; its page may be gone by now.
             if tab == .aiSummary && !usesExternalBrowser && !summaryController.isReady {

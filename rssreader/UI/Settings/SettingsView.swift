@@ -9,7 +9,7 @@ struct SettingsView: View {
     @State private var username = ""
     @State private var password = ""
     @State private var isTesting = false
-    /// The connection fields as last loaded or saved, to tell whether closing on iPhone or iPad has something to save.
+    /// The connection fields as last loaded or saved, to tell whether closing has something to save.
     @State private var loadedConnection: [String] = []
     @State private var testResult: TestResult?
     @AppStorage("settings.selectedTab") private var storedSelectedTabRawValue = SettingsTab.defaultTab.rawValue
@@ -98,19 +98,11 @@ struct SettingsView: View {
         #if os(macOS)
         macSettingsLayout
             //            .frame(minWidth: 880, minHeight: 600)
-            .onAppear {
-                restoreSelectedTab()
-                url = service.serverURL
-                username = service.username
-                password = service.password
-            }
+            .onAppear(perform: loadConnection)
             .onChange(of: selectedTab) { _, newValue in
                 storedSelectedTabRawValue = newValue.rawValue
             }
-            .onDisappear {
-                applyToService()
-                Task { await service.authenticate() }
-            }
+            .onDisappear(perform: saveConnectionIfChanged)
         #else
         NavigationStack {
             settingsTabs
@@ -125,21 +117,12 @@ struct SettingsView: View {
                 }
                 .toolbarTitleDisplayMode(.inline)
         }
-        .onAppear {
-            restoreSelectedTab()
-            url = service.serverURL
-            username = service.username
-            password = service.password
-            loadedConnection = [url, username, password]
-        }
+        .onAppear(perform: loadConnection)
         .onChange(of: selectedTab) { _, newValue in
             storedSelectedTabRawValue = newValue.rawValue
         }
         // Done and swiping the sheet away keep complete edits, as closing the window does on the Mac.
-        .onDisappear {
-            guard [url, username, password] != loadedConnection, !url.isEmpty, !username.isEmpty, !password.isEmpty else { return }
-            saveConnection()
-        }
+        .onDisappear(perform: saveConnectionIfChanged)
         #endif
     }
 
@@ -263,6 +246,20 @@ struct SettingsView: View {
 
     // MARK: - Actions
 
+    private func loadConnection() {
+        restoreSelectedTab()
+        url = service.serverURL
+        username = service.username
+        password = service.password
+        loadedConnection = [url, username, password]
+    }
+
+    /// Closing signs in only for complete, edited fields, so it never writes old values over ones iCloud changed meanwhile.
+    private func saveConnectionIfChanged() {
+        guard [url, username, password] != loadedConnection, !url.isEmpty, !username.isEmpty, !password.isEmpty else { return }
+        saveConnection()
+    }
+
     private func saveAndDismiss() {
         saveConnection()
         dismiss()
@@ -277,6 +274,7 @@ struct SettingsView: View {
     private func testConnection() async {
         isTesting = true
         testResult = nil
+        loadedConnection = [url, username, password]
         applyToService()
 
         await service.authenticate()

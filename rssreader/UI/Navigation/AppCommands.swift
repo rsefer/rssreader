@@ -27,17 +27,17 @@ struct AppCommands: Commands {
                 }
                 MenuGroup {
                     Button("New", lucide: .inbox) {
-                        service.sidebarMode = .new
+                        service.show(.new)
                     }
                     .keyboardShortcut("1", modifiers: .command)
 
                     Button("Today", lucide: .sun) {
-                        service.sidebarMode = .today
+                        service.show(.today)
                     }
                     .keyboardShortcut("2", modifiers: .command)
 
                     Button("Archive", lucide: .archive) {
-                        service.sidebarMode = .archive
+                        service.show(.archive)
                     }
                     .keyboardShortcut("3", modifiers: .command)
                 }

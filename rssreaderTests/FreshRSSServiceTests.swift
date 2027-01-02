@@ -147,6 +147,17 @@ struct FreshRSSServiceTests {
         #expect(fixture.service.lastSyncDate != nil)
     }
 
+    @Test func choosingAModeClearsTheChosenFeed() {
+        let fixture = Fixture()
+        defer { fixture.tearDown() }
+        fixture.service.selectedSubscriptionID = "feed/1"
+
+        fixture.service.show(.today)
+
+        #expect(fixture.service.selectedSubscriptionID == nil)
+        #expect(fixture.service.sidebarMode == .today)
+    }
+
     @Test func rejectedCredentialsShowAnAuthenticationError() async {
         let fixture = Fixture(loginStatus: 403)
         defer { fixture.tearDown() }

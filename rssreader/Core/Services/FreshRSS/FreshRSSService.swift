@@ -581,6 +581,12 @@ final class FreshRSSService: ObservableObject {
         }
     }
 
+    /// New, Today or Archive, for every feed. The title menu, the rail and ⌘1 to ⌘3 all choose through here.
+    func show(_ mode: SidebarMode) {
+        selectedSubscriptionID = nil
+        sidebarMode = mode
+    }
+
     // MARK: - Authentication
 
     /// Syncs with the saved session, signing in only when there is none.

@@ -35,8 +35,7 @@ struct MacSidebarRail: View {
                     mode.rawValue, icon: mode.icon.rawValue, help: "\(mode.rawValue) (⌘\(index + 1))",
                     isSelected: service.sidebarMode == mode && service.selectedSubscriptionID == nil
                 ) {
-                    service.selectedSubscriptionID = nil
-                    service.sidebarMode = mode
+                    service.show(mode)
                     sidebarHidden = false
                 }
             }

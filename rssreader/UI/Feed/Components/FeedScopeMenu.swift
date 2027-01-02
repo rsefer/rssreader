@@ -20,10 +20,7 @@ struct FeedScopeMenu: View {
 
     // A selection must not publish while a view is updating, so the writes are deferred (as the iOS picker's are).
     private func show(mode: SidebarMode) {
-        Task { @MainActor in
-            service.selectedSubscriptionID = nil
-            service.sidebarMode = mode
-        }
+        Task { @MainActor in service.show(mode) }
     }
 
     private func show(selection id: String) {
